@@ -60,9 +60,6 @@ export default function MarketRadar() {
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
             Profit AI
           </h1>
-          <span className="hidden lg:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono truncate">
-            (Market Radar & Copilot)
-          </span>
         </div>
         <div className="relative w-full sm:w-56 md:w-72 lg:w-80 flex-shrink min-w-0">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -79,7 +76,7 @@ export default function MarketRadar() {
       {/* AI STRATEGY ALERTS */}
       {alerts.length > 0 && (
         <div>
-          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-faint)] mb-4">Aktivní AI Strategie & Upozornění</h2>
+          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-faint)] mb-4">Aktivní strategie</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
             {alerts.slice(0, 3).map((alert: any) => (
               <div key={alert.id} className={`p-4 sm:p-5 border rounded-sm transition-colors ${
@@ -103,14 +100,14 @@ export default function MarketRadar() {
       <div className="border border-blue-500/20 dark:border-blue-900/50 bg-blue-500/5 dark:bg-blue-950/10 p-4 sm:p-6 rounded-sm transition-colors">
         <h2 className="text-[10px] font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4 flex items-center gap-2">
           <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-          Sourcing Copilot & Auto-Vyjednavač
+          Sourcing Copilot
         </h2>
         <div className="flex flex-col gap-4">
           <textarea 
             rows={3} 
             value={copilotInput}
             onChange={(e) => setCopilotInput(e.target.value)}
-            placeholder="Vlož text inzerátu nebo URL z eBay/Chrono24 pro AI analýzu slabin a vygenerování vyjednávacího skriptu..." 
+            placeholder="Vložte text nebo odkaz inzerátu pro analýzu a vyjednávací strategii..." 
             className="w-full px-4 py-3 bg-[var(--bg-card)] border border-[var(--border-color)] text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] placeholder-[var(--text-faint)] resize-none rounded-sm transition-colors"
           ></textarea>
           <button 

@@ -174,9 +174,6 @@ export default function NewOrderPage() {
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
             Nová Zakázka
           </h1>
-          <span className="hidden lg:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono truncate">
-            (Příjem do servisu)
-          </span>
         </div>
         <button 
           type="submit" 
@@ -195,19 +192,19 @@ export default function NewOrderPage() {
         </div>
       )}
 
-      <form id="new-order-form" onSubmit={handleSubmit} className="space-y-6 sm:space-y-12">
+      <form id="new-order-form" onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
         <section className="space-y-4 sm:space-y-6">
-          <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-faint)] border-b border-[var(--border-color)] pb-2">Základní Údaje</h2>
+          <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-faint)] border-b border-[var(--border-color)] pb-2">Základní údaje</h2>
           
           <div className="mb-4 sm:mb-6 flex flex-wrap gap-2 sm:gap-4">
-             <button type="button" onClick={() => setTypZakazky('Oprava')} className={`px-4 sm:px-6 py-2.5 sm:py-3 border text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase transition-colors ${typZakazky === 'Oprava' ? 'bg-blue-600/10 border-blue-500 text-blue-400' : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-faint)]'}`}>Oprava pro zákazníka</button>
-             <button type="button" onClick={() => setTypZakazky('Flip')} className={`px-4 sm:px-6 py-2.5 sm:py-3 border text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase transition-colors ${typZakazky === 'Flip' ? 'bg-blue-600/10 border-blue-500 text-blue-400' : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-faint)]'}`}>Koupě na Flip</button>
+             <button type="button" onClick={() => setTypZakazky('Oprava')} className={`px-4 sm:px-6 py-2.5 sm:py-3 border text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase transition-colors ${typZakazky === 'Oprava' ? 'bg-blue-600/10 border-blue-500 text-blue-400' : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-faint)]'}`}>Zákaznický servis</button>
+             <button type="button" onClick={() => setTypZakazky('Flip')} className={`px-4 sm:px-6 py-2.5 sm:py-3 border text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase transition-colors ${typZakazky === 'Flip' ? 'bg-blue-600/10 border-blue-500 text-blue-400' : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-faint)]'}`}>Ateliérový prodej</button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 animate-in fade-in">
             {typZakazky === 'Oprava' && (
               <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Zákazník (Jméno)</label>
+                <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Zákazník</label>
                 <input required type="text" value={zakaznikJmeno} onChange={e => setZakaznikJmeno(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
               </div>
             )}
@@ -220,11 +217,11 @@ export default function NewOrderPage() {
               <input type="text" value={model} onChange={e => setModel(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Kalibr / Strojek</label>
-              <input type="text" value={kalibr} onChange={e => setKalibr(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" placeholder="Např. ETA 2824" />
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Kalibr</label>
+              <input type="text" value={kalibr} onChange={e => setKalibr(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" placeholder="Např. Cal. 5626, ETA 2824" />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Materiál Pouzdra</label>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Pouzdro</label>
               <select 
                 value={isCustomMaterial ? 'Jiny' : material} 
                 onChange={e => {
@@ -239,44 +236,44 @@ export default function NewOrderPage() {
                 className="w-full px-3 py-2 sm:py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] cursor-pointer"
               >
                 <option value="">Vyberte materiál...</option>
-                <option value="Ocel 316L">Ocel 316L (Chirurgická ocel)</option>
-                <option value="Ocel 904L">Ocel 904L (Oystersteel)</option>
-                <option value="Žluté zlato 18K">Žluté zlato 18K (750)</option>
+                <option value="Ocel 316L">Ocel 316L</option>
+                <option value="Ocel 904L">Ocel 904L</option>
+                <option value="Žluté zlato 18K">Žluté zlato 18K</option>
                 <option value="Bílé zlato 18K">Bílé zlato 18K</option>
-                <option value="Růžové zlato 18K">Růžové zlato 18K (Rose / Everose / Sedna)</option>
+                <option value="Růžové zlato 18K">Růžové zlato 18K</option>
                 <option value="Platina 950">Platina 950</option>
-                <option value="Bi-color (Ocel / Zlato)">Bi-color (Ocel / Zlato)</option>
+                <option value="Bi-color (Ocel / Zlato)">Bi-color • Ocel a zlato</option>
                 <option value="Titan Grade 5">Titan Grade 5</option>
                 <option value="Titan Grade 2">Titan Grade 2</option>
-                <option value="Keramika (Zirkonoxid)">Keramika (Zirkonoxid)</option>
-                <option value="Karbon / Forged Carbon">Karbon / Forged Carbon</option>
-                <option value="Bronz (CuSn8)">Bronz (CuSn8)</option>
+                <option value="Keramika (Zirkonoxid)">Keramika</option>
+                <option value="Karbon / Forged Carbon">Karbon</option>
+                <option value="Bronz (CuSn8)">Bronz</option>
                 <option value="Stříbro 925">Stříbro 925</option>
-                <option value="Zlaceno / PVD">Zlaceno / PVD povlak</option>
+                <option value="Zlaceno / PVD">Zlaceno / PVD</option>
                 <option value="Tantal">Tantal</option>
-                <option value="Mosaz">Mosaz (Vintage)</option>
-                <option value="Jiny">Jiný / Vlastní materiál...</option>
+                <option value="Mosaz">Mosaz</option>
+                <option value="Jiny">Vlastní materiál...</option>
               </select>
               {isCustomMaterial && (
                 <input
                   type="text"
                   value={material}
                   onChange={e => setMaterial(e.target.value)}
-                  placeholder="Zadejte vlastní materiál pouzdra..."
+                  placeholder="Vlastní materiál pouzdra..."
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono animate-in fade-in"
                   autoFocus
                 />
               )}
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">{typZakazky === 'Oprava' ? 'Odhad Ceny Opravy (Kč)' : 'Nákupní / Odhadovaná Cena (Kč)'}</label>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">{typZakazky === 'Oprava' ? 'Odhad ceny opravy (Kč)' : 'Prodejní cena (Kč)'}</label>
               <input type="number" value={cenaOdhad} onChange={e => setCenaOdhad(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
             </div>
             
             {typZakazky === 'Oprava' && (
               <div className="md:col-span-2 lg:col-span-3 space-y-2">
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)]">
-                  Chybějící součástky k doobjednání
+                  Chybějící součástky
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -289,7 +286,7 @@ export default function NewOrderPage() {
                         handleAddDil();
                       }
                     }}
-                    placeholder="Napište součástku (např. Vlásek setrvačky, Těsnění dýnka, Korunka) a klikněte na +..."
+                    placeholder="Název součástky..."
                     className="flex-1 px-4 py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] transition-colors"
                   />
                   <button
@@ -324,7 +321,7 @@ export default function NewOrderPage() {
                   </div>
                 ) : (
                   <p className="text-[10px] text-[var(--text-faint)] uppercase tracking-wider">
-                    Kliknutím na tlačítko <strong>+</strong> můžete přidat libovolný počet součástek po jedné.
+                    Žádné chybějící součástky.
                   </p>
                 )}
               </div>
@@ -337,7 +334,7 @@ export default function NewOrderPage() {
             <section className="space-y-3 sm:space-y-4 animate-in fade-in">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2">
                 <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-faint)]">
-                  Vstupní Audit (Poškození / Stav)
+                  Vstupní audit
                 </h2>
                 <span className="text-[9px] text-[var(--text-faint)] font-mono uppercase">
                   {Object.values(audit).filter(Boolean).length + customAudit.filter(c => c.checked).length} vybráno
@@ -347,7 +344,7 @@ export default function NewOrderPage() {
               <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5">
                 <CustomToggle label="Vlásečnice" checked={audit.vlasecnice} onChange={v => setAudit({...audit, vlasecnice: v})} />
                 <CustomToggle label="Hluboké Vrypy" checked={audit.vrypy} onChange={v => setAudit({...audit, vrypy: v})} />
-                <CustomToggle label="Poškozený Ciferník" checked={audit.cifernik} onChange={v => setAudit({...audit, cifernik: v})} />
+                <CustomToggle label="Poškozený Číselník" checked={audit.cifernik} onChange={v => setAudit({...audit, cifernik: v})} />
                 <CustomToggle label="Poškozené Sklo" checked={audit.sklo} onChange={v => setAudit({...audit, sklo: v})} />
                 <CustomToggle label="Chybějící Lumi" checked={audit.lumi} onChange={v => setAudit({...audit, lumi: v})} />
                 {customAudit.map(item => (
@@ -368,7 +365,7 @@ export default function NewOrderPage() {
                   value={newCustomAuditText}
                   onChange={e => setNewCustomAuditText(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomAudit(); } }}
-                  placeholder="+ Přidat vlastní stav / poškození..."
+                  placeholder="+ Přidat stav / vadu..."
                   className="flex-1 px-3 py-1.5 h-8 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] placeholder-[var(--text-faint)] focus:outline-none focus:border-blue-500 rounded-sm font-mono"
                 />
                 <button
@@ -385,7 +382,7 @@ export default function NewOrderPage() {
             <section className="space-y-3 sm:space-y-4 animate-in fade-in">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2">
                 <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-faint)]">
-                  Příslušenství při převzetí
+                  Příslušenství
                 </h2>
                 <span className="text-[9px] text-[var(--text-faint)] font-mono uppercase">
                   {Object.values(prisl).filter(Boolean).length + customPrisl.filter(c => c.checked).length} vybráno
@@ -396,9 +393,9 @@ export default function NewOrderPage() {
                 <CustomToggle label="Kovový Tah" checked={prisl.tah} onChange={v => setPrisl({...prisl, tah: v})} />
                 <CustomToggle label="Kožený Řemen" checked={prisl.kuze} onChange={v => setPrisl({...prisl, kuze: v})} />
                 <CustomToggle label="Pryžový Řemen" checked={prisl.pryz} onChange={v => setPrisl({...prisl, pryz: v})} />
-                <CustomToggle label="Originální Spona" checked={prisl.spona} onChange={v => setPrisl({...prisl, spona: v})} />
-                <CustomToggle label="Box / Krabička" checked={prisl.box} onChange={v => setPrisl({...prisl, box: v})} />
-                <CustomToggle label="Karty / Papíry" checked={prisl.papiry} onChange={v => setPrisl({...prisl, papiry: v})} />
+                <CustomToggle label="Spona" checked={prisl.spona} onChange={v => setPrisl({...prisl, spona: v})} />
+                <CustomToggle label="Box" checked={prisl.box} onChange={v => setPrisl({...prisl, box: v})} />
+                <CustomToggle label="Dokumentace" checked={prisl.papiry} onChange={v => setPrisl({...prisl, papiry: v})} />
                 <CustomToggle label="Pouze Hodinky" checked={prisl.nic} onChange={v => setPrisl({...prisl, nic: v})} />
                 {customPrisl.map(item => (
                   <CustomToggle
@@ -418,7 +415,7 @@ export default function NewOrderPage() {
                   value={newCustomPrislText}
                   onChange={e => setNewCustomPrislText(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomPrisl(); } }}
-                  placeholder="+ Přidat vlastní příslušenství..."
+                  placeholder="+ Přidat příslušenství..."
                   className="flex-1 px-3 py-1.5 h-8 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] placeholder-[var(--text-faint)] focus:outline-none focus:border-blue-500 rounded-sm font-mono"
                 />
                 <button

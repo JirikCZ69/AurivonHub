@@ -66,10 +66,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     // Convert dates
     if (data.deadline) data.deadline = new Date(data.deadline);
-    if (data.prijato_datum) data.prijato_datum = new Date(data.prijato_datum);
-    if (data.dokonceno_datum) data.dokonceno_datum = new Date(data.dokonceno_datum);
-    if (data.predano_datum) data.predano_datum = new Date(data.predano_datum);
+    if (data.prijato_kdy) data.prijato_kdy = new Date(data.prijato_kdy);
+    if (data.dokonceno_kdy) data.dokonceno_kdy = new Date(data.dokonceno_kdy);
     if (data.eshop_publikovano_kdy) data.eshop_publikovano_kdy = new Date(data.eshop_publikovano_kdy);
+
+    delete (data as any).prijato_datum;
+    delete (data as any).dokonceno_datum;
+    delete (data as any).predano_datum;
 
     // Stringify JSONs if needed
     if (data.timegrapher_in && typeof data.timegrapher_in !== 'string') {

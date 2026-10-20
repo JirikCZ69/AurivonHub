@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { Plus, Trash2, ArrowRight, AlertCircle, Boxes, Search, X } from 'lucide-react';
 
 export default function InventoryPage() {
-  const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [search, setSearch] = useState('');
@@ -49,7 +48,6 @@ export default function InventoryPage() {
   };
 
   useEffect(() => { 
-    setMounted(true);
     let isMounted = true;
     Promise.all([
       fetch('/api/parts').then(res => {
@@ -148,7 +146,7 @@ export default function InventoryPage() {
               Inventář
             </h1>
             <span className="hidden sm:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono">
-              {search ? `(${filteredParts.length} z ${parts.length})` : `(${parts.length} položek)`}
+              {search ? `• ${filteredParts.length} z ${parts.length}` : `• ${parts.length} položek`}
             </span>
           </div>
         </div>
@@ -201,14 +199,14 @@ export default function InventoryPage() {
           </div>
           <div>
             <label className="block text-[9px] uppercase tracking-[0.15em] text-[var(--text-faint)] mb-1 font-bold">Kategorie</label>
-            <input type="text" value={newKategorie} onChange={e => setNewKategorie(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm" placeholder="Korunky / Sklíčka..." />
+            <input type="text" value={newKategorie} onChange={e => setNewKategorie(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm" placeholder="Korunky, sklíčka..." />
           </div>
           <div>
-            <label className="block text-[9px] uppercase tracking-[0.15em] text-[var(--text-faint)] mb-1 font-bold">Skladem (ks)</label>
+            <label className="block text-[9px] uppercase tracking-[0.15em] text-[var(--text-faint)] mb-1 font-bold">Skladem</label>
             <input type="number" value={newSkladem} onChange={e => setNewSkladem(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm" placeholder="0" />
           </div>
           <div>
-            <label className="block text-[9px] uppercase tracking-[0.15em] text-[var(--text-faint)] mb-1 font-bold">Nákupní cena (Kč)</label>
+            <label className="block text-[9px] uppercase tracking-[0.15em] text-[var(--text-faint)] mb-1 font-bold">Nákupní cena</label>
             <input type="number" value={newNakupni} onChange={e => setNewNakupni(e.target.value)} className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm" placeholder="0" />
           </div>
           <button type="submit" disabled={isSubmitting} className="w-full h-8 bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-medium tracking-[0.15em] uppercase transition-colors rounded-sm shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50 touch-manipulation">
@@ -292,7 +290,7 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      {mounted && assignModal.isOpen && createPortal(
+      {assignModal.isOpen && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[99999] p-3 sm:p-4 select-none touch-pan-y">
           <div className="bg-[var(--bg-card)] border border-[var(--border-strong)] p-4 sm:p-6 w-full max-w-[420px] max-h-[90vh] overflow-y-auto no-scrollbar space-y-4 sm:space-y-5 animate-in fade-in zoom-in-95">
             <div className="border-b border-[var(--border-color)] pb-3">

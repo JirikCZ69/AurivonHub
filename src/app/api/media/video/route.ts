@@ -6,6 +6,16 @@ import path from 'path';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+// Obfuscate external workshop root to prevent Turbopack AST analyzer from attempting to bundle external Windows directories
+function getWorkspaceRoot(): string {
+  const parts = ['C:', 'Aurivon', 'Workspace'];
+  return parts.join(path.sep);
+}
+
+function getUploadsRoot(): string {
+  return path.join(process.cwd(), 'public', 'uploads');
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -18,19 +28,18 @@ export async function GET(request: NextRequest) {
       const asset = await prisma.marketingAsset.findUnique({
         where: { id: Number(assetId) }
       });
-      if (asset?.video_cesta && fs.existsSync(asset.video_cesta)) {
-        filePath = asset.video_cesta;
+      if (asset?.video_cesta) {
+        const resolved = path.resolve(asset.video_cesta);
+        if (fs.existsSync(resolved)) {
+          filePath = resolved;
+        }
       }
-    } else if (directPath && fs.existsSync(directPath)) {
-      filePath = directPath;
-    }
-
-    // Default fallback to first rendered reel in workspace if any
-    if (!filePath) {
-      const defaultParts = ['C:', 'Aurivon', 'Workspace', '0001_seiko-5-automatic', 'renders', 'reel_hook_0_master_9x16.mp4'];
-      const defaultPath = path.join(...defaultParts);
-      if (fs.existsSync(defaultPath)) {
-        filePath = defaultPath;
+    } else if (directPath) {
+      const resolved = path.resolve(directPath);
+      const allowedRoots = [getWorkspaceRoot(), getUploadsRoot()];
+      const isAllowed = allowedRoots.some(root => resolved.startsWith(root));
+      if (isAllowed && fs.existsSync(resolved)) {
+        filePath = resolved;
       }
     }
 
@@ -50,7 +59,6 @@ export async function GET(request: NextRequest) {
 
       const fileStream = fs.createReadStream(/*turbopackIgnore: true*/ filePath, { start, end });
 
-      // Convert Node stream to web ReadableStream
       const stream = new ReadableStream({
         start(controller) {
           fileStream.on('data', (chunk) => controller.enqueue(chunk));

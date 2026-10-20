@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,9 +33,15 @@ export async function POST(request: NextRequest) {
     console.log(`[Video Cutter] Starting render for asset #${assetId} (Order #${orderId}, Hook #${hookIndex})...`);
 
     const cutterScript = 'C:\\Aurivon\\pipeline\\video_cutter.py';
-    const cmd = `python "${cutterScript}" --order-id ${orderId} --slug "${slug}" --hook-index ${hookIndex} --case-material "${caseMaterial}"`;
+    const args = [
+      cutterScript,
+      '--order-id', String(orderId),
+      '--slug', String(slug),
+      '--hook-index', String(hookIndex),
+      '--case-material', String(caseMaterial)
+    ];
 
-    const { stdout, stderr } = await execAsync(cmd, {
+    const { stdout, stderr } = await execFileAsync('python', args, {
       cwd: 'C:\\Aurivon\\pipeline',
       timeout: 120000,
       encoding: 'utf-8'

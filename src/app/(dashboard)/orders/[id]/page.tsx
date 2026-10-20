@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, Save, MessageSquare, ExternalLink, Wrench, DollarSign, 
-  Activity, ShieldCheck, ChevronDown, ChevronUp, User, Sparkles, Plus, X, Watch, Trash2, Film, Check 
+  Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, Printer, Camera 
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { AIListingGenerator } from '@/components/AIListingGenerator';
@@ -50,8 +50,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'workbench' | 'market'>('workbench');
-  const [copiedLink, setCopiedLink] = useState(false);
   const [showAllTgPositions, setShowAllTgPositions] = useState(false);
+  const [savedToast, setSavedToast] = useState(false);
 
   // Core Service Fields
   const [stav, setStav] = useState('');
@@ -155,7 +155,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           try {
             const parsed = JSON.parse(data.timegrapher_in);
             setTg(prev => ({ ...prev, ...parsed }));
-          } catch(e) {}
+          } catch {}
         }
         if (!isMounted) return;
         setLoading(false);
@@ -220,7 +220,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       const updated = await res.json();
       setOrder(updated);
-      router.push('/orders');
+      setSavedToast(true);
+      setTimeout(() => setSavedToast(false), 2500);
     } catch (err: any) {
       setError(err.message || 'Chyba při ukládání');
     } finally {
@@ -320,13 +321,33 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {/* Action Header Buttons - Clean, Uncluttered Luxury Actions */}
-        <div className="flex items-center gap-2 w-full lg:w-auto justify-end flex-wrap sm:flex-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-end flex-wrap sm:flex-nowrap">
+          <Link
+            href={`/drop?orderId=${order.id}`}
+            className="h-8 px-2.5 sm:px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.12em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap touch-manipulation"
+            title="Nahrát fotografie pro tuto zakázku"
+          >
+            <Camera className="w-3.5 h-3.5" /> 
+            <span>Foto</span>
+          </Link>
+
+          <a
+            href={`/api/orders/${order.id}/protocol`}
+            target="_blank"
+            rel="noreferrer"
+            className="h-8 px-2.5 sm:px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.12em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap touch-manipulation"
+            title="Otevřít servisní protokol k tisku"
+          >
+            <Printer className="w-3.5 h-3.5" /> 
+            <span>Protokol</span>
+          </a>
+
           {order.trackingToken && (
             <a
               href={`/track/${order.trackingToken}`}
               target="_blank"
               rel="noreferrer"
-              className="h-8 px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.15em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap touch-manipulation"
+              className="h-8 px-2.5 sm:px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.12em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap touch-manipulation"
               title="Veřejný odkaz pro zákazníka"
             >
               <ExternalLink className="w-3.5 h-3.5" /> 
@@ -338,7 +359,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             type="button"
             onClick={handleDeleteOrder}
             disabled={deleting}
-            className="h-8 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 dark:border-red-800/60 text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation"
+            className="h-8 px-2.5 sm:px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 dark:border-red-800/60 text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation"
             title="Trvale odstranit zakázku"
           >
             <Trash2 className="w-3.5 h-3.5 flex-shrink-0" /> 
@@ -348,10 +369,21 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <button
             onClick={handleSave}
             disabled={saving}
-            className="h-8 px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase transition-colors rounded-sm shadow-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation"
+            className={`h-8 px-3.5 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase transition-colors rounded-sm shadow-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation ${
+              savedToast ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-blue-600 hover:bg-blue-500'
+            }`}
           >
-            <Save className="w-3.5 h-3.5 flex-shrink-0" /> 
-            <span>{saving ? 'Ukládám...' : 'Uložit'}</span>
+            {savedToast ? (
+              <>
+                <Check className="w-3.5 h-3.5 flex-shrink-0 text-white" />
+                <span>Uloženo</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-3.5 h-3.5 flex-shrink-0" /> 
+                <span>{saving ? 'Ukládám...' : 'Uložit'}</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -413,30 +445,30 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   <option value="Čeká na díly">Čeká na díly</option>
                   <option value="Seřizování">Seřizování</option>
                   <option value="Hotovo">Hotovo</option>
-                  <option value="Na prodej">Na prodej (Flip)</option>
+                  <option value="Na prodej">Na prodej</option>
                   <option value="Prodano">Prodáno</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Typ</label>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Typ zakázky</label>
                 <select 
                   value={typZakazky} 
                   onChange={e => setTypZakazky(e.target.value)}
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500"
                 >
-                  <option value="Oprava">Oprava (Zákazník)</option>
-                  <option value="Flip">Koupě na Flip</option>
+                  <option value="Oprava">Zákaznický servis</option>
+                  <option value="Flip">Ateliérový prodej</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Kalibr / Strojek</label>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Kalibr</label>
                 <input 
                   type="text" 
                   value={kalibr} 
                   onChange={e => setKalibr(e.target.value)} 
-                  placeholder="Např. 7S26, Cal. 1861" 
+                  placeholder="Např. Cal. 5626, 7S26" 
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
@@ -445,38 +477,38 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             {/* Diagnostic & Service Notes */}
             <Card className="space-y-4 p-5">
               <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-1.5">
-                <Wrench className="w-3.5 h-3.5 text-blue-400" /> Servisní záznam & Diagnostika
+                <Wrench className="w-3.5 h-3.5 text-blue-400" /> Diagnostika a servisní záznam
               </h2>
               
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Zjištěná závada & Popis prací</label>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Diagnostika a provedené práce</label>
                 <textarea 
                   value={diagnostika} 
                   onChange={e => setDiagnostika(e.target.value)} 
                   rows={4}
-                  placeholder="Popiš stav strojku, zjištěnou závadu, vyčištění v ultrazvuku, promazání, výměnu pera..." 
+                  placeholder="Stav kalibru, čištění, lubrikace, oprava, výměna dílů..." 
                   className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-sans resize-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Materiál pouzdra</label>
+                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Pouzdro</label>
                   <input 
                     type="text" 
                     value={material} 
                     onChange={e => setMaterial(e.target.value)} 
-                    placeholder="Nerezová ocel, Zlato..." 
+                    placeholder="Nerezová ocel, zlato..." 
                     className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Výrobní / Sériové číslo</label>
+                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Sériové číslo</label>
                   <input 
                     type="text" 
                     value={serialNumber} 
                     onChange={e => setSerialNumber(e.target.value)} 
-                    placeholder="S/N na dýnku..." 
+                    placeholder="Číslo na dýnku..." 
                     className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] font-mono"
                   />
                 </div>
@@ -487,10 +519,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <Card className="space-y-3 p-5">
               <div className="flex justify-between items-center border-b border-[var(--border-color)] pb-2.5">
                 <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)]">
-                  Použité díly ze skladu
+                  Použité díly
                 </h2>
                 <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                  Celkem díly: <strong>{partsCost} Kč</strong>
+                  Celkem: <strong>{partsCost} Kč</strong>
                 </span>
               </div>
 
@@ -508,7 +540,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
               ) : (
                 <p className="text-[10px] text-[var(--text-faint)] py-2 uppercase tracking-wider">
-                  Zatím nebyly přiřazeny žádné díly ze skladu (vydávají se v záložce Inventář).
+                  Zatím nebyly přiřazeny žádné díly.
                 </p>
               )}
             </Card>
@@ -517,7 +549,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <Card className="space-y-3 p-5">
               <div className="flex justify-between items-center border-b border-[var(--border-color)] pb-2.5">
                 <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5 text-red-400" /> Chybějící součástky k doobjednání
+                  <Wrench className="w-3.5 h-3.5 text-red-400" /> Chybějící součástky
                 </h2>
                 {dilyList.length > 0 && (
                   <span className="text-[10px] font-mono text-red-400 font-semibold">
@@ -537,7 +569,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                       handleAddDil();
                     }
                   }}
-                  placeholder="Napište součástku (např. Vlásek setrvačky, Safírové sklíčko) a klikněte na +..."
+                  placeholder="Název součástky..."
                   className="flex-1 px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs focus:outline-none focus:border-blue-500 text-[var(--text-main)]"
                 />
                 <button
@@ -572,7 +604,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
               ) : (
                 <p className="text-[10px] text-[var(--text-faint)] py-1 uppercase tracking-wider">
-                  Žádné chybějící součástky. Můžete kliknout na tlačítko <strong>+</strong> a přidat libovolný díl.
+                  Žádné chybějící součástky.
                 </p>
               )}
             </Card>
@@ -582,7 +614,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <div>
                 <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 mb-2.5">
                   <span className="text-[9.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                    Vstupní Audit (Poškození / Stav)
+                    Vstupní audit
                   </span>
                   <span className="text-[9px] text-[var(--text-faint)] font-mono uppercase">
                     {Object.values(audit).filter(Boolean).length} vybráno
@@ -591,7 +623,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
                   <CustomToggle label="Vlásečnice" checked={audit.vlasecnice} onChange={v => setAudit(prev => ({...prev, vlasecnice: v}))} />
                   <CustomToggle label="Hluboké Vrypy" checked={audit.vrypy} onChange={v => setAudit(prev => ({...prev, vrypy: v}))} />
-                  <CustomToggle label="Poškozený Ciferník" checked={audit.cifernik} onChange={v => setAudit(prev => ({...prev, cifernik: v}))} />
+                  <CustomToggle label="Poškozený Číselník" checked={audit.cifernik} onChange={v => setAudit(prev => ({...prev, cifernik: v}))} />
                   <CustomToggle label="Poškozené Sklo" checked={audit.sklo} onChange={v => setAudit(prev => ({...prev, sklo: v}))} />
                   <CustomToggle label="Chybějící Lumi" checked={audit.lumi} onChange={v => setAudit(prev => ({...prev, lumi: v}))} />
                 </div>
@@ -600,7 +632,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <div className="pt-2 border-t border-[var(--border-color)]">
                 <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 mb-2.5">
                   <span className="text-[9.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                    Příslušenství při převzetí
+                    Příslušenství
                   </span>
                   <span className="text-[9px] text-[var(--text-faint)] font-mono uppercase">
                     {Object.values(prisl).filter(Boolean).length} vybráno
@@ -610,9 +642,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   <CustomToggle label="Kovový Tah" checked={prisl.tah} onChange={v => setPrisl(prev => ({...prev, tah: v}))} />
                   <CustomToggle label="Kožený Řemen" checked={prisl.kuze} onChange={v => setPrisl(prev => ({...prev, kuze: v}))} />
                   <CustomToggle label="Pryžový Řemen" checked={prisl.pryz} onChange={v => setPrisl(prev => ({...prev, pryz: v}))} />
-                  <CustomToggle label="Originální Spona" checked={prisl.spona} onChange={v => setPrisl(prev => ({...prev, spona: v}))} />
-                  <CustomToggle label="Box / Krabička" checked={prisl.box} onChange={v => setPrisl(prev => ({...prev, box: v}))} />
-                  <CustomToggle label="Karty / Papíry" checked={prisl.papiry} onChange={v => setPrisl(prev => ({...prev, papiry: v}))} />
+                  <CustomToggle label="Spona" checked={prisl.spona} onChange={v => setPrisl(prev => ({...prev, spona: v}))} />
+                  <CustomToggle label="Box" checked={prisl.box} onChange={v => setPrisl(prev => ({...prev, box: v}))} />
+                  <CustomToggle label="Dokumentace" checked={prisl.papiry} onChange={v => setPrisl(prev => ({...prev, papiry: v}))} />
                 </div>
               </div>
             </Card>
@@ -640,7 +672,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               {/* Main Position DU (Dial Up) */}
               <div className="p-3 sm:p-3.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm">
                 <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-2">
-                  Hlavní poloha DU (Číselník nahoře)
+                  Poloha DU • Číselník nahoře
                 </span>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div>
@@ -683,7 +715,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               {showAllTgPositions && (
                 <div className="space-y-1.5 pt-2 border-t border-[var(--border-color)]">
                   <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
-                    Švýcarská norma (DD, CL, CR, CU, CD)
+                    Referenční polohy • DD, CL, CR, CU, CD
                   </span>
                   {(['DD', 'CL', 'CR', 'CU', 'CD'] as const).map(pos => (
                     <div key={pos} className="grid grid-cols-4 gap-2 items-center text-xs p-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
@@ -730,7 +762,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <Card className="p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
               <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-emerald-500" /> Finanční bilance & Kalkulace marže
+                <DollarSign className="w-4 h-4 text-emerald-500" /> Finanční bilance
               </h2>
               <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm border ${
                 netProfit >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30'
@@ -742,7 +774,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
               <div>
                 <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  {typZakazky === 'Flip' ? 'Odhadovaná prodejní cena' : 'Cena pro klienta'}
+                  {typZakazky === 'Flip' ? 'Prodejní cena' : 'Cena pro klienta'}
                 </label>
                 <div className="relative">
                   <input 
@@ -758,7 +790,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div>
                 <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  Díly ze skladu (automaticky)
+                  Náklady na díly
                 </label>
                 <div className="px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex items-center justify-between h-[34px]">
                   <span className="text-sm font-mono font-semibold text-[var(--text-main)]">
@@ -776,7 +808,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div>
                 <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  Ostatní náklady (Doprava, chemie)
+                  Ostatní náklady
                 </label>
                 <div className="relative">
                   <input 
@@ -792,7 +824,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex flex-col justify-center">
                 <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
-                  Čistý zisk (po odečtení nákladů)
+                  Čistý zisk
                 </span>
                 <span className={`text-base sm:text-lg font-bold font-mono ${netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
                   {netProfit.toLocaleString()} Kč
@@ -807,10 +839,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <Film className="w-4 h-4 text-pink-500 flex-shrink-0" />
               <div>
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)]">
-                  Média &amp; Sociální sítě pro zakázku #{order.id}
+                  Média a sociální sítě
                 </h3>
                 <p className="text-[9.5px] text-[var(--text-muted)]">
-                  Střih Reels s ASMR zvukem, karusely a plánovač publikací najdete v sekci IG Návrhy.
+                  Střih Reels s ASMR zvukem a plánovač publikací pro zakázku #{order.id}.
                 </p>
               </div>
             </div>
@@ -820,7 +852,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               className="h-7 px-3 bg-pink-500/10 hover:bg-pink-500/20 text-pink-600 dark:text-pink-400 border border-pink-500/30 text-[10px] font-semibold uppercase tracking-wider rounded-sm transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap self-start sm:self-auto touch-manipulation"
             >
               <Film className="w-3.5 h-3.5" />
-              <span>Otevřít v IG Návrzích &rarr;</span>
+              <span>Otevřít IG Návrhy &rarr;</span>
             </Link>
           </div>
 
@@ -829,7 +861,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <Card className="p-4 sm:p-5 space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--border-color)] pb-3 gap-2">
                 <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Aurivon Web Prezentace &amp; E-Shop
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Prezentace pro web
                 </h2>
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input 
@@ -857,7 +889,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Ciferník (Styl / Patina)</label>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Číselník</label>
                   <input 
                     type="text" 
                     value={eshopCifernikCs} 
@@ -868,7 +900,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Kondice / Stav</label>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Stav hodinek</label>
                   <input 
                     type="text" 
                     value={eshopKondiceCs} 
@@ -882,7 +914,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis pro web (Čeština)</label>
+                    <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis v češtině</label>
                     <button
                       type="button"
                       onClick={() => {
@@ -905,7 +937,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis pro web (Angličtina)</label>
+                    <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis v angličtině</label>
                     <button
                       type="button"
                       onClick={() => {
@@ -939,7 +971,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               initialChronoId={order?.chrono24Id}
               initialIgUrl={order?.instagramUrl}
               defaultCondition={audit.vrypy ? 'Dobrý stav s patinou' : 'Výborný stav'}
-              defaultAccessories={Object.entries(prisl).filter(([_, v]) => v).map(([k]) => k)}
+              defaultAccessories={Object.entries(prisl).filter(([, v]) => v).map(([k]) => k)}
             />
           )}
 

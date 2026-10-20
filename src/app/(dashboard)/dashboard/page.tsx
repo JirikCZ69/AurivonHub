@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Clock, ShieldCheck, AlertCircle, LayoutDashboard, Plus } from 'lucide-react';
+import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus } from 'lucide-react';
 
 const getStatusBadgeStyle = (stav: string | null | undefined) => {
   const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
@@ -47,7 +47,7 @@ export default function DashboardPage() {
             setRecentProtocol(null);
             localStorage.removeItem('recentProtocol');
           }
-        } catch(e) {}
+        } catch {}
       }
     };
     checkProtocol();
@@ -122,9 +122,6 @@ export default function DashboardPage() {
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
             Dashboard
           </h1>
-          <span className="hidden lg:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono truncate">
-            (Přehled ateliéru)
-          </span>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <Link 
@@ -141,7 +138,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 flex flex-col justify-between h-20 sm:h-28 transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Čistý Zisk (30 Dní)</span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Čistý zisk • 30 dní</span>
             <ArrowUpRight className="w-3.5 h-3.5 flex-shrink-0 text-emerald-400" />
           </div>
           <div className="text-sm sm:text-lg md:text-xl font-mono font-medium text-[var(--text-main)] truncate mt-1">
@@ -160,7 +157,7 @@ export default function DashboardPage() {
 
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 flex flex-col justify-between h-20 sm:h-28 transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Výdaje (Díly+Práce)</span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Náklady</span>
           </div>
           <div className="text-sm sm:text-lg md:text-xl font-mono font-medium text-red-400/90 truncate mt-1">
             {loading ? '--' : `${stats?.expenses?.toLocaleString('cs-CZ') || 0} Kč`}
@@ -184,7 +181,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-1 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm">
           <div className="p-5 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-500" /> Nákupní Požadavky
+              <AlertCircle className="w-4 h-4 text-amber-500" /> Potřeba dokoupit
             </h2>
           </div>
           
@@ -200,7 +197,7 @@ export default function DashboardPage() {
                     <div key={part.id} className="border border-[var(--border-strong)]  bg-[var(--bg-card)]  p-4 mb-3 transition-colors">
                       <h4 className="text-[11px] font-semibold text-[var(--text-main)]  uppercase tracking-widest">{part.nazev}</h4>
                       <div className="flex justify-between mt-2 text-[10px] text-[var(--text-faint)]  tracking-widest">
-                        <span>Sklad: <strong className="text-red-500 dark:text-red-400">{part.skladem}</strong> (Min: {part.min_limit})</span>
+                        <span>Sklad: <strong className="text-red-500 dark:text-red-400">{part.skladem}</strong> • min. {part.min_limit}</span>
                       </div>
                       <button 
                         onClick={() => handleRestock(part.id)} 

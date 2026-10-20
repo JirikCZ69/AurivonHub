@@ -4,12 +4,16 @@ import { useState, useEffect } from 'react';
 import { User, Sun, Moon, Server, Database, Activity, ExternalLink } from 'lucide-react';
 
 export function TopNav() {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.classList.contains('dark');
+    }
+    return true;
+  });
   const [isSystemOpen, setIsSystemOpen] = useState(false);
   const [agentOnline, setAgentOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setIsDark(document.documentElement.classList.contains('dark'));
     fetch('/api/agent/status')
       .then(res => res.json())
       .then(d => setAgentOnline(!!d.online))
@@ -65,7 +69,7 @@ export function TopNav() {
               <div className="p-1.5 space-y-1">
                 <div className="flex items-center justify-between p-1.5 hover:bg-[var(--bg-hover)] transition-colors">
                   <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-main)] font-medium">
-                    <Database className="w-3 h-3 text-[var(--text-faint)]" /> Databáze (SQLite)
+                    <Database className="w-3 h-3 text-[var(--text-faint)]" /> Databáze SQLite
                   </div>
                   <span className="text-[8px] uppercase tracking-widest bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 border border-emerald-500/20">Online</span>
                 </div>

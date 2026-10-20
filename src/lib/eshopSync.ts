@@ -28,7 +28,7 @@ async function atomicWriteFile(targetPath: string, content: string): Promise<voi
   // 3. Atomic rename with Windows fallback
   try {
     await fs.rename(tempPath, targetPath);
-  } catch (renameErr) {
+  } catch {
     // Windows file locking fallback
     await fs.copyFile(tempPath, targetPath);
     await fs.unlink(tempPath).catch(() => {});

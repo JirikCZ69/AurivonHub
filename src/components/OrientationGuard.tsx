@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Smartphone } from 'lucide-react';
 
 export function OrientationGuard() {
+  const pathname = usePathname();
   const [isPortrait, setIsPortrait] = useState(false);
 
   useEffect(() => {
@@ -30,6 +32,9 @@ export function OrientationGuard() {
       window.removeEventListener('orientationchange', checkOrientation);
     };
   }, []);
+
+  // Do not block customer tracking portal
+  if (pathname?.startsWith('/track')) return null;
 
   if (!isPortrait) return null;
 

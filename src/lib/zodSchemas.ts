@@ -19,26 +19,57 @@ export const OrderUpdateSchema = z.object({
   naklady_ostatni: z.number().nullable().optional(),
   
   deadline: z.string().or(z.date()).nullable().optional(),
+  prijato_kdy: z.string().or(z.date()).optional(),
   prijato_datum: z.string().or(z.date()).nullable().optional(),
+  dokonceno_kdy: z.string().or(z.date()).nullable().optional(),
   dokonceno_datum: z.string().or(z.date()).nullable().optional(),
   predano_datum: z.string().or(z.date()).nullable().optional(),
+  eshop_publikovano: z.boolean().optional(),
   eshop_publikovano_kdy: z.string().or(z.date()).nullable().optional(),
+  eshop_vybrane: z.boolean().optional(),
 
   kalibr: z.string().nullable().optional(),
   material_pouzdra: z.string().nullable().optional(),
+  serial_number: z.string().nullable().optional(),
 
+  // Audit
+  audit_vlasecnice: z.boolean().optional(),
+  audit_vrypy: z.boolean().optional(),
+  audit_cifernik: z.boolean().optional(),
+  audit_sklo: z.boolean().optional(),
+  audit_lumi: z.boolean().optional(),
+  audit_jine: z.string().nullable().optional(),
+
+  // Prislusenstvi
+  prisl_tah: z.boolean().optional(),
+  prisl_kuze: z.boolean().optional(),
+  prisl_pryz: z.boolean().optional(),
+  prisl_spona: z.boolean().optional(),
+  prisl_box: z.boolean().optional(),
+  prisl_papiry: z.boolean().optional(),
+  prisl_nic: z.boolean().optional(),
+  prisl_jine: z.string().nullable().optional(),
+
+  // E-shop
   eshop_popis_cs: z.string().nullable().optional(),
+  eshop_popis_en: z.string().nullable().optional(),
   eshop_cifernik_cs: z.string().nullable().optional(),
+  eshop_cifernik_en: z.string().nullable().optional(),
   eshop_velikost: z.string().nullable().optional(),
+  eshop_kondice_cs: z.string().nullable().optional(),
+  eshop_kondice_en: z.string().nullable().optional(),
+
+  // AI & Channels
   aiListingText: z.string().nullable().optional(),
   listingStatus: z.string().optional(),
   ebayItemId: z.string().nullable().optional(),
   chrono24Id: z.string().nullable().optional(),
   instagramUrl: z.string().nullable().optional(),
+  trackingToken: z.string().nullable().optional(),
 
   timegrapher_in: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
   timegrapher_out: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
-}).passthrough(); // Allowing passthrough for booleans/other fields temporarily for backwards compatibility
+}).passthrough();
 
 export const PartSchema = z.object({
   nazev: z.string().min(1, 'Název je povinný'),

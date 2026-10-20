@@ -24,7 +24,7 @@ export async function GET() {
     }
 
     return NextResponse.json({ online: false, bridgeUrl, status: res.status });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({
       online: false,
       bridgeUrl,

@@ -146,7 +146,7 @@ Vygeneruj 3 stručné, úderné inzeráty (každý do 80 slov) oddělené značk
 
   try {
     const rawResult = await queryOllama(prompt, {
-      systemPrompt: 'Jsi hodinářský copywriter ateliéru Aurivon. Píšeš stručně, odborně, kultivovaně a bez klišé.',
+      systemPrompt: AURIVON_SYSTEM_RULES,
       temperature: 0.7,
       timeoutMs: 120000,
     });
@@ -203,7 +203,7 @@ Vygeneruj 3 stručné, úderné inzeráty (každý do 80 slov) oddělené značk
 export async function refineCaptionWithAI(
   currentCaption: string,
   userInstruction: string,
-  watchInfo?: { brand?: string; model?: string }
+  _watchInfo?: { brand?: string; model?: string }
 ): Promise<string> {
   const prompt = `Jsi copywriter hodinářského ateliéru Aurivon. 
 Přeformuluj tento stávající text pro Instagram podle instrukce hodináře:

@@ -92,6 +92,23 @@ export function PhotoGallery({ orderId }: Props) {
     }
   };
 
+  const handleZoomIn = () => {
+    setZoom((prev) => Math.min(4, Number((prev + 0.5).toFixed(1))));
+  };
+
+  const handleZoomOut = () => {
+    setZoom((prev) => {
+      const next = Math.max(1, Number((prev - 0.5).toFixed(1)));
+      if (next === 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const handleResetZoom = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
   // Lock body scroll and handle keyboard when lightbox is open
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -121,23 +138,6 @@ export function PhotoGallery({ orderId }: Props) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [lightboxIndex, photos.length, zoom]);
-
-  const handleZoomIn = () => {
-    setZoom((prev) => Math.min(4, Number((prev + 0.5).toFixed(1))));
-  };
-
-  const handleZoomOut = () => {
-    setZoom((prev) => {
-      const next = Math.max(1, Number((prev - 0.5).toFixed(1)));
-      if (next === 1) setPan({ x: 0, y: 0 });
-      return next;
-    });
-  };
-
-  const handleResetZoom = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  };
 
   const handleDoubleClick = (e: React.MouseEvent) => {
     e.stopPropagation();

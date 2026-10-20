@@ -35,26 +35,28 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#070b14] text-white flex flex-col items-center justify-center p-6">
-        <div className="w-12 h-12 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mb-4" />
-        <p className="text-xs uppercase tracking-[0.25em] text-zinc-400">Načítám stav hodinek...</p>
+      <div className="fixed inset-0 bg-[#070b14] text-white flex flex-col items-center justify-center p-6">
+        <div className="w-10 h-10 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mb-4" />
+        <p className="text-xs uppercase tracking-[0.25em] text-zinc-400">Načítání stavu zakázky...</p>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#070b14] text-white flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-950/40 border border-red-800/50 flex items-center justify-center mb-4 text-red-400">
+      <div className="fixed inset-0 bg-[#070b14] text-white flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-14 h-14 rounded-full bg-red-950/40 border border-red-800/50 flex items-center justify-center mb-4 text-red-400 font-bold">
           ✕
         </div>
-        <h1 className="text-xl font-bold tracking-wider uppercase mb-2">Zakázka nenalezena</h1>
-        <p className="text-xs text-zinc-400 max-w-sm mb-6">
-          Zkontrolujte prosím správnost odkazu, který jste obdrželi přes WhatsApp nebo SMS zprávu.
+        <h1 className="text-lg font-bold tracking-wider uppercase mb-2">Zakázka nenalezena</h1>
+        <p className="text-xs text-zinc-400 max-w-sm">
+          Zkontrolujte prosím odkaz ze zprávy nebo kontaktujte ateliér.
         </p>
       </div>
     );
   }
+
+  const [activePhoto, setActivePhoto] = useState<string | null>(null);
 
   const steps = [
     { num: 1, label: 'Příjem', desc: 'Evidováno v ateliéru' },
@@ -65,7 +67,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   ];
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-zinc-100 flex flex-col selection:bg-amber-500/30">
+    <div className="fixed inset-0 overflow-y-auto bg-[#070b14] text-zinc-100 flex flex-col selection:bg-amber-500/30 touch-pan-y overscroll-contain">
       
       {/* Top Luxury Header */}
       <header className="border-b border-zinc-800/80 bg-zinc-950/70 backdrop-blur-md sticky top-0 z-40">
@@ -151,21 +153,55 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           </div>
         </div>
 
-        {/* Timegrapher Performance Card (if available) */}
+        {/* Photos Documentation */}
+        {data.photos && data.photos.length > 0 && (
+          <div className="p-6 bg-zinc-900/50 border border-zinc-800/80 rounded-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold tracking-[0.2em] uppercase text-zinc-200">
+                Fotodokumentace
+              </h2>
+              <span className="text-[10px] text-zinc-400 uppercase tracking-widest">
+                {data.photos.length} {data.photos.length === 1 ? 'snímek' : data.photos.length < 5 ? 'snímky' : 'snímků'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {data.photos.map((ph: any, idx: number) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActivePhoto(ph.url_cesta)}
+                  className="group relative aspect-square rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950/70 hover:border-amber-400/50 transition-all focus:outline-none"
+                >
+                  <img
+                    src={ph.url_cesta}
+                    alt={`Fotodokumentace ${idx + 1}`}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
+                    <span className="text-[9px] uppercase tracking-widest text-zinc-300">Zvětšit</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Timegrapher Performance Card */}
         {data.timegrapher && (
           <div className="p-6 bg-zinc-900/50 border border-zinc-800/80 rounded-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold tracking-[0.2em] uppercase text-zinc-200 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> Mechanická kondice (Vibrograf)
+                <ShieldCheck className="w-4 h-4 text-emerald-400" /> Měření kalibru
               </h2>
               <span className="text-[10px] text-zinc-400 uppercase tracking-widest">
-                Švýcarská norma
+                Přesnost
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="p-3 bg-zinc-950/70 border border-zinc-800 rounded-xl text-center">
-                <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Denní odchylka</span>
+                <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Odchylka</span>
                 <span className="font-mono text-base font-bold text-emerald-400">{data.timegrapher.rate} s/d</span>
               </div>
               <div className="p-3 bg-zinc-950/70 border border-zinc-800 rounded-xl text-center">
@@ -173,12 +209,12 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
                 <span className="font-mono text-base font-bold text-zinc-100">{data.timegrapher.amplitude}°</span>
               </div>
               <div className="p-3 bg-zinc-950/70 border border-zinc-800 rounded-xl text-center">
-                <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Beat Error</span>
+                <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Kulhavost</span>
                 <span className="font-mono text-base font-bold text-zinc-100">{data.timegrapher.beatError} ms</span>
               </div>
             </div>
-            <p className="text-[10px] text-zinc-400 italic text-center">
-              Měřeno na profesionálním Timegrapheru napříč testovacími polohami.
+            <p className="text-[10px] text-zinc-400 text-center">
+              Laboratorní měření v referenčních polohách.
             </p>
           </div>
         )}
@@ -188,10 +224,10 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           <div className="p-6 bg-gradient-to-r from-amber-950/30 to-zinc-900/60 border border-amber-500/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <p className="text-xs font-bold uppercase tracking-widest text-amber-300 flex items-center justify-center sm:justify-start gap-1.5">
-                <FileText className="w-4 h-4" /> Oficiální Servisní Protokol
+                <FileText className="w-4 h-4" /> Servisní protokol
               </p>
               <p className="text-[11px] text-zinc-400">
-                Kompletní výstupní protokol se všemi parametry je připraven ke stažení nebo tisku.
+                Výstupní protokol parametrů a provedených úkonů.
               </p>
             </div>
             
@@ -201,16 +237,38 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
               rel="noreferrer"
               className="w-full sm:w-auto px-5 py-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition-colors shadow-[0_0_20px_rgba(251,191,36,0.3)] text-center flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              Zobrazit Protokol <ArrowRight className="w-3.5 h-3.5" />
+              Zobrazit protokol <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>
         )}
 
       </main>
 
+      {/* Lightbox Modal */}
+      {activePhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4 backdrop-blur-sm"
+          onClick={() => setActivePhoto(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setActivePhoto(null)}
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-zinc-900/80 border border-zinc-700 text-zinc-300 flex items-center justify-center hover:bg-zinc-800 transition-colors"
+          >
+            ✕
+          </button>
+          <img
+            src={activePhoto}
+            alt="Zvětšená fotografie"
+            className="max-h-[85vh] max-w-[90vw] object-contain rounded-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="border-t border-zinc-900 py-6 text-center text-[10px] uppercase tracking-[0.2em] text-zinc-400">
-        Aurivon Luxury Watch Atelier • Profesionální péče o hodinky
+        Aurivon Atelier • Haute Horlogerie
       </footer>
 
     </div>

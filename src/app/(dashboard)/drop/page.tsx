@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Smartphone, UploadCloud, Film, Image as ImageIcon, Check, AlertCircle, ArrowRight, RefreshCw, X, ShieldCheck } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import Link from 'next/link';
@@ -12,7 +13,10 @@ interface OrderItem {
   stav: string;
 }
 
-export default function IPhoneDropPage() {
+function DropContent() {
+  const searchParams = useSearchParams();
+  const queryOrderId = searchParams.get('orderId');
+
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<number | ''>('');
   const [category, setCategory] = useState<'photos' | 'video'>('photos');
@@ -29,11 +33,18 @@ export default function IPhoneDropPage() {
       .then((data: OrderItem[]) => {
         if (Array.isArray(data)) {
           setOrders(data);
+          if (queryOrderId) {
+            const parsed = parseInt(queryOrderId, 10);
+            if (!isNaN(parsed) && data.some(o => o.id === parsed)) {
+              setSelectedOrderId(parsed);
+              return;
+            }
+          }
           if (data.length > 0) setSelectedOrderId(data[0].id);
         }
       })
       .catch(console.error);
-  }, []);
+  }, [queryOrderId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -47,14 +58,11 @@ export default function IPhoneDropPage() {
   };
 
   const handleUpload = async () => {
-    if (selectedFiles.length === 0) {
-      alert('Vyberte prosím nejprve fotky nebo video z telefonu.');
-      return;
-    }
+    if (selectedFiles.length === 0) return;
 
     try {
       setUploading(true);
-      setProgressText(`Nahrávám ${selectedFiles.length} soubor(ů)...`);
+      setProgressText(`Nahrávání ${selectedFiles.length} souborů...`);
 
       const formData = new FormData();
       if (selectedOrderId) {
@@ -76,16 +84,16 @@ export default function IPhoneDropPage() {
       if (res.ok && data.success) {
         setResultMsg({
           type: 'success',
-          text: `Přeneseno ${data.count} soubor(ů) do dílny na PC!`,
+          text: `Nahráno ${data.count} souborů`,
           link: category === 'video' ? '/media' : `/orders/${selectedOrderId}`
         });
         setSelectedFiles([]);
         if (fileInputRef.current) fileInputRef.current.value = '';
       } else {
-        setResultMsg({ type: 'error', text: data.error || 'Nahrávání selhalo.' });
+        setResultMsg({ type: 'error', text: data.error || 'Nahrávání selhalo' });
       }
     } catch (e: any) {
-      setResultMsg({ type: 'error', text: 'Chyba při přenosu: ' + (e.message || 'Zkontrolujte připojení.') });
+      setResultMsg({ type: 'error', text: 'Chyba přenosu: ' + (e.message || 'Chyba sítě') });
     } finally {
       setUploading(false);
       setProgressText('');
@@ -93,23 +101,19 @@ export default function IPhoneDropPage() {
   };
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 landscape:p-3.5 max-w-5xl mx-auto space-y-3 sm:space-y-5">
+    <div className="p-3 sm:p-6 md:p-8 landscape:p-3.5 max-w-5xl mx-auto space-y-3 sm:space-y-4">
       
-      {/* Header - Compact single-line in landscape */}
-      <div className="border-b border-[var(--border-color)] pb-3 sm:pb-4 flex items-center justify-between gap-3">
+      {/* Header */}
+      <div className="border-b border-[var(--border-color)] pb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <Smartphone className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
             iPhone Drop
           </h1>
-          <span className="hidden lg:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono truncate">
-            (Přenos z dílny do PC)
-          </span>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/30 text-[9px] font-mono text-blue-400">
-            <ShieldCheck className="w-3 h-3" />
-            <span className="hidden xs:inline">Tailscale</span> P2P
+            <ShieldCheck className="w-3 h-3" /> Tailscale P2P
           </span>
           <span className="text-[10px] font-mono text-[var(--text-faint)]">
             {orders.length} zakázek
@@ -119,7 +123,7 @@ export default function IPhoneDropPage() {
 
       {/* Result Alert */}
       {resultMsg && (
-        <div className={`p-2.5 sm:p-3.5 border text-xs flex flex-row items-center justify-between gap-3 ${
+        <div className={`p-2.5 sm:p-3 border text-xs flex flex-row items-center justify-between gap-3 ${
           resultMsg.type === 'success' 
             ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400' 
             : 'bg-red-500/10 border-red-500/40 text-red-400'
@@ -134,25 +138,25 @@ export default function IPhoneDropPage() {
               href={resultMsg.link}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[9px] uppercase font-bold tracking-wider rounded transition-colors text-emerald-300 flex-shrink-0"
             >
-              <span>{category === 'video' ? 'AI střih' : 'Zakázka'}</span>
+              <span>{category === 'video' ? 'IG Návrhy' : 'Detail'}</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           )}
         </div>
       )}
 
-      {/* Single-Column on Mobile & Phone Landscape, Two-Column only on Desktop PC (lg:grid-cols-12) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
+      {/* Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
         
-        {/* STEP 1 & 2: Controls (Order & Category) */}
+        {/* Controls */}
         <div className="lg:col-span-5 flex flex-col gap-3 min-w-0">
           
           <Card className="p-3.5 sm:p-4 space-y-3 border-[var(--border-strong)] bg-[var(--bg-card)]">
             
-            {/* Step 1: Select Watch Order - Full width, zero truncation */}
+            {/* Order Selection */}
             <div className="space-y-1.5">
               <label className="block text-[9px] uppercase tracking-widest font-bold text-[var(--text-faint)]">
-                1. Vyberte zakázku hodinek:
+                Zakázka
               </label>
               <select
                 value={selectedOrderId}
@@ -161,16 +165,16 @@ export default function IPhoneDropPage() {
               >
                 {orders.map(o => (
                   <option key={o.id} value={o.id}>
-                    #{o.id} • {o.znacka} {o.model || ''} ({o.stav})
+                    #{o.id} • {o.znacka} {o.model || ''} • {o.stav}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Step 2: Category Toggle - Spacious 2 columns with full subtitles */}
+            {/* Category Toggle */}
             <div className="space-y-1.5">
               <label className="block text-[9px] uppercase tracking-widest font-bold text-[var(--text-faint)]">
-                2. Co z iPhonu posíláte?
+                Typ média
               </label>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -184,8 +188,8 @@ export default function IPhoneDropPage() {
                 >
                   <ImageIcon className="w-4 h-4 flex-shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <span className="block text-xs uppercase font-bold truncate">Fotky</span>
-                    <span className="block text-[9px] text-[var(--text-faint)] truncate">Galerie zakázky</span>
+                    <span className="block text-xs uppercase font-bold truncate">Fotografie</span>
+                    <span className="block text-[9px] text-[var(--text-faint)] truncate">Galerie</span>
                   </div>
                 </button>
 
@@ -201,7 +205,7 @@ export default function IPhoneDropPage() {
                   <Film className="w-4 h-4 flex-shrink-0" />
                   <div className="min-w-0 flex-1">
                     <span className="block text-xs uppercase font-bold truncate">Video</span>
-                    <span className="block text-[9px] text-[var(--text-faint)] truncate">AI Reel dílny</span>
+                    <span className="block text-[9px] text-[var(--text-faint)] truncate">Střižna</span>
                   </div>
                 </button>
               </div>
@@ -209,17 +213,9 @@ export default function IPhoneDropPage() {
 
           </Card>
 
-          {/* Micro Info Badge (Desktop PC only) */}
-          <div className="px-3 py-2 bg-[var(--bg-card)] border border-[var(--border-color)] text-[9px] text-[var(--text-muted)] leading-relaxed rounded-sm hidden lg:block">
-            <span className="text-[var(--text-faint)]">Cíl na PC:</span>{' '}
-            <code className="text-blue-400">
-              {category === 'video' ? 'Workspace/footage/raw' : 'public/uploads/orders'}
-            </code>
-          </div>
-
         </div>
 
-        {/* STEP 3 & ACTION: File Picker, Selected Files & Primary Action Button */}
+        {/* Upload Zone */}
         <div className="lg:col-span-7 flex flex-col gap-3 min-w-0">
           
           <Card className="p-3.5 sm:p-4 space-y-3 border-[var(--border-strong)] bg-[var(--bg-card)] flex-1 flex flex-col justify-between">
@@ -227,11 +223,11 @@ export default function IPhoneDropPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="block text-[9px] uppercase tracking-widest font-bold text-[var(--text-faint)]">
-                  3. Výběr médií z iPhonu:
+                  Média
                 </label>
                 {selectedFiles.length > 0 && (
                   <span className="text-[9px] font-mono text-blue-400">
-                    Vybráno: {selectedFiles.length} soubor(ů)
+                    Vybráno: {selectedFiles.length}
                   </span>
                 )}
               </div>
@@ -247,19 +243,16 @@ export default function IPhoneDropPage() {
                 id="iphone-file-input"
               />
 
-              {/* Tap Zone - Spacious tap target */}
+              {/* Tap Zone */}
               <label
                 htmlFor="iphone-file-input"
                 className="w-full p-4 sm:p-6 border-2 border-dashed border-[var(--border-strong)] hover:border-blue-500/60 bg-[var(--bg-main)] rounded cursor-pointer flex flex-col items-center justify-center text-center space-y-1.5 group transition-all"
               >
-                <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
-                  <UploadCloud className="w-5 h-5 sm:w-6 sm:h-6" />
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
+                  <UploadCloud className="w-5 h-5" />
                 </div>
-                <span className="text-xs sm:text-sm uppercase tracking-wider font-bold text-[var(--text-main)] block">
-                  Klepněte pro výběr {category === 'video' ? 'videa' : 'fotek'}
-                </span>
-                <span className="text-[9px] sm:text-[10px] text-[var(--text-faint)] max-w-sm block">
-                  Otevře galerii iOS. Lze označit více položek naráz.
+                <span className="text-xs uppercase tracking-wider font-bold text-[var(--text-main)] block">
+                  Vybrat {category === 'video' ? 'video' : 'fotografie'}
                 </span>
               </label>
             </div>
@@ -268,13 +261,13 @@ export default function IPhoneDropPage() {
             {selectedFiles.length > 0 ? (
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between text-[8px] sm:text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                  <span>Položky ve frontě:</span>
+                  <span>Fronta:</span>
                   <button 
                     type="button" 
                     onClick={() => setSelectedFiles([])}
                     className="text-red-400 hover:underline cursor-pointer"
                   >
-                    Vymazat vše
+                    Vymazat
                   </button>
                 </div>
                 <div className="max-h-36 overflow-y-auto no-scrollbar space-y-1 border border-[var(--border-color)] p-1.5 bg-[var(--bg-main)]">
@@ -304,17 +297,17 @@ export default function IPhoneDropPage() {
                 </div>
               </div>
             ) : (
-              <div className="py-2 text-center text-[9px] sm:text-[10px] text-[var(--text-faint)] font-mono">
-                — Žádný soubor zatím nebyl vybrán —
+              <div className="py-2 text-center text-[9px] text-[var(--text-faint)] font-mono">
+                — Žádné vybrané soubory —
               </div>
             )}
 
-            {/* Primary Action Button - Large, prominent, easily reachable right below files */}
+            {/* Primary Action Button */}
             <button
               type="button"
               onClick={handleUpload}
               disabled={uploading || selectedFiles.length === 0}
-              className="w-full h-10 sm:h-11 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white font-medium text-[11px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.2em] flex items-center justify-center gap-2 transition-all shadow-sm rounded-sm mt-2 cursor-pointer"
+              className="w-full h-10 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white font-medium text-[11px] uppercase tracking-[0.15em] flex items-center justify-center gap-2 transition-all shadow-sm rounded-sm mt-2 cursor-pointer"
             >
               {uploading ? (
                 <>
@@ -323,8 +316,8 @@ export default function IPhoneDropPage() {
                 </>
               ) : (
                 <>
-                  <UploadCloud className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>Odeslat do PC {selectedFiles.length > 0 && `(${selectedFiles.length})`}</span>
+                  <UploadCloud className="w-4 h-4" />
+                  <span>Nahrát {selectedFiles.length > 0 ? `• ${selectedFiles.length}` : ''}</span>
                 </>
               )}
             </button>
@@ -335,16 +328,14 @@ export default function IPhoneDropPage() {
 
       </div>
 
-      {/* Info Card at bottom */}
-      <div className="p-3 bg-[var(--bg-card)] border border-[var(--border-color)] text-[10px] text-[var(--text-muted)] leading-relaxed rounded-sm">
-        <span className="font-bold text-[var(--text-main)] block uppercase text-[9px] tracking-wider mb-0.5">
-          💡 Přímý přenos přes Tailscale:
-        </span>
-        <p>
-          Data se přenášejí přímo z vašeho iPhonu na disk tohoto PC. Fotky se přiřadí k zakázce, video je okamžitě připraveno pro AI střih.
-        </p>
-      </div>
-
     </div>
+  );
+}
+
+export default function IPhoneDropPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-xs uppercase tracking-widest text-zinc-500 font-mono">Načítání...</div>}>
+      <DropContent />
+    </Suspense>
   );
 }

@@ -108,7 +108,7 @@ export default function OrdersPage() {
               Zakázky
             </h1>
             <span className="hidden sm:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono">
-              ({orders.length} zakázek)
+              • {orders.length} zakázek
             </span>
           </div>
           <Link 
@@ -125,7 +125,7 @@ export default function OrdersPage() {
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input 
               type="text"
-              placeholder="Hledat zakázku (model, zákazník)..."
+              placeholder="Hledat zakázku..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 h-8 bg-[var(--bg-card)] border border-[var(--border-strong)] focus:outline-none focus:border-blue-500 text-xs text-[var(--text-main)] placeholder-slate-400 rounded-sm transition-colors"

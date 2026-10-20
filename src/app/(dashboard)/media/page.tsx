@@ -4,18 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Film, Image as ImageIcon, Calendar, Sparkles, RefreshCw, Check, 
-  Clock, Play, Pause, ChevronRight, X, AlertCircle, Copy, Send, 
-  Sliders, ShieldCheck, Volume2
+  Clock, X, AlertCircle, Copy, ShieldCheck, Volume2
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-
-const InstagramIcon = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-  </svg>
-);
 
 interface HookCandidate {
   index: number;
@@ -52,7 +43,6 @@ interface MarketingAsset {
 }
 
 export default function MediaPage() {
-  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'reels' | 'posts' | 'scheduled'>('reels');
   const [assets, setAssets] = useState<MarketingAsset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,7 +115,6 @@ export default function MediaPage() {
   };
 
   useEffect(() => {
-    setMounted(true);
     fetchAssets();
   }, []);
 
@@ -298,9 +287,6 @@ export default function MediaPage() {
             <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
               IG Návrhy
             </h1>
-            <span className="hidden lg:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono truncate">
-              (AI Autopilot)
-            </span>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-end">
@@ -308,7 +294,7 @@ export default function MediaPage() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Filtrovat zakázku (#, model)..."
+              placeholder="Hledat zakázku..."
               className="h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] rounded-sm focus:outline-none focus:border-blue-500 w-44 sm:w-52"
             />
 
@@ -328,14 +314,10 @@ export default function MediaPage() {
               className="h-8 px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-all disabled:opacity-50 whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-              <span>{generating ? 'Generuji...' : activeTab === 'posts' ? 'Nový Post (AI)' : 'Nový Reel (AI)'}</span>
+              <span>{generating ? 'Generuji...' : activeTab === 'posts' ? 'Nový Post' : 'Nový Reel'}</span>
             </button>
           </div>
         </div>
-
-        <p className="text-[10px] text-[var(--text-faint)] uppercase tracking-wider hidden sm:block">
-          Automaticky vygenerované Reels a Posty. Zkontrolujte, upravte a jedním klikem naplánujte.
-        </p>
       </div>
 
       {/* Feedback Banner */}
@@ -877,8 +859,8 @@ export default function MediaPage() {
         </div>
       )}
 
-      {/* SCHEDULE MODAL (CAS POSTNUTI) - Ultra-compact, fits iPhone landscape 100% with ZERO scrolling */}
-      {mounted && scheduleModalOpen && targetAsset && createPortal(
+      {/* SCHEDULE MODAL */}
+      {scheduleModalOpen && targetAsset && typeof document !== 'undefined' && createPortal(
         <div 
           className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-3 select-none"
           style={{ touchAction: 'none', overscrollBehavior: 'none' }}

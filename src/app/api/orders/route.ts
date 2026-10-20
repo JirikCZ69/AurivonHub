@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
+import crypto from 'crypto';
 
 export async function GET() {
   try {
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
         eshop_kondice_en: body.eshop_kondice_en || null,
         eshop_velikost: body.eshop_velikost || null,
         serial_number: body.serial_number || null,
+        trackingToken: crypto.randomBytes(8).toString('hex'),
       },
       include: {
         zakaznik: true,

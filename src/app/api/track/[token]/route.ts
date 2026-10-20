@@ -49,6 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       'Prijato': 1,
       'Přijato': 1,
       'Diagnostika': 2,
+      'Opravuje se': 3,
       'V servisu': 3,
       'Servis': 3,
       'Čeká na díly': 3,
@@ -56,7 +57,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       'Testování': 4,
       'Hotovo': 5,
       'Dokončeno': 5,
-      'Předáno': 5
+      'Předáno': 5,
+      'Na prodej': 5,
+      'Prodáno': 5,
+      'Prodano': 5
     };
     const currentStep = statusMap[order.stav] || 2;
 

@@ -76,7 +76,7 @@ export async function handleStateTransitionTriggers(
     const model = orderDetails?.model || '';
     const title = `${brand} ${model}`.trim();
 
-    if (newState === 'Servis') {
+    if (newState === 'Opravuje se' || newState === 'Servis' || newState === 'V servisu') {
       // Queue Behind-The-Scenes restoration reel
       await prisma.marketingAsset.create({
         data: {
@@ -88,7 +88,7 @@ export async function handleStateTransitionTriggers(
           hashtagy: '#watchmaker #horology #watchrepair #asmr #aurivon',
         },
       }).catch((e) => console.warn('[ASSET] Non-blocking asset queue error:', e));
-    } else if (newState === 'Hotovo') {
+    } else if (newState === 'Hotovo' || newState === 'Dokončeno') {
       // Completed showcase asset with Timegrapher certificate
       await prisma.marketingAsset.create({
         data: {

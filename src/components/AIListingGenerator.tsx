@@ -101,7 +101,7 @@ export function AIListingGenerator({
             </h2>
           </div>
           <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
-            Automaticky generuje profesionální texty pro eBay, Chrono24 a sociální sítě.
+            Texty pro prodejní kanály eBay, Chrono24 a Instagram.
           </p>
         </div>
 
@@ -123,9 +123,9 @@ export function AIListingGenerator({
           <div className="flex items-center gap-1 sm:gap-2">
             {(
               [
-                { key: 'ebay', label: 'eBay (EN)' },
-                { key: 'chrono24', label: 'Chrono24 (EN)' },
-                { key: 'instagram', label: 'Instagram (CZ)' },
+                { key: 'ebay', label: 'eBay • EN' },
+                { key: 'chrono24', label: 'Chrono24 • EN' },
+                { key: 'instagram', label: 'Instagram • CZ' },
               ] as const
             ).map((tab) => (
               <button
@@ -168,23 +168,23 @@ export function AIListingGenerator({
           <div className="py-8 px-4 text-center border border-dashed border-[var(--border-color)] rounded-sm bg-[var(--bg-main)]/40 space-y-1.5">
             <Sparkles className="w-5 h-5 text-amber-500/50 mx-auto" />
             <p className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
-              Zatím nebyl vygenerován žádný text
+              Zatím nebyl vygenerován text
             </p>
             <p className="text-[9.5px] text-[var(--text-faint)] max-w-sm mx-auto">
-              Klikněte nahoře na <strong>Vygenerovat texty</strong> pro automatickou tvorbu prodejních popisů na základě zjištěných vad a kalibru.
+              Klikněte na <strong>Vygenerovat texty</strong> pro tvorbu prodejních popisů dle parametrů zakázky.
             </p>
           </div>
         )}
       </div>
 
-      {/* Expandable Extra Settings (Instructions & Platform IDs) */}
+      {/* Expandable Extra Settings */}
       <div className="border-t border-[var(--border-color)] pt-2.5">
         <button
           type="button"
           onClick={() => setShowOptions(!showOptions)}
           className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center gap-1.5 transition-colors py-1"
         >
-          <span>{showOptions ? 'Skrýt vlastní pokyny & ID odkazů' : 'Vlastní pokyny pro AI & Odkazy na platformy'}</span>
+          <span>{showOptions ? 'Skrýt instrukce a ID kanálů' : 'Vlastní instrukce a ID kanálů'}</span>
           {showOptions ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </button>
 
@@ -193,7 +193,7 @@ export function AIListingGenerator({
             {/* Custom AI Instruction */}
             <div>
               <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                Dodatečné instrukce pro AI (volitelné):
+                Dodatečné instrukce pro AI:
               </label>
               <input
                 type="text"
