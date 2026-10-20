@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Uzivatel {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  heslo_hash    String
+  role          String   @default("admin")
+  vytvoreno_kdy DateTime @default(now())
+}
+
+model Zakaznik {
+  id        Int       @id @default(autoincrement())
+  jmeno     String
+  email     String?
+  telefon   String?
+  ig_handle String?
+  poznamka  String?
+  zakazky   Zakazka[]
+}
+
+model Zakazka {
+  typ_zakazky     String       @default("Oprava")
+  chybejici_dily  String?      
+  id            Int            @id @default(autoincrement())
+  zakaznik_id   Int
+  zakaznik      Zakaznik       @relation(fields: [zakaznik_id], references: [id])
+  znacka        String
+  model         String?
+  stav          String         
+  diagnostika   String?
+  cena_odhad    Float?
+  prijato_kdy   DateTime       @default(now())
+  deadline      DateTime?
+  dokonceno_kdy DateTime?
+
+  // Technická specifikace
+  kalibr           String?
+  material_pouzdra String?
+
+  // Vstupní audit (Checkboxy)
+  audit_vlasecnice Boolean @default(false)
+  audit_vrypy      Boolean @default(false)
+  audit_cifernik   Boolean @default(false)
+  audit_sklo       Boolean @default(false)
+  audit_lumi       Boolean @default(false)
+  audit_jine       String?
+
+  // Příslušenství
+  prisl_tah    Boolean @default(false)
+  prisl_kuze   Boolean @default(false)
+  prisl_pryz   Boolean @default(false)
+  prisl_spona  Boolean @default(false)
+  prisl_box    Boolean @default(false)
+  prisl_papiry Boolean @default(false)
+  prisl_nic    Boolean @default(false)
+  prisl_jine   String?
+
+  // Timegrapher (Uloženo jako JSON string)
+  timegrapher_in  String? 
+  timegrapher_out String?
+
+  // Finance zakázky
+  cena_prace      Float? @default(0)
+  naklady_ostatni Float? @default(0)
+
+  // E-Shop specifická data pro FLIP
+  eshop_publikovano     Boolean   @default(false)
+  eshop_publikovano_kdy DateTime?
+  eshop_vybrane         Boolean   @default(false)
+  eshop_popis_cs        String?
+  eshop_popis_en        String?
+  eshop_cifernik_cs     String?
+  eshop_cifernik_en     String?
+  eshop_velikost        String?
+
+  // AI & Listing Generation
+  aiListingText      String?
+  listingStatus      String    @default("UNLISTED")
+  ebayItemId         String?   @unique
+  chrono24Id         String?   @unique
+  instagramUrl       String?
+  listedAt           DateTime?
+  lastGeneratedAt    DateTime?
+  trackingToken      String?   @unique
+  eshop_kondice_cs      String?
+  eshop_kondice_en      String?
+  serial_number         String?
+  fotky         Fotka[]
+  dily          ZakazkaDil[]
+  udalosti      OrderEvent[]
+  marketing_assets MarketingAsset[]
+}
+
+model Fotka {
+  id            Int      @id @default(autoincrement())
+  zakazka_id    Int
+  zakazka       Zakazka  @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  url_cesta     String
+  typ           String?  // 'titulni', 'cifernik', 'strojek', 'dynko', 'detail'
+  orderIndex    Int      @default(0)
+  nahrazeno_kdy DateTime @default(now())
+}
+
+model Dil {
+  id            Int          @id @default(autoincrement())
+  nazev         String
+  kategorie     String?
+  lokace        String?
+  kompatibilita String?
+  skladem       Int          @default(0)
+  min_limit     Int          @default(0)
+  nakupni_cena  Float?       @default(0)
+  prodejni_cena Float?       @default(0)
+  zakazky       ZakazkaDil[]
+}
+
+model ZakazkaDil {
+  id         Int     @id @default(autoincrement())
+  zakazka_id Int
+  dil_id     Int
+  mnozstvi   Int     @default(1)
+  cena_kus_zapoctena Float? // Cena v době vydání do zakázky
+  zakazka    Zakazka @relation(fields: [zakazka_id], references: [id])
+  dil        Dil     @relation(fields: [dil_id], references: [id])
+}
+
+model WebObsah {
+  id            Int      @id @default(autoincrement())
+  sekce         String   @unique
+  nadpis        String?
+  obsah_text    String?
+  upraveno_kdy  DateTime @default(now())
+}
+
+// Tržní data (Scrapováno Windows Agentem)
+model MarketData {
+  id            Int      @id @default(autoincrement())
+  brand         String
+  model         String
+  reference     String?
+  caliber       String?
+  avg_price_czk Float
+  price_trend   Float    // procentuální změna (např. 5.5 pro +5.5%)
+  data_source   String   // např. "Chrono24", "eBay"
+  
+  // Fáze 2: Expertní Analytika
+  unserviced_avg_price  Float?   // Cena před servisem
+  serviced_avg_price    Float?   // Cena po servisu v top stavu
+  parts_scarcity_score  Int?     // 1-100 jak těžké je sehnat díly
+  part_out_value        Float?   // Odhadovaná hodnota hodinek při rozprodeji na díly
+  franken_risk_score    Int?     // 1-10 riziko skládaček
+  
+  last_updated  DateTime @default(now())
+}
+
+// AI Rádce & Upozornění
+model MarketAlert {
+  id            Int      @id @default(autoincrement())
+  type          String   // "opportunity", "warning", "strategy"
+  title         String
+  message       String
+  created_at    DateTime @default(now())
+  is_read       Boolean  @default(false)
+}
+
+model OrderEvent {
+  id         Int      @id @default(autoincrement())
+  zakazka_id Int
+  zakazka    Zakazka  @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  typ        String   // "STAV_ZMENA", "VIDEO_INGESTED", "RENDER_COMPLETE", "PUBLISHED", "ERROR"
+  z_stavu    String?
+  do_stavu   String?
+  payload    String?  // JSON stringified payload
+  vytvoreno  DateTime @default(now())
+}
+
+model MarketingAsset {
+  id              Int       @id @default(autoincrement())
+  zakazka_id      Int
+  zakazka         Zakazka   @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  faze            String    // "PRIJEM", "SERVIS", "HOTOVO", "FLIP"
+  typ             String    // "REEL", "STORY", "CAROUSEL", "LISTING", "CERTIFICATE"
+  stav            String    @default("PENDING") // "PENDING", "PROCESSING", "READY_FOR_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "FAILED"
+  video_cesta     String?   // Absolute path to proxy or final render
+  thumbnail_cesta String?
+  hook_index      Int       @default(0)
+  kandidati_json  String?   // JSON string with Top 5 hooks
+  titulek         String?   // Instagram post caption
+  hashtagy        String?
+  meta_media_id   String?   // Meta container ID
+  ig_post_id      String?   // Published Instagram ID
+  permalink       String?
+  metriky_json    String?   // JSON string of IG insights
+  chyba_zprava    String?   // Error log if failed
+  vytvoreno_kdy   DateTime  @default(now())
+  upraveno_kdy    DateTime  @updatedAt
+  schvaleno_kdy   DateTime?
+  publikovano_kdy DateTime?
+}
+
+model SocialIntegrationConfig {
+  id                   Int       @id @default(autoincrement())
+  platform             String    @unique // "instagram", "chrono24", "ebay"
+  access_token         String?
+  token_expires_at     DateTime?
+  account_id           String?
+  auto_publish_enabled Boolean   @default(false)
+  safe_daily_limit     Int       @default(3)
+  published_today      Int       @default(0)
+  last_reset_date      DateTime  @default(now())
+  metadata_json        String?
+  updated_at           DateTime  @updatedAt
+}
+

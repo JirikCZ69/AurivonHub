@@ -1,0 +1,951 @@
+'use client';
+import { useEffect, useState, use } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { 
+  ArrowLeft, Save, MessageSquare, ExternalLink, Wrench, DollarSign, 
+  Activity, ShieldCheck, ChevronDown, ChevronUp, User, Sparkles, Plus, X, Watch, Trash2, Film, Check 
+} from 'lucide-react';
+import { PhotoGallery } from '@/components/PhotoGallery';
+import { AIListingGenerator } from '@/components/AIListingGenerator';
+import { Card } from '@/components/ui/Card';
+
+const CustomToggle = ({ 
+  label, 
+  checked, 
+  onChange,
+}: { 
+  label: string; 
+  checked: boolean; 
+  onChange: (val: boolean) => void; 
+}) => (
+  <button 
+    type="button"
+    onClick={() => onChange(!checked)}
+    className={`flex items-center gap-2 sm:gap-2.5 p-2 sm:p-2.5 border transition-all text-left min-w-0 touch-manipulation rounded-sm ${
+      checked 
+        ? 'bg-blue-600/15 border-blue-500 text-blue-500 dark:text-blue-400 font-semibold' 
+        : 'bg-[var(--bg-main)] border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-slate-500'
+    }`}
+  >
+    <div className={`w-4 h-4 flex-shrink-0 flex items-center justify-center border rounded-sm ${
+      checked ? 'border-blue-500 bg-blue-600/30' : 'border-[var(--border-strong)] bg-[var(--bg-card)]'
+    }`}>
+      {checked && <Check className="w-3 h-3 text-blue-500 dark:text-blue-400" />}
+    </div>
+    <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase leading-tight select-none truncate">
+      {label}
+    </span>
+  </button>
+);
+
+export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const router = useRouter();
+  const resolvedParams = use(params);
+  const id = resolvedParams.id;
+  
+  const [order, setOrder] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'workbench' | 'market'>('workbench');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [showAllTgPositions, setShowAllTgPositions] = useState(false);
+
+  // Core Service Fields
+  const [stav, setStav] = useState('');
+  const [typZakazky, setTypZakazky] = useState('');
+  const [kalibr, setKalibr] = useState('');
+  const [material, setMaterial] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
+  const [diagnostika, setDiagnostika] = useState('');
+  const [dilyList, setDilyList] = useState<string[]>([]);
+  const [novyDil, setNovyDil] = useState('');
+
+  const handleAddDil = () => {
+    const trimmed = novyDil.trim();
+    if (!trimmed) return;
+    if (!dilyList.includes(trimmed)) {
+      setDilyList(prev => [...prev, trimmed]);
+    }
+    setNovyDil('');
+  };
+
+  const handleRemoveDil = (index: number) => {
+    setDilyList(prev => prev.filter((_, i) => i !== index));
+  };
+  
+  // Finance & Commerce
+  const [cenaOdhad, setCenaOdhad] = useState('');
+  const [cenaPrace, setCenaPrace] = useState('');
+  const [nakladyOstatni, setNakladyOstatni] = useState('');
+  const [eshopPublikovano, setEshopPublikovano] = useState(false);
+  const [eshopVelikost, setEshopVelikost] = useState('');
+  const [eshopCifernikCs, setEshopCifernikCs] = useState('');
+  const [eshopPopisCs, setEshopPopisCs] = useState('');
+  const [eshopPopisEn, setEshopPopisEn] = useState('');
+  const [eshopKondiceCs, setEshopKondiceCs] = useState('');
+
+  // Compact Audit & Accessories
+  const [audit, setAudit] = useState({ vlasecnice: false, vrypy: false, cifernik: false, sklo: false, lumi: false });
+  const [prisl, setPrisl] = useState({ tah: false, kuze: false, pryz: false, spona: false, box: false, papiry: false });
+
+  // Timegrapher (Swiss 6 positions: DU, DD, CL, CR, CU, CD)
+  const [tg, setTg] = useState<Record<string, { d: string; a: string; b: string }>>({
+    DU: { d: '', a: '', b: '' },
+    DD: { d: '', a: '', b: '' },
+    CL: { d: '', a: '', b: '' },
+    CR: { d: '', a: '', b: '' },
+    CU: { d: '', a: '', b: '' },
+    CD: { d: '', a: '', b: '' }
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch(`/api/orders/${id}`)
+      .then(res => {
+        if (!res.ok) throw new Error('Not found');
+        return res.json();
+      })
+      .then(data => {
+        if (!isMounted) return;
+        setOrder(data);
+        setStav(data.stav || 'Přijato');
+        setTypZakazky(data.typ_zakazky || 'Oprava');
+        setKalibr(data.kalibr || '');
+        setMaterial(data.material_pouzdra || '');
+        setSerialNumber(data.serial_number || '');
+        setDiagnostika(data.diagnostika || '');
+        if (data.chybejici_dily) {
+          const parsed = data.chybejici_dily.split(',').map((s: string) => s.trim()).filter(Boolean);
+          setDilyList(parsed);
+        } else {
+          setDilyList([]);
+        }
+
+        setCenaOdhad(data.cena_odhad?.toString() || '');
+        setCenaPrace(data.cena_prace?.toString() || '');
+        setNakladyOstatni(data.naklady_ostatni?.toString() || '');
+        setEshopPublikovano(data.eshop_publikovano || false);
+        setEshopVelikost(data.eshop_velikost || '');
+        setEshopCifernikCs(data.eshop_cifernik_cs || '');
+        setEshopPopisCs(data.eshop_popis_cs || '');
+        setEshopPopisEn(data.eshop_popis_en || '');
+        setEshopKondiceCs(data.eshop_kondice_cs || '');
+
+        setAudit({
+          vlasecnice: !!data.audit_vlasecnice,
+          vrypy: !!data.audit_vrypy,
+          cifernik: !!data.audit_cifernik,
+          sklo: !!data.audit_sklo,
+          lumi: !!data.audit_lumi
+        });
+
+        setPrisl({
+          tah: !!data.prisl_tah,
+          kuze: !!data.prisl_kuze,
+          pryz: !!data.prisl_pryz,
+          spona: !!data.prisl_spona,
+          box: !!data.prisl_box,
+          papiry: !!data.prisl_papiry
+        });
+
+        if (data.timegrapher_in) {
+          try {
+            const parsed = JSON.parse(data.timegrapher_in);
+            setTg(prev => ({ ...prev, ...parsed }));
+          } catch(e) {}
+        }
+        if (!isMounted) return;
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setError('Nepodařilo se načíst data zakázky.');
+        setLoading(false);
+      });
+
+    return () => { isMounted = false; };
+  }, [id]);
+
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+
+    try {
+      const payload = {
+        stav,
+        typ_zakazky: typZakazky,
+        kalibr,
+        material_pouzdra: material,
+        serial_number: serialNumber,
+        diagnostika,
+        chybejici_dily: dilyList.join(', '),
+        cena_odhad: parseFloat(cenaOdhad) || 0,
+        cena_prace: parseFloat(cenaPrace) || 0,
+        naklady_ostatni: parseFloat(nakladyOstatni) || 0,
+        eshop_publikovano: eshopPublikovano,
+        eshop_velikost: eshopVelikost,
+        eshop_cifernik_cs: eshopCifernikCs,
+        eshop_popis_cs: eshopPopisCs,
+        eshop_popis_en: eshopPopisEn,
+        eshop_kondice_cs: eshopKondiceCs,
+        audit_vlasecnice: audit.vlasecnice,
+        audit_vrypy: audit.vrypy,
+        audit_cifernik: audit.cifernik,
+        audit_sklo: audit.sklo,
+        audit_lumi: audit.lumi,
+        prisl_tah: prisl.tah,
+        prisl_kuze: prisl.kuze,
+        prisl_pryz: prisl.pryz,
+        prisl_spona: prisl.spona,
+        prisl_box: prisl.box,
+        prisl_papiry: prisl.papiry,
+        timegrapher_in: JSON.stringify(tg),
+        timegrapher_out: JSON.stringify(tg)
+      };
+
+      const res = await fetch(`/api/orders/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const d = await res.json();
+        throw new Error(d.error || 'Uložení selhalo');
+      }
+
+      const updated = await res.json();
+      setOrder(updated);
+      router.push('/orders');
+    } catch (err: any) {
+      setError(err.message || 'Chyba při ukládání');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteOrder = async () => {
+    if (deleting) return;
+    const confirmed = window.confirm(`Opravdu chcete trvale smazat zakázku #${id} (${order?.znacka} ${order?.model || ''})? Tato akce je nevratná a smaže veškeré navázané fotky a historii.`);
+    if (!confirmed) return;
+
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/orders/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const d = await res.json();
+        throw new Error(d.error || 'Smazání selhalo');
+      }
+      router.push('/orders');
+    } catch (err: any) {
+      setError(err.message || 'Chyba při mazání zakázky');
+      setDeleting(false);
+    }
+  };
+
+  const handleTgChange = (pos: string, field: 'd' | 'a' | 'b', val: string) => {
+    setTg(prev => ({
+      ...prev,
+      [pos]: {
+        ...(prev[pos] || { d: '', a: '', b: '' }),
+        [field]: val
+      }
+    }));
+  };
+
+  if (loading) {
+    return <div className="p-12 text-center text-xs tracking-widest uppercase text-[var(--text-faint)]">Načítám zakázku...</div>;
+  }
+
+  if (!order && !error) {
+    return <div className="p-12 text-center text-red-400 text-xs tracking-widest uppercase">Zakázka nenalezena</div>;
+  }
+
+  // Calculated totals
+  const partsCost = order?.dily?.reduce((acc: number, d: any) => acc + (d.cena_kus_zapoctena * d.mnozstvi), 0) || 0;
+  const nakladyNum = parseFloat(nakladyOstatni) || 0;
+  const totalCost = nakladyNum + partsCost;
+  const prodejniCena = parseFloat(cenaOdhad) || parseFloat(cenaPrace) || 0;
+  const netProfit = prodejniCena - totalCost;
+  const profitMargin = prodejniCena > 0 ? Math.round((netProfit / prodejniCena) * 100) : 0;
+
+  return (
+    <div className="p-3 sm:p-5 md:p-8 landscape:p-3.5 max-w-7xl mx-auto space-y-3.5 sm:space-y-4 pb-28 overflow-x-hidden w-full">
+      
+      {/* Top Navigation Bar - Unified Swiss Atelier Header */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
+        <div className="flex items-center gap-2.5 min-w-0 w-full lg:w-auto">
+          <Link 
+            href="/orders" 
+            className="h-8 w-8 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center justify-center flex-shrink-0 touch-manipulation"
+            title="Zpět na přehled zakázek"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <Watch className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] break-words">
+                {order.znacka} {order.model}
+              </h1>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 bg-blue-500/10 border border-blue-500/30 text-blue-400 rounded-sm flex-shrink-0">
+                #{order.id}
+              </span>
+            </div>
+            <div className="text-[9.5px] sm:text-[10px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5 font-mono flex items-center gap-1.5 flex-wrap">
+              <span>Zákazník: <strong className="text-[var(--text-main)] font-semibold">{order.zakaznik?.jmeno}</strong></span>
+              {order.zakaznik?.telefon && (
+                <span className="flex items-center gap-1.5">
+                  <span>• {order.zakaznik.telefon}</span>
+                  {order.trackingToken && (
+                    <a
+                      href={`https://wa.me/${(order.zakaznik.telefon || '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Dobrý den, stav Vaší zakázky #${order.id} (${order.znacka} ${order.model}) můžete sledovat on-line zde: ${typeof window !== 'undefined' ? window.location.origin : ''}/track/${order.trackingToken}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[8.5px] font-mono transition-colors"
+                      title="Otevřít WhatsApp chat se zákazníkem"
+                    >
+                      <MessageSquare className="w-2.5 h-2.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Action Header Buttons - Clean, Uncluttered Luxury Actions */}
+        <div className="flex items-center gap-2 w-full lg:w-auto justify-end flex-wrap sm:flex-nowrap">
+          {order.trackingToken && (
+            <a
+              href={`/track/${order.trackingToken}`}
+              target="_blank"
+              rel="noreferrer"
+              className="h-8 px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.15em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap touch-manipulation"
+              title="Veřejný odkaz pro zákazníka"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> 
+              <span>Sledování</span>
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={handleDeleteOrder}
+            disabled={deleting}
+            className="h-8 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 dark:border-red-800/60 text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation"
+            title="Trvale odstranit zakázku"
+          >
+            <Trash2 className="w-3.5 h-3.5 flex-shrink-0" /> 
+            <span>{deleting ? 'Mazání...' : 'Odstranit'}</span>
+          </button>
+
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="h-8 px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase transition-colors rounded-sm shadow-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation"
+          >
+            <Save className="w-3.5 h-3.5 flex-shrink-0" /> 
+            <span>{saving ? 'Ukládám...' : 'Uložit'}</span>
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-3 bg-red-950/30 border border-red-800 text-red-300 text-xs">
+          {error}
+        </div>
+      )}
+
+      {/* 2 Master Workspace Tabs - Ultra-Clean Swiss Atelier (Centered & Flush Indicator) */}
+      <div className="flex items-stretch border-b border-[var(--border-color)]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('workbench')}
+          className={`flex-1 py-2.5 sm:py-3 text-[11px] sm:text-xs uppercase tracking-[0.14em] font-semibold transition-all border-b-2 flex items-center justify-center gap-2 whitespace-nowrap min-w-0 outline-none focus:outline-none focus:ring-0 active:outline-none select-none -mb-px touch-manipulation leading-none ${
+            activeTab === 'workbench'
+              ? 'border-blue-500 text-blue-500 dark:text-blue-400 bg-blue-500/5'
+              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+          }`}
+        >
+          <Wrench className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="truncate">1. Dílna</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('market')}
+          className={`flex-1 py-2.5 sm:py-3 text-[11px] sm:text-xs uppercase tracking-[0.14em] font-semibold transition-all border-b-2 flex items-center justify-center gap-2 whitespace-nowrap min-w-0 outline-none focus:outline-none focus:ring-0 active:outline-none select-none -mb-px touch-manipulation leading-none ${
+            activeTab === 'market'
+              ? 'border-blue-500 text-blue-500 dark:text-blue-400 bg-blue-500/5'
+              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+          }`}
+        >
+          <DollarSign className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="truncate">2. Finance</span>
+        </button>
+      </div>
+
+      {/* VIEW 1: THE WORKBENCH (SERVIS & DÍLNA) */}
+      {activeTab === 'workbench' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 animate-in fade-in duration-200">
+          
+          {/* LEFT COLUMN: Service Status & Inputs (7 cols) */}
+          <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
+            
+            {/* Status & Category Bar */}
+            <Card className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
+              <div>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Stav zakázky</label>
+                <select 
+                  value={stav} 
+                  onChange={e => setStav(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-semibold"
+                >
+                  <option value="Přijato">Přijato</option>
+                  <option value="Diagnostika">Diagnostika</option>
+                  <option value="Opravuje se">Opravuje se</option>
+                  <option value="Čeká na díly">Čeká na díly</option>
+                  <option value="Seřizování">Seřizování</option>
+                  <option value="Hotovo">Hotovo</option>
+                  <option value="Na prodej">Na prodej (Flip)</option>
+                  <option value="Prodano">Prodáno</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Typ</label>
+                <select 
+                  value={typZakazky} 
+                  onChange={e => setTypZakazky(e.target.value)}
+                  className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500"
+                >
+                  <option value="Oprava">Oprava (Zákazník)</option>
+                  <option value="Flip">Koupě na Flip</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Kalibr / Strojek</label>
+                <input 
+                  type="text" 
+                  value={kalibr} 
+                  onChange={e => setKalibr(e.target.value)} 
+                  placeholder="Např. 7S26, Cal. 1861" 
+                  className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono"
+                />
+              </div>
+            </Card>
+
+            {/* Diagnostic & Service Notes */}
+            <Card className="space-y-4 p-5">
+              <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-1.5">
+                <Wrench className="w-3.5 h-3.5 text-blue-400" /> Servisní záznam & Diagnostika
+              </h2>
+              
+              <div>
+                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Zjištěná závada & Popis prací</label>
+                <textarea 
+                  value={diagnostika} 
+                  onChange={e => setDiagnostika(e.target.value)} 
+                  rows={4}
+                  placeholder="Popiš stav strojku, zjištěnou závadu, vyčištění v ultrazvuku, promazání, výměnu pera..." 
+                  className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-sans resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <div>
+                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Materiál pouzdra</label>
+                  <input 
+                    type="text" 
+                    value={material} 
+                    onChange={e => setMaterial(e.target.value)} 
+                    placeholder="Nerezová ocel, Zlato..." 
+                    className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Výrobní / Sériové číslo</label>
+                  <input 
+                    type="text" 
+                    value={serialNumber} 
+                    onChange={e => setSerialNumber(e.target.value)} 
+                    placeholder="S/N na dýnku..." 
+                    className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] font-mono"
+                  />
+                </div>
+              </div>
+            </Card>
+
+            {/* Parts Used from Inventory */}
+            <Card className="space-y-3 p-5">
+              <div className="flex justify-between items-center border-b border-[var(--border-color)] pb-2.5">
+                <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)]">
+                  Použité díly ze skladu
+                </h2>
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                  Celkem díly: <strong>{partsCost} Kč</strong>
+                </span>
+              </div>
+
+              {order.dily?.length > 0 ? (
+                <div className="divide-y divide-[var(--border-color)] text-xs">
+                  {order.dily.map((d: any) => (
+                    <div key={d.id} className="py-2 flex justify-between items-center">
+                      <div>
+                        <span className="font-semibold text-[var(--text-main)]">{d.dil?.nazev}</span>
+                        <span className="text-[10px] text-[var(--text-faint)] ml-2 font-mono">({d.mnozstvi} ks)</span>
+                      </div>
+                      <span className="font-mono text-zinc-300">{d.cena_kus_zapoctena * d.mnozstvi} Kč</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[10px] text-[var(--text-faint)] py-2 uppercase tracking-wider">
+                  Zatím nebyly přiřazeny žádné díly ze skladu (vydávají se v záložce Inventář).
+                </p>
+              )}
+            </Card>
+
+            {/* Missing Parts to Order (+ Adder) */}
+            <Card className="space-y-3 p-5">
+              <div className="flex justify-between items-center border-b border-[var(--border-color)] pb-2.5">
+                <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5 text-red-400" /> Chybějící součástky k doobjednání
+                </h2>
+                {dilyList.length > 0 && (
+                  <span className="text-[10px] font-mono text-red-400 font-semibold">
+                    {dilyList.length} {dilyList.length === 1 ? 'položka' : dilyList.length < 5 ? 'položky' : 'položek'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={novyDil}
+                  onChange={e => setNovyDil(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddDil();
+                    }
+                  }}
+                  placeholder="Napište součástku (např. Vlásek setrvačky, Safírové sklíčko) a klikněte na +..."
+                  className="flex-1 px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs focus:outline-none focus:border-blue-500 text-[var(--text-main)]"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddDil}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors"
+                  title="Přidat součástku"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="uppercase tracking-wider">Přidat</span>
+                </button>
+              </div>
+
+              {dilyList.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {dilyList.map((dil, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-2 px-3 py-1 bg-red-500/10 border border-red-500/30 text-red-400 text-xs rounded-full font-medium"
+                    >
+                      <span>{dil}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDil(idx)}
+                        className="hover:text-red-200 focus:outline-none p-0.5"
+                        title="Odebrat součástku"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[10px] text-[var(--text-faint)] py-1 uppercase tracking-wider">
+                  Žádné chybějící součástky. Můžete kliknout na tlačítko <strong>+</strong> a přidat libovolný díl.
+                </p>
+              )}
+            </Card>
+
+            {/* Vstupní Audit (Stav & Vady) a Příslušenství - Stejný styl jako u vytváření zakázky */}
+            <Card className="space-y-4 p-4 sm:p-5">
+              <div>
+                <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 mb-2.5">
+                  <span className="text-[9.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
+                    Vstupní Audit (Poškození / Stav)
+                  </span>
+                  <span className="text-[9px] text-[var(--text-faint)] font-mono uppercase">
+                    {Object.values(audit).filter(Boolean).length} vybráno
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                  <CustomToggle label="Vlásečnice" checked={audit.vlasecnice} onChange={v => setAudit(prev => ({...prev, vlasecnice: v}))} />
+                  <CustomToggle label="Hluboké Vrypy" checked={audit.vrypy} onChange={v => setAudit(prev => ({...prev, vrypy: v}))} />
+                  <CustomToggle label="Poškozený Ciferník" checked={audit.cifernik} onChange={v => setAudit(prev => ({...prev, cifernik: v}))} />
+                  <CustomToggle label="Poškozené Sklo" checked={audit.sklo} onChange={v => setAudit(prev => ({...prev, sklo: v}))} />
+                  <CustomToggle label="Chybějící Lumi" checked={audit.lumi} onChange={v => setAudit(prev => ({...prev, lumi: v}))} />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-[var(--border-color)]">
+                <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 mb-2.5">
+                  <span className="text-[9.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
+                    Příslušenství při převzetí
+                  </span>
+                  <span className="text-[9px] text-[var(--text-faint)] font-mono uppercase">
+                    {Object.values(prisl).filter(Boolean).length} vybráno
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                  <CustomToggle label="Kovový Tah" checked={prisl.tah} onChange={v => setPrisl(prev => ({...prev, tah: v}))} />
+                  <CustomToggle label="Kožený Řemen" checked={prisl.kuze} onChange={v => setPrisl(prev => ({...prev, kuze: v}))} />
+                  <CustomToggle label="Pryžový Řemen" checked={prisl.pryz} onChange={v => setPrisl(prev => ({...prev, pryz: v}))} />
+                  <CustomToggle label="Originální Spona" checked={prisl.spona} onChange={v => setPrisl(prev => ({...prev, spona: v}))} />
+                  <CustomToggle label="Box / Krabička" checked={prisl.box} onChange={v => setPrisl(prev => ({...prev, box: v}))} />
+                  <CustomToggle label="Karty / Papíry" checked={prisl.papiry} onChange={v => setPrisl(prev => ({...prev, papiry: v}))} />
+                </div>
+              </div>
+            </Card>
+
+          </div>
+
+          {/* RIGHT COLUMN: Gallery & Timegrapher (5 cols) */}
+          <div className="lg:col-span-5 space-y-3.5 sm:space-y-4">
+            
+            {/* 1. Timegrapher Box (Clean Light/Dark Adaptive Horology Digits) */}
+            <Card className="space-y-3.5 p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
+                <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-1.5">
+                  <Activity className="w-3.5 h-3.5 text-emerald-500" /> Timegrapher
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowAllTgPositions(!showAllTgPositions)}
+                  className="text-[9px] uppercase tracking-wider font-semibold text-blue-500 dark:text-blue-400 hover:underline flex items-center gap-1"
+                >
+                  {showAllTgPositions ? 'Skrýt polohy' : 'Všech 6 poloh'} {showAllTgPositions ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                </button>
+              </div>
+
+              {/* Main Position DU (Dial Up) */}
+              <div className="p-3 sm:p-3.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm">
+                <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-2">
+                  Hlavní poloha DU (Číselník nahoře)
+                </span>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <span className="text-[8px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-1">Odchylka</span>
+                    <input 
+                      type="text" 
+                      value={tg.DU?.d || ''} 
+                      onChange={e => handleTgChange('DU', 'd', e.target.value)} 
+                      placeholder="+2" 
+                      className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 rounded-sm"
+                    />
+                    <span className="text-[9px] font-mono text-[var(--text-muted)]">s/d</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-1">Amplituda</span>
+                    <input 
+                      type="text" 
+                      value={tg.DU?.a || ''} 
+                      onChange={e => handleTgChange('DU', 'a', e.target.value)} 
+                      placeholder="290" 
+                      className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
+                    />
+                    <span className="text-[9px] font-mono text-[var(--text-muted)]">°</span>
+                  </div>
+                  <div>
+                    <span className="text-[8px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-1">Beat Error</span>
+                    <input 
+                      type="text" 
+                      value={tg.DU?.b || ''} 
+                      onChange={e => handleTgChange('DU', 'b', e.target.value)} 
+                      placeholder="0.1" 
+                      className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
+                    />
+                    <span className="text-[9px] font-mono text-[var(--text-muted)]">ms</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Expandable 5 Swiss Positions */}
+              {showAllTgPositions && (
+                <div className="space-y-1.5 pt-2 border-t border-[var(--border-color)]">
+                  <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
+                    Švýcarská norma (DD, CL, CR, CU, CD)
+                  </span>
+                  {(['DD', 'CL', 'CR', 'CU', 'CD'] as const).map(pos => (
+                    <div key={pos} className="grid grid-cols-4 gap-2 items-center text-xs p-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
+                      <span className="font-bold font-mono text-[10px] text-[var(--text-muted)]">{pos}</span>
+                      <input 
+                        type="text" 
+                        value={tg[pos]?.d || ''} 
+                        onChange={e => handleTgChange(pos, 'd', e.target.value)} 
+                        placeholder="s/d" 
+                        className="py-1 px-1.5 text-center text-xs font-mono bg-[var(--bg-card)] border border-[var(--border-strong)] text-emerald-600 dark:text-emerald-400 rounded-sm focus:outline-none"
+                      />
+                      <input 
+                        type="text" 
+                        value={tg[pos]?.a || ''} 
+                        onChange={e => handleTgChange(pos, 'a', e.target.value)} 
+                        placeholder="amp °" 
+                        className="py-1 px-1.5 text-center text-xs font-mono bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] rounded-sm focus:outline-none"
+                      />
+                      <input 
+                        type="text" 
+                        value={tg[pos]?.b || ''} 
+                        onChange={e => handleTgChange(pos, 'b', e.target.value)} 
+                        placeholder="beat ms" 
+                        className="py-1 px-1.5 text-center text-xs font-mono bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] rounded-sm focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            {/* 2. Photo Gallery (Directly visible while working!) */}
+            <PhotoGallery orderId={parseInt(id)} />
+
+          </div>
+        </div>
+      )}
+
+      {/* VIEW 2: THE MARKET (PRODEJ, FINANCE & AI) */}
+      {activeTab === 'market' && (
+        <div className="space-y-3.5 sm:space-y-4 animate-in fade-in duration-200">
+          
+          {/* Financial Overview Card - Fully Connected & Unified */}
+          <Card className="p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
+              <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2">
+                <DollarSign className="w-4 h-4 text-emerald-500" /> Finanční bilance & Kalkulace marže
+              </h2>
+              <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm border ${
+                netProfit >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30'
+              }`}>
+                Marže: {profitMargin}%
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
+                  {typZakazky === 'Flip' ? 'Odhadovaná prodejní cena' : 'Cena pro klienta'}
+                </label>
+                <div className="relative">
+                  <input 
+                    type="number" 
+                    value={cenaOdhad} 
+                    onChange={e => setCenaOdhad(e.target.value)} 
+                    placeholder="0" 
+                    className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 rounded-sm"
+                  />
+                  <span className="absolute right-3 top-2 text-xs font-mono text-[var(--text-faint)]">Kč</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
+                  Díly ze skladu (automaticky)
+                </label>
+                <div className="px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex items-center justify-between h-[34px]">
+                  <span className="text-sm font-mono font-semibold text-[var(--text-main)]">
+                    {partsCost.toLocaleString()} Kč
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('workbench')}
+                    className="text-[9px] uppercase tracking-wider text-blue-500 dark:text-blue-400 hover:underline font-mono"
+                  >
+                    Dílna &rarr;
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
+                  Ostatní náklady (Doprava, chemie)
+                </label>
+                <div className="relative">
+                  <input 
+                    type="number" 
+                    value={nakladyOstatni} 
+                    onChange={e => setNakladyOstatni(e.target.value)} 
+                    placeholder="0" 
+                    className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
+                  />
+                  <span className="absolute right-3 top-2 text-xs font-mono text-[var(--text-faint)]">Kč</span>
+                </div>
+              </div>
+
+              <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex flex-col justify-center">
+                <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
+                  Čistý zisk (po odečtení nákladů)
+                </span>
+                <span className={`text-base sm:text-lg font-bold font-mono ${netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
+                  {netProfit.toLocaleString()} Kč
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          {/* Direct Shortcut to IG Media Studio */}
+          <div className="p-3.5 sm:p-4 bg-[var(--bg-card)] border border-[var(--border-strong)] rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <Film className="w-4 h-4 text-pink-500 flex-shrink-0" />
+              <div>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)]">
+                  Média &amp; Sociální sítě pro zakázku #{order.id}
+                </h3>
+                <p className="text-[9.5px] text-[var(--text-muted)]">
+                  Střih Reels s ASMR zvukem, karusely a plánovač publikací najdete v sekci IG Návrhy.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/media"
+              className="h-7 px-3 bg-pink-500/10 hover:bg-pink-500/20 text-pink-600 dark:text-pink-400 border border-pink-500/30 text-[10px] font-semibold uppercase tracking-wider rounded-sm transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap self-start sm:self-auto touch-manipulation"
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span>Otevřít v IG Návrzích &rarr;</span>
+            </Link>
+          </div>
+
+          {/* E-Shop Aurivon (Clean, Minimalist Portfolio) - Only for Flip / Prodej */}
+          {typZakazky === 'Flip' && (
+            <Card className="p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--border-color)] pb-3 gap-2">
+                <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Aurivon Web Prezentace &amp; E-Shop
+                </h2>
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    checked={eshopPublikovano} 
+                    onChange={e => setEshopPublikovano(e.target.checked)}
+                    className="w-4 h-4 rounded border-[var(--border-strong)] text-blue-600 focus:ring-0" 
+                  />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-main)]">
+                    Publikovat na webu
+                  </span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Průměr pouzdra</label>
+                  <input 
+                    type="text" 
+                    value={eshopVelikost} 
+                    onChange={e => setEshopVelikost(e.target.value)} 
+                    placeholder="Např. 36 mm, 38 mm..." 
+                    className="w-full px-2.5 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Ciferník (Styl / Patina)</label>
+                  <input 
+                    type="text" 
+                    value={eshopCifernikCs} 
+                    onChange={e => setEshopCifernikCs(e.target.value)} 
+                    placeholder="Např. Stříbrný Sunburst..." 
+                    className="w-full px-2.5 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Kondice / Stav</label>
+                  <input 
+                    type="text" 
+                    value={eshopKondiceCs} 
+                    onChange={e => setEshopKondiceCs(e.target.value)} 
+                    placeholder="Např. Výborný stav po servisu..." 
+                    className="w-full px-2.5 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis pro web (Čeština)</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const desc = `Originální ${order?.znacka} ${order?.model || ''}. Kompletně vyčištěno a seřízeno v ateliéru Aurivon. Přesnost chodu v normě, připraveno k nošení.`;
+                        setEshopPopisCs(desc);
+                      }}
+                      className="text-[8.5px] uppercase tracking-wider text-blue-500 dark:text-blue-400 hover:underline font-semibold"
+                    >
+                      Vložit šablonu
+                    </button>
+                  </div>
+                  <textarea 
+                    value={eshopPopisCs} 
+                    onChange={e => setEshopPopisCs(e.target.value)} 
+                    rows={3}
+                    placeholder="Prezentace pro český web a zákazníky..." 
+                    className="w-full p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-none font-sans rounded-sm"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis pro web (Angličtina)</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const desc = `Authentic vintage ${order?.znacka} ${order?.model || ''} timepiece. Fully overhauled, cleaned and regulated by Aurivon atelier. Ready for daily wear.`;
+                        setEshopPopisEn(desc);
+                      }}
+                      className="text-[8.5px] uppercase tracking-wider text-blue-500 dark:text-blue-400 hover:underline font-semibold"
+                    >
+                      Vložit šablonu
+                    </button>
+                  </div>
+                  <textarea 
+                    value={eshopPopisEn} 
+                    onChange={e => setEshopPopisEn(e.target.value)} 
+                    rows={3}
+                    placeholder="English presentation for international collectors..." 
+                    className="w-full p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-none font-sans rounded-sm"
+                  />
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* AI Listing Generator (Simple, Intuitive, 100% Responsive) - Only for Flip / Prodej */}
+          {typZakazky === 'Flip' && (
+            <AIListingGenerator 
+              orderId={parseInt(id)} 
+              brand={order?.znacka || ''} 
+              model={order?.model || ''}
+              initialEbayId={order?.ebayItemId}
+              initialChronoId={order?.chrono24Id}
+              initialIgUrl={order?.instagramUrl}
+              defaultCondition={audit.vrypy ? 'Dobrý stav s patinou' : 'Výborný stav'}
+              defaultAccessories={Object.entries(prisl).filter(([_, v]) => v).map(([k]) => k)}
+            />
+          )}
+
+        </div>
+      )}
+
+    </div>
+  );
+}
