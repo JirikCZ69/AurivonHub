@@ -30,7 +30,7 @@ export function Sidebar() {
     <aside className="w-52 sm:w-56 lg:w-60 bg-[var(--bg-card)] border-r border-[var(--border-color)] flex flex-col h-full flex-shrink-0 relative select-none">
       {/* Header / Brand */}
       <div className="h-12 sm:h-14 lg:h-16 flex items-center justify-between px-4 sm:px-6 border-b border-[var(--border-color)] flex-shrink-0">
-        <h1 className="text-[12px] sm:text-[13px] font-light tracking-[0.25em] sm:tracking-[0.3em] text-[var(--text-main)] uppercase">
+        <h1 className="text-[12px] sm:text-[13px] font-light tracking-[0.25em] sm:tracking-[0.3em] text-[var(--text-main)] uppercase chromatic">
           Aurivon
         </h1>
         <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
@@ -49,7 +49,7 @@ export function Sidebar() {
               title={link.name}
               className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[10px] sm:text-[10.5px] lg:text-[11px] tracking-[0.14em] uppercase border rounded-sm transition-colors touch-manipulation ${
                 isActive 
-                  ? "bg-blue-600/10 border-blue-500/40 text-blue-400 font-semibold" 
+                  ? "bg-blue-600/10 border-blue-500/40 text-blue-400 font-semibold chromatic shadow-[0_0_8px_rgba(0,230,255,0.15)]" 
                   : "border-transparent text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]"
               }`}
             >

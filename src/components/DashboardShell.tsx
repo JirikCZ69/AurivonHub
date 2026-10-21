@@ -9,7 +9,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="fixed inset-0 w-full h-full bg-white dark:bg-[#080c18] overflow-hidden flex flex-row select-none sm:select-auto transition-colors duration-200">
       {/* Physical Left Bezel Frame - Pushes content away from phone notch/edges on mobile (hidden on Desktop PC lg:) */}
       <div 
-        className="flex-shrink-0 bg-white dark:bg-[#080c18] border-r border-[var(--border-color)] lg:hidden z-30 relative transition-colors duration-200"
+        className="flex-shrink-0 bg-white dark:bg-[#080c18] border-r border-[var(--border-color)] shadow-[inset_-2px_0_4px_rgba(0,230,255,0.25)] lg:hidden z-30 relative transition-colors duration-200"
         style={{
           width: 'max(2.5rem, env(safe-area-inset-left, 2.5rem))',
         }}
@@ -39,7 +39,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       {/* Physical Right Bezel Frame - Keeps content away from right curved edges on mobile (hidden on Desktop PC lg:) */}
       <div 
-        className="flex-shrink-0 bg-white dark:bg-[#080c18] border-l border-[var(--border-color)] lg:hidden z-30 relative transition-colors duration-200"
+        className="flex-shrink-0 bg-white dark:bg-[#080c18] border-l border-[var(--border-color)] shadow-[inset_2px_0_4px_rgba(255,20,75,0.25)] lg:hidden z-30 relative transition-colors duration-200"
         style={{
           width: 'max(2.5rem, env(safe-area-inset-right, 2.5rem))',
         }}

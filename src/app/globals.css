@@ -190,35 +190,85 @@ p, span, label {
 }
 
 /* ==========================================================================
-   OLED Sapphire Crystal Micro-Chromatic Aberration Effect
-   Ultra-subtle sub-pixel optical dispersion replicating anti-reflective double-domed sapphire glass
+   OLED Sapphire Crystal Chromatic Aberration Effect (Visible & Sexy RGB Split)
+   True sub-pixel optical dispersion replicating anti-reflective double-domed sapphire glass
    ========================================================================== */
 .dark h1,
 .dark h2,
 .dark h3,
+.dark h4,
 .dark .app-brand,
-.dark .font-mono {
+.dark .font-mono,
+.dark .chromatic,
+.dark nav a,
+.dark .text-chromatic {
   text-shadow: 
-    -0.28px 0 0.4px rgba(255, 30, 80, 0.16),
-     0.28px 0 0.4px rgba(0, 220, 255, 0.16);
+    -1.1px 0 0.3px rgba(255, 20, 75, 0.75),
+     1.1px 0 0.3px rgba(0, 230, 255, 0.75);
+}
+
+/* Light mode chromatic aberration */
+html:not(.dark) h1,
+html:not(.dark) h2,
+html:not(.dark) h3,
+html:not(.dark) h4,
+html:not(.dark) .app-brand,
+html:not(.dark) .font-mono,
+html:not(.dark) .chromatic,
+html:not(.dark) nav a {
+  text-shadow: 
+    -0.9px 0 0.3px rgba(235, 15, 65, 0.45),
+     0.9px 0 0.3px rgba(0, 160, 230, 0.45);
+}
+
+/* Deep cinematic chromatic dispersion for large clock displays & countdown */
+.dark .clock-chromatic,
+.dark .text-4xl,
+.dark .text-5xl,
+.dark .text-6xl,
+.dark .text-7xl,
+.dark .text-8xl,
+.dark .text-9xl {
+  text-shadow: 
+    -1.8px 0 0.5px rgba(255, 20, 75, 0.85),
+     1.8px 0 0.5px rgba(0, 230, 255, 0.85);
+}
+
+html:not(.dark) .clock-chromatic,
+html:not(.dark) .text-4xl,
+html:not(.dark) .text-5xl,
+html:not(.dark) .text-6xl,
+html:not(.dark) .text-7xl,
+html:not(.dark) .text-8xl,
+html:not(.dark) .text-9xl {
+  text-shadow: 
+    -1.4px 0 0.5px rgba(235, 15, 65, 0.55),
+     1.4px 0 0.5px rgba(0, 160, 230, 0.55);
+}
+
+/* Micro-prism drop-shadow on active icons */
+.dark nav a:hover svg,
+.dark nav a.font-semibold svg,
+.dark .icon-chromatic {
+  filter: drop-shadow(-1px 0 0 rgba(255, 20, 75, 0.7)) drop-shadow(1px 0 0 rgba(0, 230, 255, 0.7));
 }
 
 /* Micro-prism dispersion on active luxury badges and glowing borders */
 .dark .border-blue-500,
 .dark .border-blue-400 {
   box-shadow: 
-    -0.35px 0 0 0 rgba(255, 30, 80, 0.10),
-     0.35px 0 0 0 rgba(0, 220, 255, 0.10);
+    -1px 0 2px rgba(255, 20, 75, 0.35),
+     1px 0 2px rgba(0, 230, 255, 0.35);
 }
 
 .dark .border-amber-400,
 .dark .border-amber-500 {
   box-shadow: 
-    -0.35px 0 0 0 rgba(255, 40, 80, 0.10),
-     0.35px 0 0 0 rgba(0, 230, 255, 0.10);
+    -1px 0 2px rgba(255, 40, 80, 0.35),
+     1px 0 2px rgba(0, 230, 255, 0.35);
 }
 
-/* Delicate optical bezel lens dispersion on mobile screens */
+/* Visible optical sapphire bezel lens dispersion on mobile OLED screens */
 @media (max-width: 1024px) {
   body::after {
     content: '';
@@ -227,8 +277,8 @@ p, span, label {
     pointer-events: none;
     z-index: 9999;
     box-shadow: 
-      inset 0.6px 0 0 0 rgba(255, 40, 80, 0.05),
-      inset -0.6px 0 0 0 rgba(0, 215, 255, 0.05);
+      inset 2px 0 4px -1px rgba(0, 230, 255, 0.4),
+      inset -2px 0 4px -1px rgba(255, 20, 75, 0.4);
   }
 }
 

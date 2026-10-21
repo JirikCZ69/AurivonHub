@@ -331,7 +331,7 @@ export default function StudioPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <Video className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
-          <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
+          <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0 chromatic">
             Studio & Reels
           </h1>
           <span className="hidden sm:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono">
@@ -502,7 +502,7 @@ export default function StudioPage() {
                 <div className="text-[10px] tracking-[0.25em] uppercase text-blue-400 font-mono mb-3 animate-pulse">
                   Synchronizace se spouští iPhonu
                 </div>
-                <div className="text-7xl sm:text-9xl font-mono font-light text-[var(--text-main)] tracking-tighter mb-4 sm:mb-6">
+                <div className="text-7xl sm:text-9xl font-mono font-light text-[var(--text-main)] tracking-tighter mb-4 sm:mb-6 clock-chromatic">
                   {countdown === 0 ? 'START' : countdown}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-mono">
@@ -522,7 +522,7 @@ export default function StudioPage() {
                       Záznam aktivní
                     </span>
                   </div>
-                  <div className="text-4xl sm:text-6xl md:text-7xl font-mono font-light tracking-wider text-[var(--text-main)]">
+                  <div className="text-4xl sm:text-6xl md:text-7xl font-mono font-light tracking-wider text-[var(--text-main)] clock-chromatic">
                     {formatTime(elapsedSeconds)}
                   </div>
                 </div>
