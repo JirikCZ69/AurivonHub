@@ -9,7 +9,8 @@ import {
   TrendingUp, 
   LogOut, 
   Film, 
-  Smartphone
+  Smartphone,
+  Video
 } from 'lucide-react';
 
 export function Sidebar() {
@@ -20,6 +21,7 @@ export function Sidebar() {
     { name: 'Zakázky', href: '/orders', icon: Watch },
     { name: 'Inventář', href: '/inventory', icon: Boxes },
     { name: 'iPhone Drop', href: '/drop', icon: Smartphone },
+    { name: 'Studio & Reels', href: '/studio', icon: Video },
     { name: 'IG Návrhy', href: '/media', icon: Film },
     { name: 'Profit AI', href: '/market', icon: TrendingUp },
   ];
