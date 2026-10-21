@@ -17,8 +17,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         {/* Subtle horizontal header line extension aligned precisely with the header border */}
         <div 
-          className="absolute right-0 h-[1px] w-12 bg-gradient-to-l from-[var(--border-color)] to-transparent pointer-events-none"
-          style={{ top: 'calc(4rem - 1px)' }}
+          className="absolute right-0 h-[1px] w-12 bg-gradient-to-l from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 -mt-[1px]"
         />
       </div>
 
@@ -48,8 +47,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         {/* Subtle horizontal header line extension aligned precisely with the header border */}
         <div 
-          className="absolute left-0 h-[1px] w-12 bg-gradient-to-r from-[var(--border-color)] to-transparent pointer-events-none"
-          style={{ top: 'calc(4rem - 1px)' }}
+          className="absolute left-0 h-[1px] w-12 bg-gradient-to-r from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 -mt-[1px]"
         />
       </div>
     </div>

@@ -170,6 +170,68 @@ html, body {
   overscroll-behavior-y: contain;
 }
 
+/* ==========================================================================
+   Swiss Horology Typography & Harmonious Text Alignment
+   ========================================================================== */
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+}
+
+p, span, label {
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular numeric alignment for all horological values (calibers, rates, timers) */
+.font-mono, td, [data-numeric] {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   OLED Sapphire Crystal Micro-Chromatic Aberration Effect
+   Ultra-subtle sub-pixel optical dispersion replicating anti-reflective double-domed sapphire glass
+   ========================================================================== */
+.dark h1,
+.dark h2,
+.dark h3,
+.dark .app-brand,
+.dark .font-mono {
+  text-shadow: 
+    -0.28px 0 0.4px rgba(255, 30, 80, 0.16),
+     0.28px 0 0.4px rgba(0, 220, 255, 0.16);
+}
+
+/* Micro-prism dispersion on active luxury badges and glowing borders */
+.dark .border-blue-500,
+.dark .border-blue-400 {
+  box-shadow: 
+    -0.35px 0 0 0 rgba(255, 30, 80, 0.10),
+     0.35px 0 0 0 rgba(0, 220, 255, 0.10);
+}
+
+.dark .border-amber-400,
+.dark .border-amber-500 {
+  box-shadow: 
+    -0.35px 0 0 0 rgba(255, 40, 80, 0.10),
+     0.35px 0 0 0 rgba(0, 230, 255, 0.10);
+}
+
+/* Delicate optical bezel lens dispersion on mobile screens */
+@media (max-width: 1024px) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    box-shadow: 
+      inset 0.6px 0 0 0 rgba(255, 40, 80, 0.05),
+      inset -0.6px 0 0 0 rgba(0, 215, 255, 0.05);
+  }
+}
+
 
 
 /* Subtle luxury micro-fadeout / soft ambient depth for all cards, tables and framed containers */
