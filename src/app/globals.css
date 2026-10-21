@@ -190,74 +190,82 @@ p, span, label {
 }
 
 /* ==========================================================================
-   Fullscreen 3-Way Chromatic Aberration Filter (SVG RGB Channel Displacement)
-   Offsets Red, Green, Blue into 3 separate directions subtly across the entire screen
+   3-WAY CHROMATIC ABERRATION (PHONE ONLY: @media (max-width: 1023px))
+   Distributed across 3 equilateral directions:
+   - 360° / 0° (Straight UP):        RED   (dx: 0, dy: -0.8px)
+   - 120°      (Down & Right):       GREEN (dx: +0.7px, dy: +0.4px)
+   - 240°      (Down & Left):        BLUE  (dx: -0.7px, dy: +0.4px)
+   Applied to EVERYTHING (all text, icons, cards, borders, buttons, inputs)
    ========================================================================== */
-.chromatic-viewport {
-  filter: url(#chromatic-tri);
+
+@media (max-width: 1023px) {
+  /* 1. Fullscreen SVG filter applied to the main workspace on mobile */
+  .chromatic-viewport {
+    filter: url(#chromatic-tri);
+  }
+
+  /* 2. All Text & Typography (360° Red, 120° Green, 240° Blue) */
+  .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6,
+  .dark p, .dark span, .dark label, .dark button, .dark a,
+  .dark input, .dark select, .dark td, .dark th,
+  .dark .font-mono, .dark .app-brand {
+    text-shadow: 
+       0px    -0.8px 0.25px rgba(255, 30, 70, 0.65),   /* 360° UP - RED */
+       0.7px   0.4px 0.25px rgba(0, 240, 120, 0.65),   /* 120° DOWN-RIGHT - GREEN */
+      -0.7px   0.4px 0.25px rgba(20, 150, 255, 0.75);  /* 240° DOWN-LEFT - BLUE */
+  }
+
+  /* Light theme text fallback */
+  html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3,
+  html:not(.dark) p, html:not(.dark) span, html:not(.dark) a {
+    text-shadow: 
+       0px    -0.65px 0.2px rgba(230, 15, 60, 0.4),
+       0.55px  0.35px 0.2px rgba(0, 180, 80, 0.4),
+      -0.55px  0.35px 0.2px rgba(20, 120, 230, 0.45);
+  }
+
+  /* 3. All SVG Icons across the phone UI */
+  .dark svg {
+    filter: 
+      drop-shadow(0px -0.8px 0 rgba(255, 30, 70, 0.6))
+      drop-shadow(0.7px 0.4px 0 rgba(0, 240, 120, 0.6))
+      drop-shadow(-0.7px 0.4px 0 rgba(20, 150, 255, 0.7));
+  }
+
+  /* 4. All Cards, Boxes, Buttons, Inputs, Tables & Borders */
+  .dark .border,
+  .dark [class*="border-"],
+  .dark .bg-\[var\(--bg-card\)\],
+  .dark button,
+  .dark input,
+  .dark select,
+  .dark aside,
+  .dark header {
+    box-shadow: 
+       0px   -0.8px 1px 0 rgba(255, 30, 70, 0.22),   /* 360° UP - RED */
+       0.7px  0.4px 1px 0 rgba(0, 240, 120, 0.22),   /* 120° DOWN-RIGHT - GREEN */
+      -0.7px  0.4px 1px 0 rgba(20, 150, 255, 0.30);  /* 240° DOWN-LEFT - BLUE */
+  }
+
+  /* 5. Giant Studio Clock & Large Numbers */
+  .dark .clock-chromatic,
+  .dark .text-4xl, .dark .text-5xl, .dark .text-6xl,
+  .dark .text-7xl, .dark .text-8xl, .dark .text-9xl {
+    text-shadow: 
+       0px    -1.4px 0.4px rgba(255, 30, 70, 0.8),
+       1.2px   0.7px 0.4px rgba(0, 240, 120, 0.8),
+      -1.2px   0.7px 0.4px rgba(20, 150, 255, 0.9);
+  }
 }
 
-/* ==========================================================================
-   3-Way Sub-pixel RGB Chromatic Aberration
-   Direction 1: Red (-0.55px, -0.3px) — Top-Left
-   Direction 2: Green (+0.55px, -0.3px) — Top-Right
-   Direction 3: Blue (0px, +0.55px) — Bottom-Center
-   ========================================================================== */
-.dark h1,
-.dark h2,
-.dark h3,
-.dark h4,
-.dark .app-brand,
-.dark .font-mono,
-.dark .chromatic,
-.dark nav a,
-.dark .text-chromatic,
-.dark p,
-.dark span,
-.dark label {
-  text-shadow: 
-    -0.55px -0.3px 0.2px rgba(255, 30, 70, 0.45),
-     0.55px -0.3px 0.2px rgba(0, 240, 120, 0.45),
-     0px     0.55px 0.2px rgba(20, 150, 255, 0.55);
-}
-
-/* Light mode 3-way chromatic aberration */
-html:not(.dark) h1,
-html:not(.dark) h2,
-html:not(.dark) h3,
-html:not(.dark) .font-mono,
-html:not(.dark) nav a {
-  text-shadow: 
-    -0.45px -0.25px 0.2px rgba(230, 15, 60, 0.3),
-     0.45px -0.25px 0.2px rgba(0, 180, 80, 0.3),
-     0px     0.45px 0.2px rgba(20, 120, 230, 0.35);
-}
-
-/* Subtle 3-way dispersion for large clock displays & numbers */
-.dark .clock-chromatic,
-.dark .text-4xl,
-.dark .text-5xl,
-.dark .text-6xl,
-.dark .text-7xl,
-.dark .text-8xl,
-.dark .text-9xl {
-  text-shadow: 
-    -0.8px -0.45px 0.3px rgba(255, 30, 70, 0.55),
-     0.8px -0.45px 0.3px rgba(0, 240, 120, 0.55),
-     0px    0.85px  0.3px rgba(20, 150, 255, 0.65);
-}
-
-html:not(.dark) .clock-chromatic,
-html:not(.dark) .text-4xl,
-html:not(.dark) .text-5xl,
-html:not(.dark) .text-6xl,
-html:not(.dark) .text-7xl,
-html:not(.dark) .text-8xl,
-html:not(.dark) .text-9xl {
-  text-shadow: 
-    -0.65px -0.35px 0.3px rgba(230, 15, 60, 0.35),
-     0.65px -0.35px 0.3px rgba(0, 180, 80, 0.35),
-     0px     0.7px   0.3px rgba(20, 120, 230, 0.4);
+/* PC / Desktop screen (min-width: 1024px) - 100% clean, ZERO chromatic aberration */
+@media (min-width: 1024px) {
+  .chromatic-viewport {
+    filter: none !important;
+  }
+  * {
+    text-shadow: none !important;
+  }
 }
 
 

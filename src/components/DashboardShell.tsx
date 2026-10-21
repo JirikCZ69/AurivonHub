@@ -7,37 +7,37 @@ import { TopNav } from '@/components/TopNav';
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 w-full h-full bg-white dark:bg-[#080c18] overflow-hidden flex flex-row select-none sm:select-auto transition-colors duration-200">
-      {/* Hidden SVG Filter Definition for Fullscreen 3-Way Chromatic Aberration */}
-      <svg className="fixed top-0 left-0 w-0 h-0 pointer-events-none opacity-0 -z-50" aria-hidden="true">
+      {/* SVG Filter Definition for Fullscreen 3-Way Chromatic Aberration (360° / 120° / 240°) */}
+      <svg className="absolute w-px h-px -left-[9999px] pointer-events-none overflow-hidden" aria-hidden="true">
         <defs>
-          <filter id="chromatic-tri" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
-            {/* 1. Red channel: shifted top-left (-0.6px, -0.35px) */}
+          <filter id="chromatic-tri" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+            {/* 1. Red channel: shifted to 360° / 0° (Straight UP: dx: 0, dy: -0.85) */}
             <feColorMatrix in="SourceGraphic" type="matrix"
               values="1 0 0 0 0
                       0 0 0 0 0
                       0 0 0 0 0
                       0 0 0 1 0" result="red" />
-            <feOffset in="red" dx="-0.6" dy="-0.35" result="red-shifted" />
+            <feOffset in="red" dx="0" dy="-0.85" result="red-shifted" />
 
-            {/* 2. Green channel: shifted top-right (+0.6px, -0.35px) */}
+            {/* 2. Green channel: shifted to 120° (Down-Right: dx: +0.74, dy: +0.43) */}
             <feColorMatrix in="SourceGraphic" type="matrix"
               values="0 0 0 0 0
                       0 1 0 0 0
                       0 0 0 0 0
                       0 0 0 1 0" result="green" />
-            <feOffset in="green" dx="0.6" dy="-0.35" result="green-shifted" />
+            <feOffset in="green" dx="0.74" dy="0.43" result="green-shifted" />
 
-            {/* 3. Blue channel: shifted bottom-center (0px, +0.55px) */}
+            {/* 3. Blue channel: shifted to 240° (Down-Left: dx: -0.74, dy: +0.43) */}
             <feColorMatrix in="SourceGraphic" type="matrix"
               values="0 0 0 0 0
                       0 0 0 0 0
                       0 0 1 0 0
                       0 0 0 1 0" result="blue" />
-            <feOffset in="blue" dx="0" dy="0.55" result="blue-shifted" />
+            <feOffset in="blue" dx="-0.74" dy="0.43" result="blue-shifted" />
 
             {/* 4. Blend Red + Green -> Yellow */}
             <feBlend in="red-shifted" in2="green-shifted" mode="screen" result="rg" />
-            {/* 5. Blend Yellow + Blue -> Tri-Chromatic Aberration */}
+            {/* 5. Blend Yellow + Blue -> Full 3-Way Spectrum */}
             <feBlend in="rg" in2="blue-shifted" mode="screen" result="final" />
           </filter>
         </defs>
