@@ -200,46 +200,46 @@ p, span, label {
    ========================================================================== */
 
 @media (max-width: 1023px) {
-  /* 1. All Text & Typography - Needle sharp 0px blur, ultra-refined micro-offset (0.65px), subtle luxury intensity */
+  /* 1. All Text & Typography - Crisp 1.00px 3-way dispersion, perfectly visible & sharp */
   .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6,
   .dark p, .dark span, .dark label, .dark button, .dark a,
   .dark input, .dark select, .dark textarea, .dark td, .dark th,
-  .dark .font-mono, .dark .app-brand, .dark [class*="text-"] {
+  .dark li, .dark .font-mono, .dark .app-brand, .dark .chromatic, .dark [class*="text-"] {
     text-shadow: 
-       0px   -0.65px 0 rgba(255, 35, 75, 0.12),   /* 360° UP - RED */
-       0.56px 0.33px 0 rgba(0, 230, 120, 0.12),   /* 120° DOWN-RIGHT - GREEN */
-      -0.56px 0.33px 0 rgba(25, 140, 255, 0.14);  /* 240° DOWN-LEFT - BLUE */
+       0px   -1.00px 0 rgba(255, 35, 75, 0.26),   /* 360° UP - RED */
+       0.87px 0.50px 0 rgba(0, 230, 120, 0.26),   /* 120° DOWN-RIGHT - GREEN */
+      -0.87px 0.50px 0 rgba(25, 150, 255, 0.30);  /* 240° DOWN-LEFT - BLUE */
   }
 
   /* Light / White theme text */
   html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3, html:not(.dark) h4, html:not(.dark) h5, html:not(.dark) h6,
   html:not(.dark) p, html:not(.dark) span, html:not(.dark) label, html:not(.dark) button, html:not(.dark) a,
   html:not(.dark) input, html:not(.dark) select, html:not(.dark) textarea, html:not(.dark) td, html:not(.dark) th,
-  html:not(.dark) .font-mono, html:not(.dark) .app-brand, html:not(.dark) [class*="text-"] {
+  html:not(.dark) li, html:not(.dark) .font-mono, html:not(.dark) .app-brand, html:not(.dark) .chromatic, html:not(.dark) [class*="text-"] {
     text-shadow: 
-       0px   -0.65px 0 rgba(220, 20, 60, 0.10),
-       0.56px 0.33px 0 rgba(0, 150, 70, 0.10),
-      -0.56px 0.33px 0 rgba(15, 110, 220, 0.12);
+       0px   -1.00px 0 rgba(220, 20, 60, 0.22),
+       0.87px 0.50px 0 rgba(0, 160, 75, 0.22),
+      -0.87px 0.50px 0 rgba(15, 120, 230, 0.26);
   }
 
-  /* 2. All SVG Icons - Crisp 0px blur drop-shadows, subtle intensity */
+  /* 2. All SVG Icons - Crisp 1.00px drop-shadows with visible overflow */
   .dark svg {
     overflow: visible !important;
     filter: 
-      drop-shadow(0px -0.65px 0 rgba(255, 35, 75, 0.16))
-      drop-shadow(0.56px 0.33px 0 rgba(0, 230, 120, 0.16))
-      drop-shadow(-0.56px 0.33px 0 rgba(25, 140, 255, 0.18));
+      drop-shadow(0px -1.00px 0 rgba(255, 35, 75, 0.38))
+      drop-shadow(0.87px 0.50px 0 rgba(0, 230, 120, 0.38))
+      drop-shadow(-0.87px 0.50px 0 rgba(25, 150, 255, 0.42));
   }
 
   html:not(.dark) svg {
     overflow: visible !important;
     filter: 
-      drop-shadow(0px -0.65px 0 rgba(220, 20, 60, 0.14))
-      drop-shadow(0.56px 0.33px 0 rgba(0, 150, 70, 0.14))
-      drop-shadow(-0.56px 0.33px 0 rgba(15, 110, 220, 0.16));
+      drop-shadow(0px -1.00px 0 rgba(220, 20, 60, 0.32))
+      drop-shadow(0.87px 0.50px 0 rgba(0, 160, 75, 0.32))
+      drop-shadow(-0.87px 0.50px 0 rgba(15, 120, 230, 0.36));
   }
 
-  /* 3. Real 4-Sided Visible Boxes (cards, inputs, active button - strictly zero ghosts) */
+  /* 3. Real 4-Sided Visible Boxes (cards, inputs, active button - softer faint intensity, zero ghosts) */
   .dark .bg-\[var\(--bg-card\)\]:not(.border-transparent):not(.bezel-frame),
   .dark input:not(.border-transparent),
   .dark select:not(.border-transparent),
@@ -247,9 +247,9 @@ p, span, label {
   .dark .border-blue-500\/40,
   .dark .border-blue-500 {
     box-shadow: 
-       0px   -0.65px 0 0 rgba(255, 35, 75, 0.12),   /* 360° UP - RED */
-       0.56px 0.33px 0 0 rgba(0, 230, 120, 0.12),   /* 120° DOWN-RIGHT - GREEN */
-      -0.56px 0.33px 0 0 rgba(25, 140, 255, 0.14);  /* 240° DOWN-LEFT - BLUE */
+       0px   -0.80px 0 0 rgba(255, 35, 75, 0.10),   /* 360° UP - RED */
+       0.69px 0.40px 0 0 rgba(0, 230, 120, 0.10),   /* 120° DOWN-RIGHT - GREEN */
+      -0.69px 0.40px 0 0 rgba(25, 150, 255, 0.12);  /* 240° DOWN-LEFT - BLUE */
   }
 
   html:not(.dark) .bg-\[var\(--bg-card\)\]:not(.border-transparent):not(.bezel-frame),
@@ -259,20 +259,20 @@ p, span, label {
   html:not(.dark) .border-blue-500\/40,
   html:not(.dark) .border-blue-500 {
     box-shadow: 
-       0px   -0.65px 0 0 rgba(220, 20, 60, 0.10),
-       0.56px 0.33px 0 0 rgba(0, 150, 70, 0.10),
-      -0.56px 0.33px 0 0 rgba(15, 110, 220, 0.12);
+       0px   -0.80px 0 0 rgba(220, 20, 60, 0.08),
+       0.69px 0.40px 0 0 rgba(0, 150, 70, 0.08),
+      -0.69px 0.40px 0 0 rgba(15, 110, 220, 0.10);
   }
 
-  /* 4. Real Visible Lines Only (Header bottom line, Sidebar dividers, Table rows - ZERO ghosts) */
+  /* 4. Real Visible Lines Only (Header bottom line, Sidebar dividers, Table rows - softer faint intensity) */
   .dark header.app-topnav,
   .dark aside > div:first-child,
   .dark table thead tr,
   .dark table tbody tr {
     box-shadow: 
-       inset 0 -0.65px 0 0 rgba(255, 35, 75, 0.13),  /* 360° UP - RED (just above the line) */
-       0 0.65px 0 0 rgba(0, 230, 120, 0.13),         /* 120° DOWN-RIGHT - GREEN (just below the line) */
-      -0.56px 0.33px 0 0 rgba(25, 140, 255, 0.15);  /* 240° DOWN-LEFT - BLUE */
+       inset 0 -0.80px 0 0 rgba(255, 35, 75, 0.10),  /* 360° UP - RED (just above the line) */
+       0 0.80px 0 0 rgba(0, 230, 120, 0.10),         /* 120° DOWN-RIGHT - GREEN (just below the line) */
+      -0.69px 0.40px 0 0 rgba(25, 150, 255, 0.12);  /* 240° DOWN-LEFT - BLUE */
   }
 
   html:not(.dark) header.app-topnav,
@@ -280,36 +280,36 @@ p, span, label {
   html:not(.dark) table thead tr,
   html:not(.dark) table tbody tr {
     box-shadow: 
-       inset 0 -0.65px 0 0 rgba(220, 20, 60, 0.11),
-       0 0.65px 0 0 rgba(0, 150, 70, 0.11),
-      -0.56px 0.33px 0 0 rgba(15, 110, 220, 0.13);
+       inset 0 -0.80px 0 0 rgba(220, 20, 60, 0.08),
+       0 0.80px 0 0 rgba(0, 150, 70, 0.08),
+      -0.69px 0.40px 0 0 rgba(15, 110, 220, 0.10);
   }
 
   .dark aside > div:last-child {
     box-shadow: 
-       0 -0.65px 0 0 rgba(255, 35, 75, 0.13),
-       inset 0 0.65px 0 0 rgba(0, 230, 120, 0.13),
-       inset -0.56px 0.33px 0 0 rgba(25, 140, 255, 0.15);
+       0 -0.80px 0 0 rgba(255, 35, 75, 0.10),
+       inset 0 0.80px 0 0 rgba(0, 230, 120, 0.10),
+       inset -0.69px 0.40px 0 0 rgba(25, 150, 255, 0.12);
   }
 
   html:not(.dark) aside > div:last-child {
     box-shadow: 
-       0 -0.65px 0 0 rgba(220, 20, 60, 0.11),
-       inset 0 0.65px 0 0 rgba(0, 150, 70, 0.11),
-       inset -0.56px 0.33px 0 0 rgba(15, 110, 220, 0.13);
+       0 -0.80px 0 0 rgba(220, 20, 60, 0.08),
+       inset 0 0.80px 0 0 rgba(0, 150, 70, 0.08),
+       inset -0.69px 0.40px 0 0 rgba(15, 110, 220, 0.10);
   }
 
-  /* 5. Real Visible Vertical Line (Sidebar right divider) */
+  /* 5. Real Visible Vertical Line (Sidebar right divider - softer faint intensity) */
   .dark aside {
     box-shadow: 
-       0.65px 0 0 0 rgba(0, 230, 120, 0.13),         /* 120° RIGHT - GREEN */
-       inset -0.65px 0 0 0 rgba(25, 140, 255, 0.15); /* 240° LEFT - BLUE */
+       0.80px 0 0 0 rgba(0, 230, 120, 0.10),         /* 120° RIGHT - GREEN */
+       inset -0.80px 0 0 0 rgba(25, 150, 255, 0.12); /* 240° LEFT - BLUE */
   }
 
   html:not(.dark) aside {
     box-shadow: 
-       0.65px 0 0 0 rgba(0, 150, 70, 0.11),
-       inset -0.65px 0 0 0 rgba(15, 110, 220, 0.13);
+       0.80px 0 0 0 rgba(0, 150, 70, 0.08),
+       inset -0.80px 0 0 0 rgba(15, 110, 220, 0.10);
   }
 
   /* 6. Studio Clock & Large Numbers */
@@ -317,18 +317,18 @@ p, span, label {
   .dark .text-4xl, .dark .text-5xl, .dark .text-6xl,
   .dark .text-7xl, .dark .text-8xl, .dark .text-9xl {
     text-shadow: 
-       0px   -0.80px 0 rgba(255, 35, 75, 0.16),
-       0.69px 0.40px 0 rgba(0, 230, 120, 0.16),
-      -0.69px 0.40px 0 rgba(25, 140, 255, 0.18);
+       0px   -1.10px 0 rgba(255, 35, 75, 0.28),
+       0.95px 0.55px 0 rgba(0, 230, 120, 0.28),
+      -0.95px 0.55px 0 rgba(25, 150, 255, 0.32);
   }
 
   html:not(.dark) .clock-chromatic,
   html:not(.dark) .text-4xl, html:not(.dark) .text-5xl, html:not(.dark) .text-6xl,
   html:not(.dark) .text-7xl, html:not(.dark) .text-8xl, html:not(.dark) .text-9xl {
     text-shadow: 
-       0px   -0.80px 0 rgba(220, 20, 60, 0.14),
-       0.69px 0.40px 0 rgba(0, 150, 70, 0.14),
-      -0.69px 0.40px 0 rgba(15, 110, 220, 0.16);
+       0px   -1.10px 0 rgba(220, 20, 60, 0.24),
+       0.95px 0.55px 0 rgba(0, 160, 75, 0.24),
+      -0.95px 0.55px 0 rgba(15, 110, 220, 0.28);
   }
 }
 
