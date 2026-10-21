@@ -195,8 +195,8 @@ p, span, label {
    - 360° / 0° (Straight UP):        RED   (dx: 0px, dy: -1.70px)
    - 120°      (Down & Right):       GREEN (dx: +1.47px, dy: +0.85px)
    - 240°      (Down & Left):        BLUE  (dx: -1.47px, dy: +0.85px)
-   Maximum sharpness (0px blur), delicate low-opacity OLED separation (~1.7-2px)
-   NO box-shadows on cards/borders (zero unwanted frames or blurry borders).
+   Maximum sharpness (0px blur), delicate OLED separation (~1.7-2px)
+   Applied cleanly to ALL text, icons, cards, boxes, and visible border lines.
    ========================================================================== */
 
 @media (max-width: 1023px) {
@@ -220,15 +220,72 @@ p, span, label {
       -1.21px 0.70px 0 rgba(20, 120, 230, 0.18);
   }
 
-  /* 2. All SVG Icons - Crisp 0px blur drop-shadows */
+  /* 2. All SVG Icons - Crisp 0px blur drop-shadows with visible overflow */
   .dark svg {
+    overflow: visible !important;
     filter: 
-      drop-shadow(0px -1.40px 0 rgba(255, 35, 75, 0.20))
-      drop-shadow(1.21px 0.70px 0 rgba(0, 240, 130, 0.20))
-      drop-shadow(-1.21px 0.70px 0 rgba(25, 150, 255, 0.24));
+      drop-shadow(0px -1.70px 0 rgba(255, 35, 75, 0.45))
+      drop-shadow(1.47px 0.85px 0 rgba(0, 240, 130, 0.45))
+      drop-shadow(-1.47px 0.85px 0 rgba(25, 150, 255, 0.50));
   }
 
-  /* 3. Large Clock & Numbers in Studio */
+  html:not(.dark) svg {
+    overflow: visible !important;
+    filter: 
+      drop-shadow(0px -1.40px 0 rgba(220, 20, 60, 0.35))
+      drop-shadow(1.21px 0.70px 0 rgba(0, 170, 80, 0.35))
+      drop-shadow(-1.21px 0.70px 0 rgba(20, 120, 230, 0.40));
+  }
+
+  /* 3. All 4-Sided Cards, Containers, Boxes, Inputs, Selects, Buttons & Badges */
+  .dark .bg-\[var\(--bg-card\)\],
+  .dark input,
+  .dark select,
+  .dark textarea,
+  .dark button.border,
+  .dark .border:not([class*="border-b"]):not([class*="border-t"]):not([class*="border-l"]):not([class*="border-r"]) {
+    box-shadow: 
+       0px   -1.70px 0 0 rgba(255, 35, 75, 0.26),   /* 360° UP - RED */
+       1.47px 0.85px 0 0 rgba(0, 240, 130, 0.26),   /* 120° DOWN-RIGHT - GREEN */
+      -1.47px 0.85px 0 0 rgba(25, 150, 255, 0.30);  /* 240° DOWN-LEFT - BLUE */
+  }
+
+  /* 4. All Horizontal Border Lines & Dividers (border-b / border-t / header / table rows) */
+  .dark header,
+  .dark .app-topnav,
+  .dark .border-b,
+  .dark [class*="border-b"]:not([class*="border-b-0"]) {
+    box-shadow: 
+       inset 0 -1.70px 0 0 rgba(255, 35, 75, 0.28),  /* 360° UP - RED (just above the bottom line) */
+       0 1.70px 0 0 rgba(0, 240, 130, 0.28),         /* 120° DOWN-RIGHT - GREEN (just below the bottom line) */
+      -1.47px 0.85px 0 0 rgba(25, 150, 255, 0.32);  /* 240° DOWN-LEFT - BLUE */
+  }
+
+  .dark .border-t,
+  .dark [class*="border-t"]:not([class*="border-t-0"]) {
+    box-shadow: 
+       0 -1.70px 0 0 rgba(255, 35, 75, 0.28),        /* 360° UP - RED (just above the top line) */
+       inset 0 1.70px 0 0 rgba(0, 240, 130, 0.28),  /* 120° DOWN-RIGHT - GREEN (just below the top line) */
+       inset -1.47px 0.85px 0 0 rgba(25, 150, 255, 0.32); /* 240° DOWN-LEFT - BLUE */
+  }
+
+  /* 5. All Vertical Border Lines & Dividers (border-r / border-l / aside / side bezels) */
+  .dark aside,
+  .dark .border-r,
+  .dark [class*="border-r"]:not([class*="border-r-0"]) {
+    box-shadow: 
+       1.70px 0 0 0 rgba(0, 240, 130, 0.28),         /* 120° RIGHT - GREEN */
+       inset -1.70px 0 0 0 rgba(25, 150, 255, 0.32); /* 240° LEFT - BLUE */
+  }
+
+  .dark .border-l,
+  .dark [class*="border-l"]:not([class*="border-l-0"]) {
+    box-shadow: 
+      -1.70px 0 0 0 rgba(25, 150, 255, 0.32),        /* 240° LEFT - BLUE */
+       inset 1.70px 0 0 0 rgba(0, 240, 130, 0.28);  /* 120° RIGHT - GREEN */
+  }
+
+  /* 6. Large Clock & Numbers in Studio */
   .dark .clock-chromatic,
   .dark .text-4xl, .dark .text-5xl, .dark .text-6xl,
   .dark .text-7xl, .dark .text-8xl, .dark .text-9xl {
