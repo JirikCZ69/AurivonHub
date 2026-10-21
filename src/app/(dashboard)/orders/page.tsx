@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Search, Plus, AlertCircle, Watch, Trash2, User } from 'lucide-react';
 
@@ -27,6 +28,7 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
 };
 
 export default function OrdersPage() {
+  const router = useRouter();
   const [orders, setOrders] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -83,6 +85,16 @@ export default function OrdersPage() {
       });
       if (!res.ok) {
         throw new Error('Nepodařilo se změnit stav zakázky.');
+      }
+      if (newStav === 'Hotovo') {
+        const targetOrder = orders.find(o => o.id === orderId);
+        const title = `${targetOrder?.znacka || ''} ${targetOrder?.model || ''}`.trim() || `#${orderId}`;
+        localStorage.setItem('recentProtocol', JSON.stringify({
+          id: orderId,
+          time: Date.now(),
+          title
+        }));
+        router.push('/dashboard');
       }
     } catch (err) {
       console.error(err);

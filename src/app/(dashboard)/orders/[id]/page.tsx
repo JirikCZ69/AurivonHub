@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, Save, MessageSquare, ExternalLink, Wrench, DollarSign, 
-  Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, Printer, Camera 
+  Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, CheckCircle, Printer, Camera 
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { AIListingGenerator } from '@/components/AIListingGenerator';
@@ -169,14 +169,19 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     return () => { isMounted = false; };
   }, [id]);
 
-  const handleSave = async () => {
+  const handleSave = async (overrideStav?: string) => {
     if (saving) return;
     setSaving(true);
     setError('');
 
+    const targetStav = overrideStav || stav;
+    if (overrideStav) {
+      setStav(overrideStav);
+    }
+
     try {
       const payload = {
-        stav,
+        stav: targetStav,
         typ_zakazky: typZakazky,
         kalibr,
         material_pouzdra: material,
@@ -221,6 +226,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       const updated = await res.json();
       setOrder(updated);
       setSavedToast(true);
+
+      if (targetStav === 'Hotovo') {
+        const title = `${updated?.znacka || order?.znacka || ''} ${updated?.model || order?.model || ''}`.trim() || `#${id}`;
+        localStorage.setItem('recentProtocol', JSON.stringify({
+          id: Number(id),
+          time: Date.now(),
+          title
+        }));
+        router.push('/dashboard');
+        return;
+      }
+
       setTimeout(() => setSavedToast(false), 2500);
     } catch (err: any) {
       setError(err.message || 'Chyba při ukládání');
@@ -366,8 +383,21 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <span>{deleting ? 'Mazání...' : 'Odstranit'}</span>
           </button>
 
+          {stav !== 'Hotovo' && (
+            <button
+              type="button"
+              onClick={() => handleSave('Hotovo')}
+              disabled={saving}
+              className="h-8 px-2.5 sm:px-3 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase transition-colors rounded-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation"
+              title="Označit zakázku jako hotovou a vystavit servisní protokol"
+            >
+              <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Dokončit</span>
+            </button>
+          )}
+
           <button
-            onClick={handleSave}
+            onClick={() => handleSave()}
             disabled={saving}
             className={`h-8 px-3.5 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase transition-colors rounded-sm shadow-sm flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 touch-manipulation ${
               savedToast ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-blue-600 hover:bg-blue-500'

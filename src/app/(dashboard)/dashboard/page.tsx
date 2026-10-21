@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus } from 'lucide-react';
+import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle } from 'lucide-react';
 
 const getStatusBadgeStyle = (stav: string | null | undefined) => {
   const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
@@ -31,7 +31,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [recentProtocol, setRecentProtocol] = useState<{ id: number, timeRemaining: number } | null>(null);
+  const [recentProtocol, setRecentProtocol] = useState<{ id: number; title?: string; timeRemaining: number } | null>(null);
   const [restockingId, setRestockingId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -42,12 +42,20 @@ export default function DashboardPage() {
           const parsed = JSON.parse(rp);
           const elapsed = Date.now() - parsed.time;
           if (elapsed < 60000) {
-            setRecentProtocol({ id: parsed.id, timeRemaining: Math.ceil((60000 - elapsed) / 1000) });
+            setRecentProtocol({ 
+              id: parsed.id, 
+              title: parsed.title,
+              timeRemaining: Math.ceil((60000 - elapsed) / 1000) 
+            });
           } else {
             setRecentProtocol(null);
             localStorage.removeItem('recentProtocol');
           }
-        } catch {}
+        } catch {
+          setRecentProtocol(null);
+        }
+      } else {
+        setRecentProtocol(null);
       }
     };
     checkProtocol();
@@ -235,22 +243,44 @@ export default function DashboardPage() {
         {/* POSLEDNÍ ZAKÁZKY */}
         
         {recentProtocol ? (
-          <div className="lg:col-span-2 border border-emerald-900/50 bg-emerald-950/20">
-            <div className="p-8 flex flex-col items-center justify-center h-full text-center animate-in fade-in zoom-in duration-500">
-              <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mb-6">
-                <svg className="w-8 h-8 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              </div>
-              <h2 className="text-xl font-semibold tracking-widest uppercase text-emerald-400 mb-2">Zakázka Dokončena</h2>
-              <p className="text-sm text-[var(--text-faint)] mb-8">Servisní protokol byl úspěšně vygenerován ze zadaných hodnot.</p>
-              
+          <div className="lg:col-span-2 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mb-4">
+              <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8" />
+            </div>
+            <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 font-semibold mb-1">
+              Servisní protokol vystaven
+            </div>
+            <h2 className="text-base sm:text-xl font-light tracking-[0.15em] uppercase text-[var(--text-main)] mb-2">
+              {recentProtocol.title || `Zakázka #${recentProtocol.id}`}
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--text-faint)] max-w-md mb-6 font-mono">
+              Zakázka byla úspěšně dokončena. Oficiální servisní protokol s parametry chodu a provedenými úkony je připraven.
+            </p>
+            
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button 
                 onClick={() => window.open(`/api/orders/${recentProtocol.id}/protocol`, '_blank')}
-                className="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold tracking-widest uppercase transition-colors shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)]"
+                className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold tracking-widest uppercase transition-colors shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] flex items-center gap-2 rounded-sm"
               >
-                Stáhnout / Vytisknout Protokol
+                <Printer className="w-4 h-4" />
+                <span>Zobrazit / Vytisknout protokol</span>
               </button>
               
-              <p className="text-[10px] text-emerald-500/60 font-mono mt-6">Zavře se za: {recentProtocol.timeRemaining}s</p>
+              <button
+                onClick={() => {
+                  localStorage.removeItem('recentProtocol');
+                  setRecentProtocol(null);
+                }}
+                className="px-4 py-3.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[var(--text-faint)] hover:text-[var(--text-main)] text-[10px] uppercase tracking-wider transition-colors rounded-sm"
+                title="Zavřít oznámení a vrátit se na aktivitu"
+              >
+                Zavřít
+              </button>
+            </div>
+            
+            <div className="flex items-center gap-2 text-[10px] text-emerald-700/70 dark:text-emerald-400/70 font-mono mt-6">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+              <span>Automatický návrat na přehled za {recentProtocol.timeRemaining}s</span>
             </div>
           </div>
         ) : (

@@ -14,7 +14,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           width: 'max(2.5rem, env(safe-area-inset-left, 2.5rem))',
         }}
         aria-hidden="true"
-      />
+      >
+        {/* Subtle horizontal header line extension with smooth fade-out to the left */}
+        <div 
+          className="absolute right-0 h-[1px] w-full bg-gradient-to-l from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 -mt-[1px]"
+        />
+      </div>
 
       {/* Main Center Stage */}
       <div className="flex-1 flex flex-row h-full min-w-0 overflow-hidden relative bg-[var(--bg-main)]">
@@ -39,7 +44,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           width: 'max(2.5rem, env(safe-area-inset-right, 2.5rem))',
         }}
         aria-hidden="true"
-      />
+      >
+        {/* Subtle horizontal header line extension with smooth fade-out to the right */}
+        <div 
+          className="absolute left-0 h-[1px] w-full bg-gradient-to-r from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 -mt-[1px]"
+        />
+      </div>
     </div>
   );
 }
