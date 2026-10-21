@@ -455,19 +455,20 @@ export default function StudioPage() {
               </div>
 
               {/* Mode switch (Hold vs Toggle) */}
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Režim:</span>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-mono">Režim:</span>
                 <button
                   type="button"
                   onClick={() => setIsLatchingMode(!isLatchingMode)}
                   disabled={recorderState === 'RECORDING'}
-                  className={`h-7 px-2.5 text-[10px] uppercase tracking-wider border rounded-sm transition-colors touch-manipulation ${
+                  title={isLatchingMode ? 'Režim přepínače: jedno stisknutí spustí, druhé zastaví' : 'Režim držení: nahrává se pouze při stisknutí pedálu'}
+                  className={`h-8 px-3 text-[10px] sm:text-[11px] uppercase tracking-wider border rounded-sm transition-colors whitespace-nowrap min-w-0 flex items-center justify-center touch-manipulation ${
                     isLatchingMode
                       ? 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40 font-semibold'
                       : 'border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
                   }`}
                 >
-                  {isLatchingMode ? 'Přepínač (start / stop)' : 'Držení (stiskni a drž)'}
+                  {isLatchingMode ? 'Přepínač' : 'Držení'}
                 </button>
               </div>
             </div>

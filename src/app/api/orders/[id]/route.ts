@@ -101,6 +101,34 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
 
     if (data.stav === 'Hotovo' || data.stav === 'Dokončeno') {
+      // Protocol Validation: Must have all critical fields to generate official service certificate
+      const missing: string[] = [];
+      if (!finalState.serial_number || !finalState.serial_number.trim()) missing.push('Výrobní číslo (Serial No.)');
+      if (!finalState.kalibr || !finalState.kalibr.trim()) missing.push('Kalibr strojku');
+      if (!finalState.material_pouzdra || !finalState.material_pouzdra.trim()) missing.push('Materiál pouzdra');
+      if (!finalState.diagnostika || finalState.diagnostika.trim().length < 5) missing.push('Diagnostika a servisní práce');
+
+      let hasTg = false;
+      const tgStr = finalState.timegrapher_out || finalState.timegrapher_in;
+      if (tgStr) {
+        try {
+          const parsed = typeof tgStr === 'string' ? JSON.parse(tgStr) : tgStr;
+          hasTg = Object.values(parsed).some((pos: any) => 
+            (pos?.d && String(pos.d).trim() !== '') || 
+            (pos?.a && String(pos.a).trim() !== '') || 
+            (pos?.b && String(pos.b).trim() !== '')
+          );
+        } catch {}
+      }
+      if (!hasTg) missing.push('Měření vibrografu (alespoň 1 poloha)');
+
+      if (missing.length > 0) {
+        return NextResponse.json({
+          error: `Pro vystavení servisního protokolu chybí povinné údaje: ${missing.join(', ')}`,
+          missingFields: missing
+        }, { status: 400 });
+      }
+
       if (!data.dokonceno_kdy) data.dokonceno_kdy = new Date();
     }
 

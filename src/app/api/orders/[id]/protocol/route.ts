@@ -21,6 +21,18 @@ function formatDate(d: Date | string | null | undefined): string {
   return `${day}.${month}.${year}`;
 }
 
+function detectBeatRate(kalibr: string | null | undefined): string {
+  if (!kalibr) return '28,800 bph';
+  const k = kalibr.toLowerCase();
+  if (k.includes('36000') || k.includes('4520') || k.includes('6159') || k.includes('el primero')) {
+    return '36,000 bph';
+  }
+  if (k.includes('7s26') || k.includes('nh35') || k.includes('4r36') || k.includes('7009') || k.includes('6309') || k.includes('18000') || k.includes('66.') || k.includes('68.')) {
+    return '21,600 bph';
+  }
+  return '28,800 bph';
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const orderId = parseInt(id, 10);
@@ -47,53 +59,56 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const brand = (order.znacka || '').trim();
   const model = (order.model || '').trim();
   
-  let watchTitle = brand ? `${brand} ${model}`.trim() : (model || 'Aurivon Timepiece');
+  let watchTitle = brand ? `${brand} ${model}`.trim() : (model || 'Aurivon Atelier Timepiece');
   if (brand && model && model.toLowerCase().startsWith(brand.toLowerCase())) {
     watchTitle = model;
   }
 
-  // Find reference code (e.g., 5626-7000 or 1601 or model itself)
-  const refCodeMatch = model.match(/[0-9A-Za-z]+[-/][0-9A-Za-z]+/);
-  const rawReference = refCodeMatch ? refCodeMatch[0] : (model || `#${order.id}`);
-  const refSeal = escapeHtml(rawReference).replace(/-/g, '&#8209;');
+  // Extract reference
+  let refCode = model;
+  const refMatch = model.match(/[0-9A-Za-z]+[-/][0-9A-Za-z]+/);
+  if (refMatch) {
+    refCode = refMatch[0];
+  } else if (!refCode || refCode.length > 16) {
+    refCode = order.kalibr ? `Cal. ${order.kalibr}` : `#${order.id}`;
+  }
+  const refSeal = escapeHtml(refCode).replace(/-/g, '&#8209;');
   
   // 2. Identification Grid
-  const serialNum = escapeHtml(order.serial_number || '013282');
+  const serialNum = escapeHtml(order.serial_number || 'N/A');
   const productionDate = order.prijato_kdy 
-    ? new Date(order.prijato_kdy).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : 'January 1970';
-  const caliber = escapeHtml(order.kalibr || 'Seiko 5626A');
-  
-  // Detect beat rate based on caliber
-  const kalibrLower = (order.kalibr || '').toLowerCase();
-  let beatRate = '28,800 bph';
-  if (kalibrLower.includes('36000') || kalibrLower.includes('4520') || kalibrLower.includes('6159')) {
-    beatRate = '36,000 bph';
-  } else if (kalibrLower.includes('7s26') || kalibrLower.includes('nh35') || kalibrLower.includes('4r36') || kalibrLower.includes('7009') || kalibrLower.includes('18000')) {
-    beatRate = '21,600 bph';
-  }
+    ? new Date(order.prijato_kdy).toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric' })
+    : 'Neuvedeno';
+  const caliber = escapeHtml(order.kalibr || 'Originální kalibr');
+  const beatRate = detectBeatRate(order.kalibr);
 
   // 3. Service Period & Performed steps
   const prijatoStr = formatDate(order.prijato_kdy);
   const dokoncenoStr = formatDate(order.dokonceno_kdy || new Date());
   const dateRange = `${prijatoStr} — ${dokoncenoStr}`;
 
-  // Custom steps from diagnostika or standard horological protocol
-  const romanNumerals = ['I.', 'II.', 'III.', 'IV.', 'V.', 'VI.'];
-  let steps: string[] = [
-    'Complete movement disassembly, ultrasonic cleaning, and reassembly.',
-    'Regulation across five positions.'
+  // Roman numerals for service steps
+  const romanNumerals = ['I.', 'II.', 'III.', 'IV.', 'V.', 'VI.', 'VII.'];
+  const steps: string[] = [
+    'Kompletní demontáž kalibru na jednotlivé komponenty, hloubkové chemické a ultrazvukové čištění.',
+    'Inspekce opotřebení ložiskových kamenů, čepů a součástí krokového mechanismu.'
   ];
 
-  if (order.diagnostika && order.diagnostika.trim().length > 10) {
-    const rawLines = order.diagnostika
-      .split(/[\n;]+/)
+  if (order.diagnostika && order.diagnostika.trim().length > 3) {
+    const rawParts = order.diagnostika
+      .split(/[\n;\.]+/)
       .map(s => s.trim())
       .filter(s => s.length > 3);
-    if (rawLines.length > 0) {
-      steps = rawLines.slice(0, 4);
+    
+    if (rawParts.length > 0) {
+      rawParts.slice(0, 3).forEach(part => {
+        steps.push(part.endsWith('.') ? part : `${part}.`);
+      });
     }
   }
+
+  steps.push('Aplikace syntetických hodinářských lubrikantů Moebius dle švýcarských norem.');
+  steps.push('Dynamická regulace setrvačky a stabilizace chodu napříč měřenými polohami.');
 
   const serviceStepsHtml = steps.map((step, idx) => `
       <li class="flex">
@@ -102,31 +117,66 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       </li>`).join('\n');
 
   // 4. Component Condition
-  const dayDateDesc = 'Mechanism cycles and sets correctly; quickset operational. Original date disc preserved for authenticity.';
-  const autoModuleDesc = 'Functional. First reversing wheel and winding train optimal.';
+  // Row 1: Movement & Functions
+  const isAuto = (order.kalibr || '').toLowerCase().includes('auto') || (order.model || '').toLowerCase().includes('auto');
+  const dayDateDesc = `Kalibr ${caliber} po kompletní revizi. Natahovací a seřizovací mechanismus plně funkční, stabilní křivka kmitu.`;
   
-  const dialDesc = order.eshop_cifernik_cs 
-    ? escapeHtml(order.eshop_cifernik_cs)
-    : (order.audit_cifernik 
-        ? 'Original, unrefinished. Authentic moisture patina present.' 
-        : 'Original, unrefinished. Clean condition.');
+  // Row 2: Automatic / Manual winding module
+  const autoModuleDesc = isAuto
+    ? 'Automatický nátahový modul: reverzní kola, rotorové ložisko a soukolí nátahu plně funkční a promazané.'
+    : 'Nátahové ústrojí: natahovací hřídel, pérovník a zubové převody v optimálním záběru, plynulý chod.';
 
-  const caseDesc = order.material_pouzdra
-    ? `${escapeHtml(order.material_pouzdra)}. Presents cleanly with sharp lines.`
-    : 'Polished. Presents cleanly with sharp lines.';
+  // Row 3: Dial & Hands
+  let dialDesc = 'Původní nerestaurovaný číselník v čistém stavu, indexy a tisk intaktní.';
+  if (order.eshop_cifernik_cs && order.eshop_cifernik_cs.trim()) {
+    dialDesc = escapeHtml(order.eshop_cifernik_cs);
+  } else if (order.audit_cifernik) {
+    dialDesc = 'Původní číselník zachován pro autenticitu; přirozená dobová patina přítomna.';
+  }
+  if (order.audit_lumi) {
+    dialDesc += ' Luminiscenční vrstva zachována v původním stavu.';
+  }
 
-  let replacedPartsDesc = 'None. All original components preserved for authentic provenance.';
+  // Row 4: Case & Crystal
+  const caseMat = escapeHtml(order.material_pouzdra || 'Ocelové pouzdro');
+  let caseDesc = `${caseMat}. Vyčištěno ultrazvukem, fazety a linie pouzdra zachovány.`;
+  if (order.audit_vlasecnice || order.audit_vrypy) {
+    caseDesc = `${caseMat}. Původní geometrie s autentickými mikro-stopami nošení zachována bez nadměrného ubírání materiálu.`;
+  }
+  if (order.audit_sklo) {
+    caseDesc += ' Sklíčko nese autentické dobové stopy.';
+  } else {
+    caseDesc += ' Sklíčko čisté, bez vrypů.';
+  }
+
+  // Row 5: Replaced Parts & Accessories
+  let replacedPartsDesc = 'Žádné díly nebylo nutné měnit. Všechny originální součástky zachovány pro autenticitu.';
   if (order.dily && order.dily.length > 0) {
-    replacedPartsDesc = order.dily.map(d => `${d.dil?.nazev || 'Komponenta'}${d.mnozstvi > 1 ? ` (${d.mnozstvi}x)` : ''}`).join(', ');
-  } else if (order.chybejici_dily && order.chybejici_dily.trim().length > 0) {
+    replacedPartsDesc = order.dily.map(d => `${d.dil?.nazev || 'Součástka'}${d.mnozstvi > 1 ? ` (${d.mnozstvi} ks)` : ''}`).join(', ');
+  } else if (order.chybejici_dily && order.chybejici_dily.trim()) {
     replacedPartsDesc = escapeHtml(order.chybejici_dily);
   }
 
+  // Accessories notes
+  const accessoriesList = [
+    order.prisl_tah && 'ocelový tah',
+    order.prisl_kuze && 'kožený řemen',
+    order.prisl_pryz && 'pryžový řemen',
+    order.prisl_spona && 'orig. spona',
+    order.prisl_box && 'box',
+    order.prisl_papiry && 'papíry/karta',
+    order.prisl_jine
+  ].filter(Boolean);
+
+  if (accessoriesList.length > 0) {
+    replacedPartsDesc += ` (Příslušenství: ${accessoriesList.join(', ')})`;
+  }
+
   // 5. Timegrapher Diagnostics
-  let rateStr = '+7.92';
-  let ampStr = '235°';
-  let beatStr = '0.23';
-  let positionsList = ['DU', 'DD', 'CD', 'CU', 'CR'];
+  let rateStr = '—';
+  let ampStr = '—';
+  let beatStr = '—';
+  let positionsList: string[] = [];
 
   const tgSource = order.timegrapher_out || order.timegrapher_in;
   if (tgSource) {
@@ -136,11 +186,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const measured = allPos.map(pos => {
         const e = tg[pos];
         if (!e) return null;
-        const d = parseFloat(String(e.d).replace(',', '.'));
-        const a = parseFloat(String(e.a).replace(',', '.'));
-        const b = parseFloat(String(e.b).replace(',', '.'));
-        if (isNaN(d) && isNaN(a) && isNaN(b)) return null;
-        return { pos, d: isNaN(d) ? 0 : d, a: isNaN(a) ? 0 : a, b: isNaN(b) ? 0 : b };
+        const dStr = String(e.d ?? '').replace(',', '.').trim();
+        const aStr = String(e.a ?? '').replace(',', '.').trim();
+        const bStr = String(e.b ?? '').replace(',', '.').trim();
+        if (!dStr && !aStr && !bStr) return null;
+
+        const d = parseFloat(dStr);
+        const a = parseFloat(aStr);
+        const b = parseFloat(bStr);
+        return { 
+          pos, 
+          d: isNaN(d) ? 0 : d, 
+          a: isNaN(a) ? 0 : a, 
+          b: isNaN(b) ? 0 : b 
+        };
       }).filter(Boolean) as { pos: string; d: number; a: number; b: number }[];
 
       if (measured.length > 0) {
@@ -149,13 +208,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         const avgA = measured.reduce((acc, m) => acc + m.a, 0) / measured.length;
         const maxB = Math.max(...measured.map(m => m.b));
 
-        rateStr = (avgD > 0 ? '+' : '') + avgD.toFixed(2);
+        rateStr = (avgD > 0 ? '+' : '') + avgD.toFixed(1);
         ampStr = `${Math.round(avgA)}°`;
         beatStr = maxB.toFixed(2);
       }
     } catch {}
   }
-  const positionsDisplay = positionsList.join(' · ');
+
+  const positionsDisplay = positionsList.length > 0 
+    ? `Positions: ${positionsList.join(' · ')}` 
+    : 'Positions: Standard Swiss Benchmark';
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -220,7 +282,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     <div class="text-right text-[10px] leading-relaxed">
       <div class="label mb-1">Document</div>
       <div>Official Service Protocol &amp; Authentication</div>
-      <div class="mt-1.5">Czech Republic</div>
+      <div>Zákazník: <span class="font-medium">${escapeHtml(order.zakaznik?.jmeno || 'Ateliérový servis')}</span></div>
+      <div class="mt-0.5 text-[9px] text-neutral-600">Czech Republic</div>
     </div>
   </header>
 
@@ -277,27 +340,27 @@ ${serviceStepsHtml}
     <div class="mt-3 text-[12px]">
 
       <div class="flex py-2 border-b border-black/20">
-        <div class="w-[125px] shrink-0 label pt-0.5">Day / Date</div>
+        <div class="w-[125px] shrink-0 label pt-0.5">Movement &amp; Train</div>
         <div class="flex-1 leading-relaxed">${dayDateDesc}</div>
       </div>
 
       <div class="flex py-2 border-b border-black/20">
-        <div class="w-[125px] shrink-0 label pt-0.5">Automatic Module</div>
+        <div class="w-[125px] shrink-0 label pt-0.5">Winding System</div>
         <div class="flex-1 leading-relaxed">${autoModuleDesc}</div>
       </div>
 
       <div class="flex py-2 border-b border-black/20">
-        <div class="w-[125px] shrink-0 label pt-0.5">Dial</div>
+        <div class="w-[125px] shrink-0 label pt-0.5">Dial &amp; Hands</div>
         <div class="flex-1 leading-relaxed">${dialDesc}</div>
       </div>
 
       <div class="flex py-2 border-b border-black/20">
-        <div class="w-[125px] shrink-0 label pt-0.5">Case</div>
+        <div class="w-[125px] shrink-0 label pt-0.5">Case &amp; Crystal</div>
         <div class="flex-1 leading-relaxed">${caseDesc}</div>
       </div>
 
       <div class="flex py-2">
-        <div class="w-[125px] shrink-0 label pt-0.5">Replaced Parts</div>
+        <div class="w-[125px] shrink-0 label pt-0.5">Components &amp; Parts</div>
         <div class="flex-1 leading-relaxed">${replacedPartsDesc}</div>
       </div>
 
@@ -308,7 +371,7 @@ ${serviceStepsHtml}
   <section class="mt-6">
     <div class="flex items-baseline justify-between border-b border-black pb-2">
       <h2 class="serif text-[13px] tracking-wide3 uppercase">Timegrapher Diagnostics</h2>
-      <div class="text-[10px]">Positions: ${positionsDisplay}</div>
+      <div class="text-[10px]">${positionsDisplay}</div>
     </div>
 
     <div class="grid grid-cols-3 mt-4 border border-black divide-x divide-black">
@@ -331,11 +394,11 @@ ${serviceStepsHtml}
   <section class="mt-6 text-[11.5px] leading-relaxed">
     <div class="flex py-1.5 border-t border-black/20">
       <div class="w-[125px] shrink-0 label pt-0.5">Water Resistance</div>
-      <div class="flex-1">Vintage mechanical timepiece. Water resistance is not guaranteed. Keep away from moisture.</div>
+      <div class="flex-1">Mechanické / vintage hodinky. Vodotěsnost u historických kalibrů není garantována; chraňte před vniknutím vlhkosti a vody.</div>
     </div>
     <div class="flex py-1.5 border-t border-black/20">
       <div class="w-[125px] shrink-0 label pt-0.5">Warranty</div>
-      <div class="flex-1">12-month atelier service warranty on mechanical movement regulation and functionality.</div>
+      <div class="flex-1">Záruka 12 měsíců na mechanickou funkčnost kalibru a stabilitu regulace dle servisních podmínek Aurivon Atelier.</div>
     </div>
   </section>
 
@@ -352,14 +415,14 @@ ${serviceStepsHtml}
         <div class="h-12 border-b border-black"></div>
         <div class="label mt-1.5">Date of Authorization</div>
         <div class="text-[12px] mt-2 font-medium">${dokoncenoStr}</div>
-        <div class="text-[10px]">Czech Republic</div>
+        <div class="text-[10px]">Aurivon Atelier, Czech Republic</div>
       </div>
     </div>
   </section>
 
   <!-- Footer -->
   <footer class="mt-auto pt-6 flex items-center justify-between text-[7.5px] tracking-wide3 uppercase">
-    <span>Aurivon — Service Protocol</span>
+    <span>Aurivon — Service Protocol #${order.id}</span>
     <span class="metric-num">Ref. ${refSeal} · Ser. ${serialNum}</span>
     <span>Page 1 / 1</span>
   </footer>

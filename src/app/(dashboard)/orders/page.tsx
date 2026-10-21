@@ -76,6 +76,35 @@ export default function OrdersPage() {
   };
 
   const handleStatusChange = async (orderId: number, newStav: string) => {
+    if (newStav === 'Hotovo') {
+      const targetOrder = orders.find(o => o.id === orderId);
+      const missing: string[] = [];
+      if (!targetOrder?.serial_number?.trim()) missing.push('Výrobní číslo (Serial No.)');
+      if (!targetOrder?.kalibr?.trim()) missing.push('Kalibr strojku');
+      if (!targetOrder?.material_pouzdra?.trim()) missing.push('Materiál pouzdra');
+      if (!targetOrder?.diagnostika || targetOrder.diagnostika.trim().length < 5) missing.push('Diagnostika a servisní práce');
+      
+      let hasTg = false;
+      const tgStr = targetOrder?.timegrapher_out || targetOrder?.timegrapher_in;
+      if (tgStr) {
+        try {
+          const parsed = typeof tgStr === 'string' ? JSON.parse(tgStr) : tgStr;
+          hasTg = Object.values(parsed).some((pos: any) => 
+            (pos?.d && String(pos.d).trim() !== '') || 
+            (pos?.a && String(pos.a).trim() !== '') || 
+            (pos?.b && String(pos.b).trim() !== '')
+          );
+        } catch {}
+      }
+      if (!hasTg) missing.push('Měření na vibrografu');
+
+      if (missing.length > 0) {
+        alert(`Zakázku #${orderId} nelze označit jako hotovou. Pro oficiální servisní protokol chybí:\n• ${missing.join('\n• ')}\n\nOtevírám detail zakázky k doplnění.`);
+        router.push(`/orders/${orderId}`);
+        return;
+      }
+    }
+
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, stav: newStav } : o));
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
@@ -84,7 +113,8 @@ export default function OrdersPage() {
         body: JSON.stringify({ stav: newStav })
       });
       if (!res.ok) {
-        throw new Error('Nepodařilo se změnit stav zakázky.');
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Nepodařilo se změnit stav zakázky.');
       }
       if (newStav === 'Hotovo') {
         const targetOrder = orders.find(o => o.id === orderId);
@@ -96,8 +126,8 @@ export default function OrdersPage() {
         }));
         router.push('/dashboard');
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      alert(err.message || 'Chyba při změně stavu');
       fetchOrders();
     }
   };
