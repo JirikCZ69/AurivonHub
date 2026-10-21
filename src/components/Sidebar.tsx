@@ -36,8 +36,8 @@ export function Sidebar() {
         <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
       </div>
 
-      {/* Navigation Links - Vertically Centered & Ergonomically Compact */}
-      <nav className="flex-1 overflow-y-auto no-scrollbar flex flex-col justify-center gap-1 sm:gap-1.5 py-1.5 sm:py-2.5 lg:py-4 px-2 sm:px-3">
+      {/* Navigation Links - Vertically Centered on Mobile, Aligned from Top on PC */}
+      <nav className="flex-1 overflow-y-auto no-scrollbar flex flex-col justify-center lg:justify-start gap-1 sm:gap-1.5 lg:gap-2 py-1.5 sm:py-2.5 lg:py-4 px-2 sm:px-3">
         {links.map((link) => {
           const Icon = link.icon;
           const isActive = pathname === link.href || (link.href !== '/dashboard' && pathname?.startsWith(link.href + '/'));
@@ -47,10 +47,10 @@ export function Sidebar() {
               key={link.name}
               href={link.href}
               title={link.name}
-              className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[10px] sm:text-[10.5px] lg:text-[11px] tracking-[0.14em] uppercase border rounded-sm transition-colors touch-manipulation ${
+              className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[10px] sm:text-[10.5px] lg:text-[11px] tracking-[0.14em] uppercase rounded-sm transition-colors touch-manipulation ${
                 isActive 
-                  ? "bg-blue-600/10 border-blue-500/40 text-blue-400 font-semibold chromatic" 
-                  : "border-transparent text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]"
+                  ? "border border-blue-500/40 bg-blue-600/10 text-blue-400 font-semibold chromatic" 
+                  : "border-0 text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]"
               }`}
             >
               <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? "text-blue-400" : "text-[var(--text-muted)]"}`} />
