@@ -191,40 +191,41 @@ p, span, label {
 
 /* ==========================================================================
    3-WAY CHROMATIC ABERRATION (PHONE ONLY: @media (max-width: 1023px))
-   Precision optical dispersion on 3 equilateral vectors (360° / 120° / 240°):
-   - 360° / 0° (Straight UP):        RED   (dx: 0, dy: -0.40px)
-   - 120°      (Down & Right):       GREEN (dx: +0.35px, dy: +0.20px)
-   - 240°      (Down & Left):        BLUE  (dx: -0.35px, dy: +0.20px)
-   Zero blur (sharp lines, no smudging or thickening), subtle luxury optical dispersion
+   Subtle luxury optical dispersion distributed across 3 equilateral directions:
+   - 360° / 0° (Straight UP):        RED   (dx: 0px, dy: -1.70px)
+   - 120°      (Down & Right):       GREEN (dx: +1.47px, dy: +0.85px)
+   - 240°      (Down & Left):        BLUE  (dx: -1.47px, dy: +0.85px)
+   Maximum sharpness (0px blur), delicate low-opacity OLED separation (~1.7-2px)
+   NO box-shadows on cards/borders (zero unwanted frames or blurry borders).
    ========================================================================== */
 
 @media (max-width: 1023px) {
-  /* 1. All Text & Typography - Perfectly sharp 0px blur, identical vector magnitudes (0.40px) */
+  /* 1. All Text & Typography - Needle sharp 0px blur, exact 1.70px equilateral vectors */
   .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6,
   .dark p, .dark span, .dark label, .dark button, .dark a,
   .dark input, .dark select, .dark td, .dark th,
   .dark .font-mono, .dark .app-brand {
     text-shadow: 
-       0px   -0.40px 0 rgba(255, 45, 80, 0.38),   /* 360° UP - RED */
-       0.35px 0.20px 0 rgba(0, 240, 130, 0.42),   /* 120° DOWN-RIGHT - GREEN */
-      -0.35px 0.20px 0 rgba(30, 160, 255, 0.45);  /* 240° DOWN-LEFT - BLUE */
+       0px   -1.70px 0 rgba(255, 35, 75, 0.22),   /* 360° UP - RED */
+       1.47px 0.85px 0 rgba(0, 240, 130, 0.22),   /* 120° DOWN-RIGHT - GREEN */
+      -1.47px 0.85px 0 rgba(25, 150, 255, 0.26);  /* 240° DOWN-LEFT - BLUE */
   }
 
-  /* Light theme text */
+  /* Light theme text - delicate micro-aberration */
   html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3,
   html:not(.dark) p, html:not(.dark) span, html:not(.dark) a {
     text-shadow: 
-       0px   -0.35px 0 rgba(230, 20, 60, 0.26),
-       0.30px 0.18px 0 rgba(0, 180, 80, 0.26),
-      -0.30px 0.18px 0 rgba(20, 120, 230, 0.30);
+       0px   -1.40px 0 rgba(220, 20, 60, 0.16),
+       1.21px 0.70px 0 rgba(0, 170, 80, 0.16),
+      -1.21px 0.70px 0 rgba(20, 120, 230, 0.18);
   }
 
-  /* 2. All SVG Icons - Sharp 0px blur drop-shadows */
+  /* 2. All SVG Icons - Crisp 0px blur drop-shadows */
   .dark svg {
     filter: 
-      drop-shadow(0px -0.40px 0 rgba(255, 45, 80, 0.35))
-      drop-shadow(0.35px 0.20px 0 rgba(0, 240, 130, 0.40))
-      drop-shadow(-0.35px 0.20px 0 rgba(30, 160, 255, 0.42));
+      drop-shadow(0px -1.40px 0 rgba(255, 35, 75, 0.20))
+      drop-shadow(1.21px 0.70px 0 rgba(0, 240, 130, 0.20))
+      drop-shadow(-1.21px 0.70px 0 rgba(25, 150, 255, 0.24));
   }
 
   /* 3. Large Clock & Numbers in Studio */
@@ -232,9 +233,9 @@ p, span, label {
   .dark .text-4xl, .dark .text-5xl, .dark .text-6xl,
   .dark .text-7xl, .dark .text-8xl, .dark .text-9xl {
     text-shadow: 
-       0px   -0.55px 0 rgba(255, 45, 80, 0.45),
-       0.48px 0.28px 0 rgba(0, 240, 130, 0.48),
-      -0.48px 0.28px 0 rgba(30, 160, 255, 0.52);
+       0px   -1.70px 0 rgba(255, 35, 75, 0.28),
+       1.47px 0.85px 0 rgba(0, 240, 130, 0.28),
+      -1.47px 0.85px 0 rgba(25, 150, 255, 0.32);
   }
 }
 
@@ -244,32 +245,6 @@ p, span, label {
     text-shadow: none !important;
     filter: none !important;
   }
-}
-
-
-
-/* Subtle luxury micro-fadeout / soft ambient depth for all cards, tables and framed containers */
-.bg-\[var\(--bg-card\)\] {
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03), 0 0 1px 0 rgba(15, 23, 42, 0.04);
-}
-.dark .bg-\[var\(--bg-card\)\] {
-  box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.35), 0 0 8px -2px rgba(34, 51, 78, 0.25);
-}
-
-/* Soft ambient micro-fadeout under the top header */
-.app-topnav {
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.02);
-}
-.dark .app-topnav {
-  box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.3);
-}
-
-/* Soft ambient micro-fadeout to the right of the sidebar */
-aside {
-  box-shadow: 1px 0 2px 0 rgba(15, 23, 42, 0.02);
-}
-.dark aside {
-  box-shadow: 1px 0 6px 0 rgba(0, 0, 0, 0.25);
 }
 
 /* Completely remove the floating Next.js "N" dev badge from bottom-left corner */

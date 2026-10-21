@@ -49,7 +49,7 @@ export function Sidebar() {
               title={link.name}
               className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[10px] sm:text-[10.5px] lg:text-[11px] tracking-[0.14em] uppercase border rounded-sm transition-colors touch-manipulation ${
                 isActive 
-                  ? "bg-blue-600/10 border-blue-500/40 text-blue-400 font-semibold chromatic shadow-[0_0_8px_rgba(0,230,255,0.15)]" 
+                  ? "bg-blue-600/10 border-blue-500/40 text-blue-400 font-semibold chromatic" 
                   : "border-transparent text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]"
               }`}
             >
