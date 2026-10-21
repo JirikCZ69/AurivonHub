@@ -101,7 +101,7 @@ function DropContent() {
   };
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 landscape:p-3.5 max-w-5xl mx-auto space-y-3 sm:space-y-4">
+    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-5xl mx-auto space-y-4 sm:space-y-6 max-h-[500px]:space-y-3">
       
       {/* Header */}
       <div className="border-b border-[var(--border-color)] pb-3 flex items-center justify-between gap-3">

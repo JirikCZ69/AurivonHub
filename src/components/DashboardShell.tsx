@@ -7,9 +7,9 @@ import { TopNav } from '@/components/TopNav';
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 w-full h-full bg-white dark:bg-[#080c18] overflow-hidden flex flex-row select-none sm:select-auto transition-colors duration-200">
-      {/* Physical Left Bezel Frame - Pushes content away from phone notch/edges in landscape (hidden on Desktop PC lg: and portrait) */}
+      {/* Physical Left Bezel Frame - Pushes content away from phone notch/edges ONLY on mobile landscape touch devices (100% hidden on Desktop PC) */}
       <div 
-        className="hidden landscape:block lg:hidden flex-shrink-0 bg-white dark:bg-[#080c18] border-r border-[var(--border-color)] z-30 relative transition-colors duration-200"
+        className="mobile-bezel-frame hidden max-h-[500px]:landscape:block lg:hidden flex-shrink-0 bg-white dark:bg-[#080c18] border-r border-[var(--border-color)] z-30 relative transition-colors duration-200"
         style={{
           width: 'max(2.5rem, env(safe-area-inset-left, 2.5rem))',
         }}
@@ -38,9 +38,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Physical Right Bezel Frame - Keeps content away from right curved edges in landscape (hidden on Desktop PC lg: and portrait) */}
+      {/* Physical Right Bezel Frame - Keeps content away from right curved edges ONLY on mobile landscape touch devices (100% hidden on Desktop PC) */}
       <div 
-        className="hidden landscape:block lg:hidden flex-shrink-0 bg-white dark:bg-[#080c18] border-l border-[var(--border-color)] z-30 relative transition-colors duration-200"
+        className="mobile-bezel-frame hidden max-h-[500px]:landscape:block lg:hidden flex-shrink-0 bg-white dark:bg-[#080c18] border-l border-[var(--border-color)] z-30 relative transition-colors duration-200"
         style={{
           width: 'max(2.5rem, env(safe-area-inset-right, 2.5rem))',
         }}

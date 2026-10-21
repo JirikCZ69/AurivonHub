@@ -98,7 +98,7 @@ export default function OrdersPage() {
   );
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 landscape:p-3.5 max-w-7xl mx-auto space-y-3 sm:space-y-6">
+    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 max-h-[500px]:space-y-3">
       {/* Header & Controls - Responsive multi-tier layout to prevent cut-off on mobile */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
         <div className="flex items-center justify-between gap-3 w-full lg:w-auto">

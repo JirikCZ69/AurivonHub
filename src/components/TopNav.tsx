@@ -34,7 +34,7 @@ export function TopNav() {
 
   return (
     <header 
-      className="app-topnav h-16 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] z-20 flex-shrink-0 px-3 sm:px-6 md:px-8 landscape:px-3.5 relative min-w-0"
+      className="app-topnav h-16 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] z-20 flex-shrink-0 px-4 sm:px-6 md:px-8 max-h-[500px]:px-3.5 relative min-w-0"
     >
       <div className="flex items-center gap-2">
         <h2 className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-[var(--text-muted)] uppercase">

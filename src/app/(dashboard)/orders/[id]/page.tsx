@@ -275,7 +275,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const profitMargin = prodejniCena > 0 ? Math.round((netProfit / prodejniCena) * 100) : 0;
 
   return (
-    <div className="p-3 sm:p-5 md:p-8 landscape:p-3.5 max-w-7xl mx-auto space-y-3.5 sm:space-y-4 pb-28 overflow-x-hidden w-full">
+    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 max-h-[500px]:space-y-3.5 pb-28 overflow-x-hidden w-full">
       
       {/* Top Navigation Bar - Unified Swiss Atelier Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
@@ -425,10 +425,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       {/* VIEW 1: THE WORKBENCH (SERVIS & DÍLNA) */}
       {activeTab === 'workbench' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 animate-in fade-in duration-200">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 animate-in fade-in duration-200">
           
           {/* LEFT COLUMN: Service Status & Inputs (7 cols) */}
-          <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
+          <div className="lg:col-span-7 space-y-4 lg:space-y-6">
             
             {/* Status & Category Bar */}
             <Card className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
@@ -652,7 +652,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           {/* RIGHT COLUMN: Gallery & Timegrapher (5 cols) */}
-          <div className="lg:col-span-5 space-y-3.5 sm:space-y-4">
+          <div className="lg:col-span-5 space-y-4 lg:space-y-6">
             
             {/* 1. Timegrapher Box (Clean Light/Dark Adaptive Horology Digits) */}
             <Card className="space-y-3.5 p-4 sm:p-5">

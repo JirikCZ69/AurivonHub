@@ -277,7 +277,7 @@ export default function MediaPage() {
   const scheduledAssets = filteredAssetsList.filter(a => a.stav === 'SCHEDULED');
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 landscape:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8">
+    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8">
       
       {/* Top Header - Unified luxury atelier styling */}
       <div className="flex flex-col gap-2.5 border-b border-[var(--border-color)] pb-3 sm:pb-4">

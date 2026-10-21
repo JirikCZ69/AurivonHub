@@ -114,7 +114,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 landscape:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16">
+    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16">
       {/* Page Header - Unified Swiss Atelier Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
         <div className="flex items-center gap-2.5 min-w-0">
