@@ -20,7 +20,7 @@ export function Sidebar() {
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Zakázky', href: '/orders', icon: Watch },
     { name: 'Inventář', href: '/inventory', icon: Boxes },
-    { name: 'iPhone Drop', href: '/drop', icon: Smartphone },
+    { name: 'iPhone Drop', href: '/drop', icon: Smartphone, mobileOnly: true },
     { name: 'Studio & Reels', href: '/studio', icon: Video },
     { name: 'IG Návrhy', href: '/media', icon: Film },
     { name: 'Profit AI', href: '/market', icon: TrendingUp },
@@ -48,6 +48,8 @@ export function Sidebar() {
               href={link.href}
               title={link.name}
               className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[10px] sm:text-[10.5px] lg:text-[11px] tracking-[0.14em] uppercase rounded-sm transition-colors touch-manipulation ${
+                link.mobileOnly ? 'lg:hidden' : ''
+              } ${
                 isActive 
                   ? "border border-blue-500/40 bg-blue-600/10 text-blue-400 font-semibold chromatic" 
                   : "border-0 text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-main)]"
