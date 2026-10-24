@@ -205,33 +205,58 @@ export default function StudioPage() {
     playTone(880, 0.06);
   }, [recorderState, isActionActive, intervals.length]);
 
-  // Handle Spacebar & Pedal trigger
+  // Handle Spacebar & Pedal trigger (prevent scroll in all states and handle foot pedal)
   useEffect(() => {
-    if (recorderState !== 'RECORDING') return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat) {
-        e.preventDefault();
-        if (isLatchingMode) {
-          if (isActionActive) endAction();
-          else startAction();
-        } else {
-          startAction();
+      const target = e.target as HTMLElement | null;
+      const isInput = target && (
+        target.tagName === 'INPUT' || 
+        target.tagName === 'TEXTAREA' || 
+        target.isContentEditable ||
+        target.getAttribute('role') === 'textbox'
+      );
+
+      if (e.code === 'Space' || e.key === ' ') {
+        if (!isInput) {
+          // Unconditionally prevent browser scrolling down
+          e.preventDefault();
+        }
+
+        if (e.repeat) return;
+
+        if (!isInput && recorderState === 'RECORDING') {
+          if (isLatchingMode) {
+            if (isActionActive) endAction();
+            else startAction();
+          } else {
+            startAction();
+          }
         }
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (!isLatchingMode) {
+      const target = e.target as HTMLElement | null;
+      const isInput = target && (
+        target.tagName === 'INPUT' || 
+        target.tagName === 'TEXTAREA' || 
+        target.isContentEditable ||
+        target.getAttribute('role') === 'textbox'
+      );
+
+      if (e.code === 'Space' || e.key === ' ') {
+        if (!isInput) {
+          e.preventDefault();
+        }
+
+        if (!isInput && recorderState === 'RECORDING' && !isLatchingMode) {
           endAction();
         }
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('keydown', handleKeyDown, { passive: false });
+    window.addEventListener('keyup', handleKeyUp, { passive: false });
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
@@ -456,19 +481,19 @@ export default function StudioPage() {
 
               {/* Mode switch (Hold vs Toggle) */}
               <div className="flex items-center gap-2 flex-shrink-0">
-                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-mono">Režim:</span>
+                <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-mono">Režim:</span>
                 <button
                   type="button"
                   onClick={() => setIsLatchingMode(!isLatchingMode)}
                   disabled={recorderState === 'RECORDING'}
                   title={isLatchingMode ? 'Režim přepínače: jedno stisknutí spustí, druhé zastaví' : 'Režim držení: nahrává se pouze při stisknutí pedálu'}
-                  className={`h-8 px-3 text-[10px] sm:text-[11px] uppercase tracking-wider border rounded-sm transition-colors whitespace-nowrap min-w-0 flex items-center justify-center touch-manipulation ${
+                  className={`h-8 px-3 min-w-[76px] text-[10px] sm:text-[11px] tracking-wide border rounded-sm transition-colors whitespace-nowrap flex items-center justify-center touch-manipulation font-mono font-medium ${
                     isLatchingMode
-                      ? 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40 font-semibold'
+                      ? 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40'
                       : 'border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
                   }`}
                 >
-                  {isLatchingMode ? 'Přepínač' : 'Držení'}
+                  {isLatchingMode ? 'Přepnout' : 'Držet'}
                 </button>
               </div>
             </div>

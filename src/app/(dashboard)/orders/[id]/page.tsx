@@ -176,7 +176,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     const targetStav = overrideStav || stav;
 
     // Validate protocol requirements before allowing "Hotovo"
-    if (targetStav === 'Hotovo') {
+    if (targetStav === 'Hotovo' || targetStav === 'Dokončeno') {
       const missing: string[] = [];
       if (!serialNumber || !serialNumber.trim()) missing.push('Výrobní číslo (Serial No.)');
       if (!kalibr || !kalibr.trim()) missing.push('Kalibr strojku');
@@ -189,7 +189,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       if (!hasTg) missing.push('Měření na vibrografu (alespoň 1 poloha s odchylkou / amplitudou / beat error)');
 
       if (missing.length > 0) {
-        setError(`Zakázku nelze dokončit. Pro vystavení servisního protokolu chybí:\n• ${missing.join('\n• ')}`);
+        setError(`Zakázku nelze označit jako hotovou.\nPro vystavení oficiálního servisního protokolu Aurivon chybí:\n• ${missing.join('\n• ')}\n\nVyplňte prosím chybějící údaje v záložce Dílna.`);
         setActiveTab('workbench');
         return;
       }
@@ -359,13 +359,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {/* Action Header Buttons - Clean, Uncluttered Luxury Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full lg:w-auto justify-start lg:justify-end min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-start lg:justify-end min-w-0">
           <Link
             href={`/drop?orderId=${order.id}`}
-            className="h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.12em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 flex-shrink-0 touch-manipulation"
+            className="flex-1 sm:flex-none justify-center h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 touch-manipulation min-w-[68px]"
             title="Nahrát fotografie pro tuto zakázku"
           >
-            <Camera className="w-3.5 h-3.5" /> 
+            <Camera className="w-3.5 h-3.5 flex-shrink-0" /> 
             <span>Foto</span>
           </Link>
 
@@ -373,10 +373,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             href={`/api/orders/${order.id}/protocol`}
             target="_blank"
             rel="noreferrer"
-            className="h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.12em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 flex-shrink-0 touch-manipulation"
+            className="flex-1 sm:flex-none justify-center h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 touch-manipulation min-w-[76px]"
             title="Otevřít servisní protokol k tisku"
           >
-            <Printer className="w-3.5 h-3.5" /> 
+            <Printer className="w-3.5 h-3.5 flex-shrink-0" /> 
             <span>Protokol</span>
           </a>
 
@@ -385,10 +385,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               href={`/track/${order.trackingToken}`}
               target="_blank"
               rel="noreferrer"
-              className="h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.12em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 flex-shrink-0 touch-manipulation"
+              className="flex-1 sm:flex-none justify-center h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 touch-manipulation min-w-[76px]"
               title="Veřejný odkaz pro zákazníka"
             >
-              <ExternalLink className="w-3.5 h-3.5" /> 
+              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" /> 
               <span>Sledování</span>
             </a>
           )}
@@ -397,7 +397,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             type="button"
             onClick={handleDeleteOrder}
             disabled={deleting}
-            className="h-8 px-2 sm:px-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 dark:border-red-800/60 text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase transition-colors rounded-sm flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50 touch-manipulation"
+            className="flex-1 sm:flex-none justify-center h-8 px-2 sm:px-2.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:text-red-400 dark:border-red-800/60 text-[10px] sm:text-[11px] font-medium tracking-[0.1em] uppercase transition-colors rounded-sm flex items-center gap-1.5 disabled:opacity-50 touch-manipulation min-w-[68px]"
             title="Trvale odstranit zakázku"
           >
             <Trash2 className="w-3.5 h-3.5 flex-shrink-0" /> 
@@ -409,7 +409,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               type="button"
               onClick={() => handleSave('Hotovo')}
               disabled={saving}
-              className="h-8 px-2.5 sm:px-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] uppercase transition-colors rounded-sm flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50 touch-manipulation shadow-sm"
+              className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 text-[10px] sm:text-[11px] font-semibold tracking-[0.1em] uppercase transition-colors rounded-sm flex items-center gap-1.5 disabled:opacity-50 touch-manipulation shadow-sm min-w-[76px]"
               title="Označit zakázku jako hotovou a vystavit servisní protokol"
             >
               <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
@@ -420,7 +420,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <button
             onClick={() => handleSave()}
             disabled={saving}
-            className={`h-8 px-3 sm:px-3.5 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase transition-colors rounded-sm shadow-sm flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50 touch-manipulation ${
+            className={`flex-1 sm:flex-none justify-center h-8 px-3 sm:px-3.5 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.1em] uppercase transition-colors rounded-sm shadow-sm flex items-center gap-1.5 disabled:opacity-50 touch-manipulation min-w-[72px] ${
               savedToast ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-blue-600 hover:bg-blue-500'
             }`}
           >
@@ -487,7 +487,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Stav zakázky</label>
                 <select 
                   value={stav} 
-                  onChange={e => setStav(e.target.value)}
+                  onChange={e => {
+                    const nextStav = e.target.value;
+                    if (nextStav === 'Hotovo') {
+                      handleSave('Hotovo');
+                    } else {
+                      setStav(nextStav);
+                    }
+                  }}
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-semibold"
                 >
                   <option value="Přijato">Přijato</option>

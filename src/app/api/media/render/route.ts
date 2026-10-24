@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     const { stdout, stderr } = await execFileAsync('python', args, {
       cwd: 'C:\\Aurivon\\pipeline',
-      timeout: 180000,
+      timeout: 900000, // 15 minutes timeout to ensure complex 4K rendering never gets cut off
       encoding: 'utf-8'
     });
 
