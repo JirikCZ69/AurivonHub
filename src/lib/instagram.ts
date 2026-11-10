@@ -1,8 +1,9 @@
 /**
- * Instagram (Meta Graph API) — publikace Reels a Carouselů podle PRD §6.
+ * Instagram API s přihlášením přes Instagram (graph.instagram.com) — bez Facebook stránky.
+ * Publikace Reels, fotek a carouselů + obnova long-lived tokenu (60 dní).
  *
  * Předpoklady (Nastavení → Instagram):
- *  - Instagram Business account ID + long-lived access token (SocialIntegrationConfig, platform=instagram),
+ *  - long-lived Instagram User token z Meta App Dashboardu (ID účtu a jméno se doplní samo přes /me),
  *  - PUBLIC_MEDIA_BASE_URL v .env.local: veřejná HTTPS adresa Hubu (např. Tailscale Funnel / Cloudflare Tunnel),
  *    ze které si Meta stáhne video. Video se vydává přes podepsaný, časově omezený odkaz.
  *
@@ -16,11 +17,13 @@ import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
 
 const execFileAsync = promisify(execFile);
-const GRAPH = 'https://graph.facebook.com/v19.0';
+const API_VERSION = process.env.IG_API_VERSION || 'v27.0';
+const GRAPH = `https://graph.instagram.com/${API_VERSION}`;
 const MEDIA_LINK_TTL_S = 2 * 60 * 60;
 
 export interface InstagramStatus {
   ready: boolean;
+  username: string | null;
   problems: string[];
   accountId: string | null;
   tokenExpiresAt: string | null;
@@ -39,8 +42,8 @@ export async function getInstagramStatus(): Promise<InstagramStatus> {
   const problems: string[] = [];
   const publicBaseUrl = process.env.PUBLIC_MEDIA_BASE_URL?.replace(/\/$/, '') || null;
 
-  if (!cfg?.access_token) problems.push('Chybí přístupový token Instagramu.');
-  if (!cfg?.account_id) problems.push('Chybí Instagram Business Account ID.');
+  if (!cfg?.access_token) problems.push('Instagram není připojený — vložte token v Nastavení.');
+  else if (!cfg.account_id) problems.push('Token se nepodařilo ověřit (chybí ID účtu) — vložte ho znovu.');
   let daysRemaining: number | null = null;
   if (cfg?.token_expires_at) {
     daysRemaining = Math.floor((cfg.token_expires_at.getTime() - Date.now()) / 86_400_000);
@@ -52,6 +55,7 @@ export async function getInstagramStatus(): Promise<InstagramStatus> {
   const sameDay = cfg?.last_reset_date && cfg.last_reset_date.toDateString() === new Date().toDateString();
   return {
     ready: problems.length === 0,
+    username: parseMeta(cfg?.metadata_json).username ?? null,
     problems,
     accountId: cfg?.account_id ?? null,
     tokenExpiresAt: cfg?.token_expires_at?.toISOString() ?? null,
@@ -62,22 +66,77 @@ export async function getInstagramStatus(): Promise<InstagramStatus> {
   };
 }
 
+function parseMeta(json: string | null | undefined): { username?: string; accountType?: string } {
+  try { return json ? JSON.parse(json) : {}; } catch { return {}; }
+}
+
+/* ---------- Připojení a obnova tokenu ---------- */
+
+export class InstagramApiError extends Error {
+  constructor(message: string, public readonly code?: number) { super(message); }
+}
+
+/**
+ * Ověří token přes /me, uloží ID účtu a jméno a rovnou zkusí token obnovit
+ * (obnova vrací přesnou expiraci). Token mladší 24 h obnovit nejde — expirace pak
+ * zůstane neznámá a plánovač ji doplní při první úspěšné obnově. Nic se nedomýšlí.
+ */
+export async function connectInstagramToken(token: string) {
+  const me = await graph('GET', 'me', { fields: 'user_id,username,account_type' }, token);
+  if (!me.user_id) throw new InstagramApiError('Instagram nevrátil ID účtu — token není Instagram User token.');
+  if (me.account_type && !['BUSINESS', 'MEDIA_CREATOR'].includes(me.account_type)) {
+    throw new InstagramApiError(`Účet @${me.username} není profesionální (typ ${me.account_type}). Publikace přes API vyžaduje Business nebo Creator účet.`);
+  }
+  const refreshed = await refreshToken(token).catch(() => null);
+  const data = {
+    access_token: refreshed?.token ?? token,
+    token_expires_at: refreshed?.expiresAt ?? null,
+    account_id: String(me.user_id),
+    metadata_json: JSON.stringify({ username: me.username, accountType: me.account_type }),
+  };
+  await prisma.socialIntegrationConfig.upsert({
+    where: { platform: 'instagram' },
+    update: data,
+    create: { platform: 'instagram', safe_daily_limit: 3, ...data },
+  });
+  return { username: me.username as string, accountId: String(me.user_id), expiresAt: data.token_expires_at };
+}
+
+/** GET graph.instagram.com/refresh_access_token — prodlouží long-lived token o 60 dní. */
+export async function refreshToken(token: string): Promise<{ token: string; expiresAt: Date }> {
+  const url = `https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token })}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token || !Number(data.expires_in)) {
+    throw new InstagramApiError(`Obnova tokenu selhala: ${data.error?.message || res.status}`);
+  }
+  return { token: data.access_token, expiresAt: new Date(Date.now() + Number(data.expires_in) * 1000) };
+}
+
 /* ---------- Podepsané veřejné odkazy na média (pro stažení Metou) ---------- */
 
-function mediaSig(assetId: number, exp: number): string {
+export type MediaKind = 'media' | 'photo';
+
+function mediaSig(kind: MediaKind, id: number, exp: number): string {
   const secret = process.env.AUTH_SECRET || '';
-  return crypto.createHmac('sha256', secret).update(`media:${assetId}:${exp}`).digest('base64url');
+  return crypto.createHmac('sha256', secret).update(`${kind}:${id}:${exp}`).digest('base64url');
 }
 
-export function signedMediaUrl(assetId: number): string {
+function signedUrl(kind: MediaKind, id: number): string {
   const base = process.env.PUBLIC_MEDIA_BASE_URL!.replace(/\/$/, '');
   const exp = Math.floor(Date.now() / 1000) + MEDIA_LINK_TTL_S;
-  return `${base}/api/media/public/${assetId}?exp=${exp}&sig=${mediaSig(assetId, exp)}`;
+  const path = kind === 'media' ? `${id}` : `photo/${id}`;
+  return `${base}/api/media/public/${path}?exp=${exp}&sig=${mediaSig(kind, id, exp)}`;
 }
 
-export function verifyMediaSignature(assetId: number, exp: number, sig: string): boolean {
+/** Podepsaný odkaz na video podkladu. */
+export const signedMediaUrl = (assetId: number) => signedUrl('media', assetId);
+/** Podepsaný odkaz na fotku zakázky (carousel). */
+export const signedPhotoUrl = (photoId: number) => signedUrl('photo', photoId);
+
+export function verifyMediaSignature(id: number, exp: number, sig: string, kind: MediaKind = 'media'): boolean {
   if (!process.env.AUTH_SECRET || !Number.isFinite(exp) || exp < Date.now() / 1000) return false;
-  const expected = Buffer.from(mediaSig(assetId, exp));
+  const expected = Buffer.from(mediaSig(kind, id, exp));
   const given = Buffer.from(sig);
   return expected.length === given.length && crypto.timingSafeEqual(expected, given);
 }
@@ -113,26 +172,26 @@ export async function preflightReel(videoPath: string): Promise<string[]> {
 
 /* ---------- Graph API ---------- */
 
-async function graph(method: 'GET' | 'POST', path: string, params: Record<string, string>, token: string) {
-  const url = new URL(`${GRAPH}/${path}`);
-  const body = new URLSearchParams({ ...params, access_token: token });
+export async function graph(method: 'GET' | 'POST', path: string, params: Record<string, string>, token: string) {
+  const qs = new URLSearchParams(params);
+  const headers = { Authorization: `Bearer ${token}` };
   const res = method === 'GET'
-    ? await fetch(`${url}?${body}`, { signal: AbortSignal.timeout(30_000) })
-    : await fetch(url, { method: 'POST', body, signal: AbortSignal.timeout(60_000) });
+    ? await fetch(`${GRAPH}/${path}?${qs}`, { headers, signal: AbortSignal.timeout(30_000) })
+    : await fetch(`${GRAPH}/${path}`, { method: 'POST', headers, body: qs, signal: AbortSignal.timeout(60_000) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.error) {
-    throw new Error(`Meta API ${res.status}: ${data.error?.message || 'neznámá chyba'}`);
+    throw new InstagramApiError(`Instagram API ${res.status}: ${data.error?.message || 'neznámá chyba'}`, data.error?.code);
   }
   return data;
 }
 
-async function waitForContainer(containerId: string, token: string, timeoutMs = 180_000) {
+async function waitForContainer(containerId: string, token: string, timeoutMs = 300_000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     const { status_code, status } = await graph('GET', containerId, { fields: 'status_code,status' }, token);
     if (status_code === 'FINISHED') return;
     if (status_code === 'ERROR' || status_code === 'EXPIRED') throw new Error(`Meta zpracování selhalo: ${status || status_code}`);
-    await new Promise(r => setTimeout(r, 3000));
+    await new Promise(r => setTimeout(r, 10_000));
   }
   throw new Error('Meta video stále zpracovává (timeout). Zkuste publikaci znovu — kontejner se použije opakovaně.');
 }
@@ -186,7 +245,7 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
         const children: string[] = [];
         for (const f of photos) {
           const { id } = await graph('POST', `${igUser}/media`, {
-            image_url: `${status.publicBaseUrl}${f.url_cesta}`, is_carousel_item: 'true',
+            image_url: signedPhotoUrl(f.id), is_carousel_item: 'true',
           }, token);
           children.push(id);
         }
@@ -222,3 +281,4 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
     throw err;
   }
 }
+
