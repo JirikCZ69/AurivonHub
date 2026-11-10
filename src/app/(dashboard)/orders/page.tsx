@@ -1,4 +1,5 @@
 'use client';
+import { rememberRecentProtocol } from '@/lib/recentProtocol';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -85,7 +86,7 @@ export default function OrdersPage() {
       if (!targetOrder?.diagnostika || targetOrder.diagnostika.trim().length < 5) missing.push('Diagnostika a servisní práce');
       
       let hasTg = false;
-      const tgStr = targetOrder?.timegrapher_out || targetOrder?.timegrapher_in;
+      const tgStr = targetOrder?.timegrapher_out; // protokol vyžaduje výstupní měření
       if (tgStr) {
         try {
           const parsed = typeof tgStr === 'string' ? JSON.parse(tgStr) : tgStr;
@@ -96,7 +97,7 @@ export default function OrdersPage() {
           );
         } catch {}
       }
-      if (!hasTg) missing.push('Měření na vibrografu');
+      if (!hasTg) missing.push('Výstupní měření na vibrografu');
 
       if (missing.length > 0) {
         alert(`Zakázku #${orderId} nelze označit jako hotovou. Pro oficiální servisní protokol chybí:\n• ${missing.join('\n• ')}\n\nOtevírám detail zakázky k doplnění.`);
@@ -119,11 +120,7 @@ export default function OrdersPage() {
       if (newStav === 'Hotovo') {
         const targetOrder = orders.find(o => o.id === orderId);
         const title = `${targetOrder?.znacka || ''} ${targetOrder?.model || ''}`.trim() || `#${orderId}`;
-        localStorage.setItem('recentProtocol', JSON.stringify({
-          id: orderId,
-          time: Date.now(),
-          title
-        }));
+        rememberRecentProtocol(orderId, title);
         router.push('/dashboard');
       }
     } catch (err: any) {
@@ -140,7 +137,7 @@ export default function OrdersPage() {
   );
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 max-h-[500px]:space-y-3">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 short:space-y-3">
       {/* Header & Controls - Responsive multi-tier layout to prevent cut-off on mobile */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
         <div className="flex items-center justify-between gap-3 w-full lg:w-auto">

@@ -1,19 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { AURIVON_SYSTEM_RULES, formatWatchFacts, LLMUnavailableError, queryLLM } from '@/lib/llm';
+import { factsFromOrder } from '@/lib/orderFacts';
+
+const EDITABLE_STATES = new Set(['PENDING', 'READY_FOR_REVIEW', 'REJECTED']);
 
 export async function GET() {
   try {
     const assets = await prisma.marketingAsset.findMany({
-      include: {
-        zakazka: {
-          include: {
-            fotky: true
-          }
-        }
-      },
-      orderBy: { vytvoreno_kdy: 'desc' }
+      include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
+      orderBy: { vytvoreno_kdy: 'desc' },
     });
-
     return NextResponse.json({ assets });
   } catch (error) {
     console.error('Failed to fetch marketing assets:', error);
@@ -21,83 +18,58 @@ export async function GET() {
   }
 }
 
+/**
+ * Nový návrh příspěvku. Bez orderId se vezme nejnovější rozpracovaná/prodejní zakázka.
+ * Hooky (kandidati_json) se NEVYMÝŠLEJÍ — doplní je až skutečný střih (video_cutter.py).
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
-    const { orderId, type = 'REEL', prompt } = body;
+    const type = body.type === 'CAROUSEL' ? 'CAROUSEL' : 'REEL';
+    const orderId = body.orderId !== undefined ? Number(body.orderId) : null;
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim().slice(0, 500) : '';
 
-    // Find target order or recent active order
-    const order = orderId 
-      ? await prisma.zakazka.findUnique({ where: { id: orderId } })
+    const order = orderId
+      ? await prisma.zakazka.findUnique({ where: { id: orderId }, include: { dily: { include: { dil: true } } } })
       : await prisma.zakazka.findFirst({
-          where: {
-            OR: [
-              { stav: 'Hotovo' },
-              { stav: 'Na prodej' },
-              { stav: 'Diagnostika' },
-              { stav: 'Přijato' }
-            ]
-          },
-          orderBy: { id: 'desc' }
+          where: { stav: { notIn: ['Prodano', 'Prodáno'] } },
+          orderBy: { id: 'desc' },
+          include: { dily: { include: { dil: true } } },
         });
+    if (!order) return NextResponse.json({ error: 'Nenalezena žádná zakázka pro návrh' }, { status: 404 });
 
-    if (!order) {
-      return NextResponse.json({ error: 'Nenalezena žádná zakázka pro generování návrhu' }, { status: 404 });
-    }
+    const facts = factsFromOrder(order);
+    const llmPrompt = `${type === 'REEL'
+      ? 'Napiš krátký popisek k Instagram Reelu (video z ponku) v češtině.'
+      : 'Napiš popisek k Instagram karuselu fotek v češtině.'}
+Fakta (nic jiného nepoužívej):
+${formatWatchFacts(facts)}
+${prompt ? `Pokyn hodináře: "${prompt}"` : ''}
+Na konec 3-5 hashtagů včetně #Aurivon.`;
 
-    const brand = order.znacka || 'Aurivon';
-    const model = order.model || 'Atelier Masterpiece';
-
-    const defaultHooks = [
-      { index: 0, time_start: 4.2, duration: 2.0, score: 96.4, label: 'Explozivní zaklapnutí dýnka' },
-      { index: 1, time_start: 12.8, duration: 2.0, score: 88.2, label: 'Usazení setrvačky pinzetou' },
-      { index: 2, time_start: 21.5, duration: 2.0, score: 81.0, label: 'Olejování rubínového kamene' },
-      { index: 3, time_start: 34.1, duration: 2.0, score: 74.5, label: 'Zrcadlový lesk po leštění' },
-      { index: 4, time_start: 45.0, duration: 2.0, score: 68.9, label: 'Start strojku na vibrografu' },
-    ];
-
-    let caption = '';
-    let hashtags = '';
-
+    let caption: string;
+    let note: string | null = null;
     try {
-      const { queryOllama } = await import('@/lib/llm');
-      const llmPrompt = type === 'REEL'
-        ? `Napiš úderný Instagram Reel popisek v češtině pro hodinky ${brand} ${model} v hodinářském ateliéru Aurivon. 
-Zaměř se na precizní mechaniku, zvuk kalibru a ruční práci. Použij první osobu ("provedl jsem", "dorazily ke mně"), odrážky servisu a na konci 3-5 hashtagů včetně #Aurivon. ${prompt ? `Příkaz od hodináře: "${prompt}"` : ''}`
-        : `Napiš prestižní Instagram Carousel popisek v češtině pro hodinky ${brand} ${model} nabízené ateliérem Aurivon.
-Vyzdvihni původní stav, servis strojku a sběratelskou hodnotu. Použij styl značky Aurivon, odrážky a na konci 3-5 hashtagů včetně #Aurivon. ${prompt ? `Příkaz od hodináře: "${prompt}"` : ''}`;
-
-      caption = await queryOllama(llmPrompt, {
-        temperature: 0.7,
-        timeoutMs: 35000
-      });
-      hashtags = `#aurivon #${brand.replace(/\\s+/g, '')} #watchmaker #hodinar #vintagewatch`;
+      ({ text: caption } = await queryLLM(llmPrompt, { systemPrompt: AURIVON_SYSTEM_RULES, temperature: 0.6, timeoutMs: 20000 }));
     } catch (e) {
-      console.warn('[Social Asset LLM Fallback]', e);
-      if (type === 'REEL') {
-        caption = `Každý detail rozhoduje. Restaurování mechanických ${brand} ${model} v dílně Aurivon Atelier. Poslechněte si ten čistý mechanický zvuk po usazení setrvačky.\n\n${prompt ? `[Příkaz: ${prompt}]\n\n` : ''}Kompletní servisní protokol a záruka přesnosti.\n\n#aurivon #watchmaker #watchrestoration #asmrhorology #vintagewatch`;
-      } else {
-        caption = `Do naší kurátorské sbírky přibyly tyto výjimečné ${brand} ${model}. Prošly kompletní generální revizí v naší hodinářské dílně, vyčištěním v ultrazvuku a seřízením na vibrografu.\n\n${prompt ? `[Příkaz: ${prompt}]\n\n` : ''}Detailní specifikace a certifikát přesnosti chodu na našem webu.\n\n#aurivon #watchforsale #curatedwatches #horology #collectorwatch`;
-      }
-      hashtags = '#aurivon #watchmaker #watchrestoration #vintagewatch';
+      if (!(e instanceof LLMUnavailableError)) throw e;
+      caption = `${order.znacka} ${order.model || ''}`.trim();
+      note = 'AI není dostupná — popisek obsahuje jen název hodinek, doplňte ho ručně.';
     }
 
+    const brandTag = `#${order.znacka.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()}`;
     const newAsset = await prisma.marketingAsset.create({
       data: {
         zakazka_id: order.id,
         faze: order.stav === 'Na prodej' ? 'FLIP' : 'SERVIS',
         typ: type,
-        stav: 'READY_FOR_REVIEW',
+        stav: type === 'CAROUSEL' ? 'READY_FOR_REVIEW' : 'PENDING', // Reel čeká na video
         hook_index: 0,
-        kandidati_json: JSON.stringify(defaultHooks),
         titulek: caption,
-        hashtagy: hashtags
+        hashtagy: `${brandTag} #aurivon #watchmaker`,
+        chyba_zprava: note,
       },
-      include: {
-        zakazka: {
-          include: { fotky: true }
-        }
-      }
+      include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
     });
 
     return NextResponse.json({ success: true, asset: newAsset });
@@ -109,26 +81,32 @@ Vyzdvihni původní stav, servis strojku a sběratelskou hodnotu. Použij styl z
 
 export async function PATCH(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { id, titulek, hashtagy, hook_index, stav } = body;
+    const body = await request.json().catch(() => null);
+    const id = Number(body?.id);
+    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Chybí platné ID' }, { status: 400 });
 
-    if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+    const data: Record<string, unknown> = {};
+    if (typeof body.titulek === 'string') {
+      if (body.titulek.length > 2200) return NextResponse.json({ error: 'Popisek je delší než 2200 znaků' }, { status: 400 });
+      data.titulek = body.titulek;
+    }
+    if (typeof body.hashtagy === 'string') data.hashtagy = body.hashtagy.slice(0, 500);
+    if (body.hook_index !== undefined) {
+      const h = Number(body.hook_index);
+      if (!Number.isInteger(h) || h < 0 || h > 4) return NextResponse.json({ error: 'hook_index musí být 0–4' }, { status: 400 });
+      data.hook_index = h;
+    }
+    // Stav se ručně mění jen mezi „pracovními" stavy; PUBLISHED/SCHEDULED řídí publish API.
+    if (body.stav !== undefined) {
+      if (!EDITABLE_STATES.has(body.stav)) return NextResponse.json({ error: 'Tento stav nelze nastavit ručně' }, { status: 400 });
+      data.stav = body.stav;
+    }
 
     const updated = await prisma.marketingAsset.update({
-      where: { id: Number(id) },
-      data: {
-        ...(titulek !== undefined && { titulek }),
-        ...(hashtagy !== undefined && { hashtagy }),
-        ...(hook_index !== undefined && { hook_index: Number(hook_index) }),
-        ...(stav !== undefined && { stav })
-      },
-      include: {
-        zakazka: {
-          include: { fotky: true }
-        }
-      }
+      where: { id },
+      data,
+      include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
     });
-
     return NextResponse.json({ success: true, asset: updated });
   } catch (error) {
     console.error('Failed to update asset:', error);
@@ -138,18 +116,17 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    const id = Number(new URL(request.url).searchParams.get('id'));
+    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Chybí platné ID' }, { status: 400 });
 
-    if (!id) {
-      return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+    const asset = await prisma.marketingAsset.findUnique({ where: { id }, select: { stav: true } });
+    if (!asset) return NextResponse.json({ error: 'Podklad nenalezen' }, { status: 404 });
+    if (asset.stav === 'PUBLISHED' || asset.stav === 'PUBLISHING') {
+      return NextResponse.json({ error: 'Publikovaný podklad nelze smazat (zůstává jako záznam o publikaci)' }, { status: 409 });
     }
 
-    await prisma.marketingAsset.delete({
-      where: { id: Number(id) }
-    });
-
-    return NextResponse.json({ success: true, id: Number(id) });
+    await prisma.marketingAsset.delete({ where: { id } });
+    return NextResponse.json({ success: true, id });
   } catch (error) {
     console.error('Failed to delete marketing asset:', error);
     return NextResponse.json({ error: 'Chyba při odstraňování návrhu' }, { status: 500 });

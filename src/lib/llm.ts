@@ -1,241 +1,331 @@
 /**
- * Aurivon Hub - Local LLM Engine (Ollama Integration)
- * Propojuje Aurivon Hub přímo s lokálním LLM stackem na GPU/CPU.
- * Implementuje pravidla tónu značky Aurivon (styl.md), striktně respektuje
- * dodaná fakta ze zakázky a aplikuje uživatelské instrukce a příkazy.
+ * Aurivon Hub - Horology AI Engine
+ * Primární engine: Google Gemini API. Sekundární fallback: lokální Ollama.
+ *
+ * Zásady:
+ * - API klíč výhradně z prostředí (GEMINI_API_KEY v .env.local), posílá se v hlavičce, ne v URL
+ *   (URL se dostává do logů proxy a chybových hlášek).
+ * - Model dostává POUZE fakta ze zakázky a má zakázáno je doplňovat. Žádné výchozí hodnoty
+ *   typu „+3 s/d" nebo „kompletní servis" — co nebylo zapsáno, v textu nebude.
+ * - Když AI není dostupná, funkce to přiznají (LLMUnavailableError), místo aby vrátily
+ *   vymyšlený výsledek, který by vypadal jako odpověď AI.
  */
 
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim() || '';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 const OLLAMA_BASE_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
-const DEFAULT_MODEL = process.env.OLLAMA_MODEL || 'fast-model:latest';
+const OLLAMA_DEFAULT_MODEL = process.env.OLLAMA_MODEL || 'fast-model:latest';
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+export class LLMUnavailableError extends Error {
+  constructor(message = 'AI engine není dostupný (Gemini ani lokální model neodpověděl).') {
+    super(message);
+    this.name = 'LLMUnavailableError';
+  }
+}
 
 export interface GenerateOptions {
   model?: string;
   systemPrompt?: string;
   timeoutMs?: number;
   temperature?: number;
+  jsonFormat?: boolean;
 }
 
-export interface WatchContext {
-  brand: string;
-  model: string;
-  caliber?: string;
-  caseMaterial?: string;
-  condition?: string;
-  works?: string[];
-  timegrapher?: {
-    rate?: string;
-    amplitude?: string;
-    beatError?: string;
-  } | null;
-  accessories?: string[];
-  price?: number;
-  customInstructions?: string;
-}
+type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
 
-/**
- * Vyčistí výstup modelu od přemýšlecích tagů <think>...</think> (Qwen3).
- */
+/** Vyčistí výstup modelu od tagů <think>…</think> a obalových markdown bloků. */
 export function cleanModelOutput(raw: string): string {
   if (!raw) return '';
-  return raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .trim();
+  let cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  if (cleaned.startsWith('```')) {
+    cleaned = cleaned.replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/, '');
+  }
+  return cleaned.trim();
 }
 
-/**
- * Volá lokální Ollama API (/api/generate).
- */
-export async function queryOllama(prompt: string, options: GenerateOptions = {}): Promise<string> {
-  const model = options.model || DEFAULT_MODEL;
-  const timeoutMs = options.timeoutMs || 90000;
+async function callGemini(parts: GeminiPart[], options: GenerateOptions): Promise<string> {
+  if (!GEMINI_API_KEY) throw new LLMUnavailableError('GEMINI_API_KEY není nastaven v .env.local');
+  const model = options.model || GEMINI_MODEL;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const payload: Record<string, unknown> = {
+    contents: [{ parts }],
+    generationConfig: {
+      temperature: options.temperature ?? 0.7,
+      maxOutputTokens: 2048,
+      ...(options.jsonFormat ? { response_mime_type: 'application/json' } : {}),
+    },
+    ...(options.systemPrompt ? { system_instruction: { parts: [{ text: options.systemPrompt }] } } : {}),
+  };
 
+  const res = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(options.timeoutMs || 25000),
+  });
+
+  if (!res.ok) {
+    const errText = (await res.text().catch(() => '')).slice(0, 300);
+    throw new Error(`Gemini HTTP ${res.status}: ${errText}`);
+  }
+  const data = await res.json();
+  const text: string = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
+  if (!text.trim()) throw new Error(`Gemini vrátil prázdnou odpověď (${data?.candidates?.[0]?.finishReason || 'bez důvodu'})`);
+  return cleanModelOutput(text);
+}
+
+export async function queryGemini(prompt: string, options: GenerateOptions = {}): Promise<string> {
   try {
-    const res = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        prompt,
-        system: options.systemPrompt,
-        stream: false,
-        options: {
-          temperature: options.temperature ?? 0.7,
-        }
-      }),
-      signal: controller.signal
-    });
-
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`Ollama HTTP ${res.status}: ${errText}`);
-    }
-
-    const data = await res.json();
-    return cleanModelOutput(data.response || '');
-  } catch (err: any) {
-    clearTimeout(timer);
-    console.error(`[Ollama Query Error] (${model}):`, err.message || err);
+    return await callGemini([{ text: prompt }], options);
+  } catch (err) {
+    console.error(`[Gemini] ${options.model || GEMINI_MODEL}:`, err instanceof Error ? err.message : err);
     throw err;
   }
 }
 
-const AURIVON_SYSTEM_RULES = `Jsi oficiální AI asistent a copywriter prestižního pražského hodinářského ateliéru Aurivon (restaurování, servis a kurátorství vintage i luxusních mechanických hodinek).
+/** Lokální Ollama (/api/generate) jako záložní engine. */
+export async function queryOllama(prompt: string, options: GenerateOptions = {}): Promise<string> {
+  const model = options.model || OLLAMA_DEFAULT_MODEL;
+  const res = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      prompt,
+      system: options.systemPrompt,
+      stream: false,
+      ...(options.jsonFormat ? { format: 'json' } : {}),
+      options: { temperature: options.temperature ?? 0.7 },
+    }),
+    signal: AbortSignal.timeout(options.timeoutMs || 60000),
+  });
+  if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
+  const data = await res.json();
+  const text = cleanModelOutput(data.response || '');
+  if (!text) throw new Error('Ollama vrátila prázdnou odpověď');
+  return text;
+}
+
+/** Gemini → Ollama. Když selžou oba, vyhodí LLMUnavailableError. */
+export async function queryLLM(prompt: string, options: GenerateOptions = {}): Promise<{ text: string; source: 'gemini' | 'ollama' }> {
+  if (GEMINI_API_KEY) {
+    try {
+      return { text: await queryGemini(prompt, options), source: 'gemini' };
+    } catch (geminiErr) {
+      console.warn('[LLM] Gemini selhalo, zkouším lokální Ollamu…', geminiErr instanceof Error ? geminiErr.message : '');
+    }
+  }
+  try {
+    // Ollama nesmí dostat Gemini název modelu.
+    return { text: await queryOllama(prompt, { ...options, model: undefined }), source: 'ollama' };
+  } catch (ollamaErr) {
+    console.warn('[LLM] Ollama nedostupná:', ollamaErr instanceof Error ? ollamaErr.message : ollamaErr);
+    throw new LLMUnavailableError();
+  }
+}
+
+export const AURIVON_SYSTEM_RULES = `Jsi oficiální AI asistent a copywriter prestižního pražského hodinářského ateliéru Aurivon (restaurování, servis a kurátorství vintage i luxusních mechanických hodinek).
 
 PRAVIDLA TÓNU A STYLU (styl.md):
 1. Hlas: První osoba jednotného čísla ("provedl jsem", "ke mně dorazily"), osobní hodinářský příběh, věcně a s hrdostí, bez přehánění. Čtenáře oslovuj "vy" (vykání).
 2. Instagram:
-   - Úvodní řádek: Značka + model + lákavý obrat (např. "Návrat československé klasiky.", "v nové kondici.").
+   - Úvodní řádek: Značka + model + lákavý obrat.
    - 1 až 2 věty: V jakém stavu hodinky dorazily nebo jaký mají příběh.
-   - Odrážky (•) "Provedený servis:" - přesný výčet prací (rozborka, ultrazvuk, výměna dílů, seřízení).
+   - Odrážky (•) "Provedený servis:" - výčet prací PŘESNĚ podle zadaných faktů.
    - Závěr: Otázka nebo výzva (zpráva / komentáře).
    - Poslední řádek: 3 až 5 hashtagů (#znacka #model #Aurivon #hodinar / #watchmaker).
-   - Emoji střídmě (✨ 🛠️ 🇨🇿 📩 👇), maximálně 3 v celém textu.
-3. eBay a Chrono24:
-   - Poctivý, vysoce technický, sběratelský tón v mezinárodní angličtině.
-   - Žádné prázdné fráze a emoji. Přesná specifikace kalibru, odchylka chodu, amplituda, beat error a výčet nových originálních dílů.
-4. Přísný zákaz klišé: Nikdy nepoužívej fráze jako "skvělá příležitost", "neváhejte", "jedinečný skvost", "nevyužitý kousek minulosti".
-5. STRIKTNÍ POVINNOST: Pokud uživatel zadá vlastní instrukce a příkazy (custom prompt), VŽDY je do textu prioritně zapracuj a přizpůsob jim tón, obsah i zaměření!`;
+   - Emoji střídmě, maximálně 3 v celém textu.
+3. eBay a Chrono24: poctivý, technický, sběratelský tón v mezinárodní angličtině, bez emoji.
+4. Přísný zákaz klišé: "skvělá příležitost", "neváhejte", "jedinečný skvost", "nevyužitý kousek minulosti".
+5. Pokud hodinář zadá vlastní instrukce, zapracuj je prioritně.
+6. FAKTA: Používej výhradně fakta uvedená v zadání. Nikdy si nevymýšlej provedené práce, vyměněné díly,
+   naměřené hodnoty (odchylka, amplituda, beat error), rok výroby, původ ani příslušenství.
+   Když údaj chybí, prostě ho nezmiňuj. Raději kratší text než nepravdivý.`;
 
-/**
- * Vygeneruje kompletní inzeráty pro eBay, Chrono24 a Instagram
- * s využitím lokálního LLM a plného zohlednění vlastních instrukcí uživatele.
- */
-export async function generateWatchListings(ctx: WatchContext): Promise<{
-  ebay: string;
-  chrono24: string;
-  instagram: string;
-  source: 'ollama' | 'fallback';
-}> {
-  const partsStr = ctx.works && ctx.works.length > 0 ? ctx.works.join(', ') : 'kompletní servis strojku, čištění, seřízení';
-  const tgStr = ctx.timegrapher?.rate 
-    ? `odchylka: ${ctx.timegrapher.rate} s/d, amplituda: ${ctx.timegrapher.amplitude || '290'}°, beat error: ${ctx.timegrapher.beatError || '0.1'} ms`
-    : 'po seřízení v tovární toleranci (+3 s/d)';
-  const accStr = ctx.accessories && ctx.accessories.length > 0 ? ctx.accessories.join(', ') : 'pouze hodinky';
+/** Fakta o zakázce pro prompt. Jen vyplněné údaje — nic se nedoplňuje. */
+export interface WatchFacts {
+  brand: string;
+  model?: string | null;
+  caliber?: string | null;
+  caseMaterial?: string | null;
+  serial?: string | null;
+  condition?: string | null;
+  works?: string[];
+  timegrapher?: { pos: string; d: number | null; a: number | null; b: number | null }[];
+  accessories?: string[];
+  price?: number | null;
+  customInstructions?: string;
+}
 
-  const userCustomPrompt = ctx.customInstructions?.trim() 
-    ? `\n\nPOZOR - DŮLEŽITÉ PŘÍKAZY A POŽADAVKY OD HODINÁŘE:\n"${ctx.customInstructions.trim()}"\nTento příkaz je naprosto prioritní! Přizpůsob mu styl, argumentaci, tón i detaily ve všech textech.`
-    : '';
-
-  const prompt = `Zde jsou fakta o hodinkách:
-- Značka: ${ctx.brand}
-- Model: ${ctx.model}
-- Kalibr: ${ctx.caliber || 'neuveden'}
-- Stav: ${ctx.condition || 'výborný'}
-- Provedený servis: ${partsStr}
-- Přesnost chodu: ${tgStr}
-- Příslušenství: ${accStr}
-${ctx.price ? `- Cena: ${ctx.price} Kč` : ''}${userCustomPrompt}
-
-Úkol:
-Vygeneruj 3 stručné, úderné inzeráty (každý do 80 slov) oddělené značkami:
-
-===INSTAGRAM===
-(Český IG příspěvek v 1. osobě hodináře s odrážkami servisu a hashtagy, zohledni instrukce)
-
-===EBAY===
-(Anglický sběratelský listing, kalibr, odchylka chodu, zohledni instrukce)
-
-===CHRONO24===
-(Prestižní anglický popis kondice a servisu pro sběratele, zohledni instrukce)
-`;
-
-  try {
-    const rawResult = await queryOllama(prompt, {
-      systemPrompt: AURIVON_SYSTEM_RULES,
-      temperature: 0.7,
-      timeoutMs: 120000,
+export function formatWatchFacts(f: WatchFacts): string {
+  const lines = [`- Značka: ${f.brand}`];
+  if (f.model) lines.push(`- Model: ${f.model}`);
+  if (f.caliber) lines.push(`- Kalibr: ${f.caliber}`);
+  if (f.caseMaterial) lines.push(`- Materiál pouzdra: ${f.caseMaterial}`);
+  if (f.condition) lines.push(`- Stav: ${f.condition}`);
+  if (f.works?.length) lines.push(`- Provedené práce (zapsal hodinář): ${f.works.join('; ')}`);
+  if (f.timegrapher?.length) {
+    const tg = f.timegrapher.map(r => {
+      const parts = [
+        r.d !== null ? `${r.d > 0 ? '+' : ''}${r.d} s/d` : null,
+        r.a !== null ? `amplituda ${r.a}°` : null,
+        r.b !== null ? `beat error ${r.b} ms` : null,
+      ].filter(Boolean);
+      return `${r.pos}: ${parts.join(', ')}`;
     });
-
-    // Parse sections
-    let instagram = '';
-    let ebay = '';
-    let chrono24 = '';
-
-    const igMatch = rawResult.match(/===INSTAGRAM===([\s\S]*?)(?:===EBAY===|$)/i);
-    const ebayMatch = rawResult.match(/===EBAY===([\s\S]*?)(?:===CHRONO24===|$)/i);
-    const c24Match = rawResult.match(/===CHRONO24===([\s\S]*?)$/i);
-
-    if (igMatch && igMatch[1].trim()) instagram = igMatch[1].trim();
-    if (ebayMatch && ebayMatch[1].trim()) ebay = ebayMatch[1].trim();
-    if (c24Match && c24Match[1].trim()) chrono24 = c24Match[1].trim();
-
-    // If parsing captured sections, return them
-    if (instagram || ebay || chrono24) {
-      return {
-        instagram: instagram || `${ctx.brand} ${ctx.model} po kompletním servisu.\n\nProvedený servis:\n• ${partsStr}\n• Seřízení: ${tgStr}\n\n#${ctx.brand.replace(/\s+/g,'')} #Aurivon #hodinář`,
-        ebay: ebay || `Vintage ${ctx.brand} ${ctx.model} - Serviced\nRunning: ${tgStr}\nParts: ${partsStr}`,
-        chrono24: chrono24 || `Presenting ${ctx.brand} ${ctx.model}.\nCondition: ${ctx.condition}.\nCaliber: ${ctx.caliber || 'In-house mechanical'}.\nServiced by Aurivon atelier.`,
-        source: 'ollama'
-      };
-    }
-
-    // If model returned a freeform response, split or fallback
-    return {
-      instagram: rawResult,
-      ebay: rawResult,
-      chrono24: rawResult,
-      source: 'ollama'
-    };
-  } catch (error) {
-    console.warn('[LLM Fallback Activated] Ollama request failed, building high-grade template:', error);
-    
-    // Graceful procedural fallback incorporating user instructions
-    const customNote = ctx.customInstructions ? `\nPoznámka ze servisu: ${ctx.customInstructions}` : '';
-    
-    return {
-      instagram: `${ctx.brand} ${ctx.model} po kompletním servisu. ✨\n\nHodinky ke mně dorazily na generální revizi a obnovu chodu.\n\nProvedený servis:\n• Kompletní servis strojku (rozborka, čištění v ultrazvuku, promazání)\n• ${partsStr}\n• Seřízení na vibrografu: ${tgStr}\n${customNote}\n\nJak se vám proměna líbí? Napište mi do zpráv! 📩\n\n#${ctx.brand.replace(/\s+/g,'')} #${ctx.model.replace(/\s+/g,'')} #Aurivon #Hodinář #Watchmaker`,
-      ebay: `Vintage ${ctx.brand.toUpperCase()} ${ctx.model.toUpperCase()} (Cal. ${ctx.caliber || 'Mechanical'})\n\nFully restored and overhauled by master watchmakers at Aurivon Atelier.\n\nCondition: ${ctx.condition || 'Very Good'}\nTimegrapher Performance: ${tgStr}\nWork Performed: ${partsStr}\nAccessories: ${accStr}${customNote}\n\nInsured fast worldwide shipping. Authenticity 100% guaranteed.`,
-      chrono24: `Presenting the distinguished ${ctx.brand} ${ctx.model} (Caliber ${ctx.caliber || 'Mechanical'}).\n\nCase: ${ctx.caseMaterial || 'Stainless Steel'}.\nCondition: ${ctx.condition || 'Excellent vintage condition'}.\nService Record: Thoroughly disassembled, ultrasonically cleaned and calibrated to ${tgStr}.\nIncludes: ${accStr}.${customNote}\n\nCertified and authenticated by Aurivon Atelier, Prague.`,
-      source: 'fallback'
-    };
+    lines.push(`- Naměřeno na vibrografu po seřízení: ${tg.join(' | ')}`);
   }
+  if (f.accessories?.length) lines.push(`- Příslušenství: ${f.accessories.join(', ')}`);
+  if (f.price) lines.push(`- Cena: ${Math.round(f.price)} Kč`);
+  return lines.join('\n');
+}
+
+function customInstructionBlock(instr?: string) {
+  return instr?.trim()
+    ? `\n\nPOKYN HODINÁŘE (prioritní, ale fakta nepřepisuje):\n"${instr.trim()}"`
+    : '';
 }
 
 /**
- * Přeformuluje existující popisek podle zadaného uživatelského příkazu
- * (např. "zkrať na 2 věty", "zdůrazni sběratelskou patinu", "luxusní tón").
+ * Inzeráty pro Instagram, eBay a Chrono24.
+ * Při nedostupné AI vrací věcnou šablonu složenou jen z fakt (source: 'template').
  */
-export async function refineCaptionWithAI(
-  currentCaption: string,
-  userInstruction: string,
-  _watchInfo?: { brand?: string; model?: string }
-): Promise<string> {
-  const prompt = `Jsi copywriter hodinářského ateliéru Aurivon. 
-Přeformuluj tento stávající text pro Instagram podle instrukce hodináře:
+export async function generateWatchListings(facts: WatchFacts): Promise<{
+  ebay: string;
+  chrono24: string;
+  instagram: string;
+  source: 'gemini' | 'ollama' | 'template';
+}> {
+  const prompt = `Fakta o hodinkách (nic jiného nepoužívej):
+${formatWatchFacts(facts)}${customInstructionBlock(facts.customInstructions)}
+
+Úkol: Vygeneruj 3 stručné inzeráty (každý do 80 slov) oddělené přesně těmito značkami:
+
+===INSTAGRAM===
+(Český IG příspěvek v 1. osobě hodináře s odrážkami servisu a hashtagy)
+
+===EBAY===
+(Anglický sběratelský listing)
+
+===CHRONO24===
+(Anglický popis kondice a servisu pro mezinárodní sběratele)`;
+
+  try {
+    const { text, source } = await queryLLM(prompt, { systemPrompt: AURIVON_SYSTEM_RULES, temperature: 0.6, timeoutMs: 20000 });
+    const pick = (re: RegExp) => text.match(re)?.[1]?.trim() || '';
+    const instagram = pick(/===INSTAGRAM===([\s\S]*?)(?:===EBAY===|===CHRONO24===|$)/i);
+    const ebay = pick(/===EBAY===([\s\S]*?)(?:===CHRONO24===|===INSTAGRAM===|$)/i);
+    const chrono24 = pick(/===CHRONO24===([\s\S]*?)(?:===INSTAGRAM===|===EBAY===|$)/i);
+    if (instagram && ebay && chrono24) return { instagram, ebay, chrono24, source };
+    console.warn('[LLM] Odpověď nemá všechny tři sekce, používám šablonu pro chybějící.');
+    const tpl = listingTemplates(facts);
+    return { instagram: instagram || tpl.instagram, ebay: ebay || tpl.ebay, chrono24: chrono24 || tpl.chrono24, source };
+  } catch (err) {
+    if (!(err instanceof LLMUnavailableError)) throw err;
+    return { ...listingTemplates(facts), source: 'template' };
+  }
+}
+
+/** Věcná šablona bez AI — výhradně ze zadaných fakt. */
+function listingTemplates(f: WatchFacts) {
+  const title = `${f.brand} ${f.model || ''}`.trim();
+  const tgDu = f.timegrapher?.find(r => r.pos === 'DU') ?? f.timegrapher?.[0];
+  const tgEn = tgDu
+    ? [tgDu.d !== null && `${tgDu.d > 0 ? '+' : ''}${tgDu.d} s/d`, tgDu.a !== null && `${tgDu.a}° amplitude`, tgDu.b !== null && `${tgDu.b} ms beat error`].filter(Boolean).join(', ') + ` (${tgDu.pos})`
+    : '';
+  const tag = `#${f.brand.replace(/[^\p{L}\p{N}]/gu, '')}`;
+  const works = f.works?.length ? f.works : [];
+
+  const instagram = [
+    title,
+    works.length ? `\nProvedený servis:\n${works.map(w => `• ${w}`).join('\n')}` : '',
+    tgDu ? `\nNaměřeno po seřízení: ${tgEn}` : '',
+    f.customInstructions ? `\n${f.customInstructions}` : '',
+    `\n${tag} #Aurivon #hodinar #watchmaker`,
+  ].filter(Boolean).join('\n');
+
+  const specs = [
+    f.caliber && `Caliber: ${f.caliber}`,
+    f.caseMaterial && `Case: ${f.caseMaterial}`,
+    f.condition && `Condition: ${f.condition}`,
+    tgEn && `Timegrapher: ${tgEn}`,
+    works.length && `Service: ${works.join('; ')}`,
+    f.accessories?.length && `Includes: ${f.accessories.join(', ')}`,
+  ].filter(Boolean).join('\n');
+
+  return {
+    instagram,
+    ebay: `${title}\n\n${specs}\n\nServiced by Aurivon Atelier, Prague.`.trim(),
+    chrono24: `${title}\n\n${specs}\n\nAurivon Atelier, Prague.`.trim(),
+  };
+}
+
+/**
+ * Přeformuluje popisek podle příkazu hodináře. Při nedostupné AI vyhodí LLMUnavailableError —
+ * původní text se tak nikdy nepřepíše náhražkou.
+ */
+export async function refineCaptionWithAI(currentCaption: string, userInstruction: string, facts?: WatchFacts): Promise<string> {
+  const prompt = `Přeformuluj tento text pro Instagram podle instrukce hodináře.
 
 STÁVAJÍCÍ TEXT:
 """
 ${currentCaption}
 """
-
-PŘÍKAZ / INSTRUKCE HODINÁŘE:
+${facts ? `\nFAKTA O ZAKÁZCE (jediný povolený zdroj nových informací):\n${formatWatchFacts(facts)}\n` : ''}
+INSTRUKCE HODINÁŘE:
 "${userInstruction}"
 
 Pravidla:
-- Hlas hodináře (1. osoba: "provedl jsem", "ke mně dorazily").
-- Zachovej přesná fakta a servisní odrážky.
-- Styl přizpůsob instrukci hodináře. Na konec dej 3-5 hashtagů včetně #Aurivon.
-- Vrať POUZE finální upravený text.`;
+- Hlas hodináře (1. osoba). Zachovej přesná fakta, nic nepřidávej nad rámec textu a fakt výše.
+- Na konec 3-5 hashtagů včetně #Aurivon.
+- Vrať POUZE finální text bez úvodních komentářů.`;
 
-  try {
-    const refined = await queryOllama(prompt, {
-      systemPrompt: 'Jsi hodinářský asistent ateliéru Aurivon. Píšeš odborně, kultivovaně a bez klišé.',
-      temperature: 0.7,
-      timeoutMs: 75000,
-    });
+  const { text } = await queryLLM(prompt, { systemPrompt: AURIVON_SYSTEM_RULES, temperature: 0.6, timeoutMs: 20000 });
+  if (text.length < 10) throw new LLMUnavailableError('AI vrátila nepoužitelně krátký text.');
+  return text;
+}
 
-    if (refined && refined.length > 10) {
-      return refined;
-    }
-  } catch (err) {
-    console.warn('[Refine AI Error] Fallback:', err);
-  }
+export interface VisionResult {
+  znacka: string;
+  model: string;
+  kalibr: string;
+  eshop_cifernik_cs: string;
+  eshop_cifernik_en: string;
+  eshop_kondice_cs: string;
+  eshop_kondice_en: string;
+  eshop_popis_cs: string;
+  eshop_popis_en: string;
+}
 
-  // Fallback if LLM unavailable
-  return `${currentCaption}\n\n[Poznámka: ${userInstruction}]`;
+/**
+ * Multimodální analýza fotky přes Gemini Vision.
+ * Bez fotky nebo při výpadku vyhodí chybu — dřív vracela natvrdo „King Seiko 5626",
+ * což se pak propsalo do e-shopu jako fakt.
+ */
+export async function analyzeWatchWithVision(
+  imageBase64: string,
+  metadata?: { size?: string; serial?: string; price?: string }
+): Promise<VisionResult> {
+  const match = imageBase64.match(/^data:(image\/(?:jpeg|png|webp|heic|heif));base64,(.+)$/);
+  const mime = match?.[1] || 'image/jpeg';
+  const data = match?.[2] || imageBase64;
+
+  const prompt = `Analyzuj hodinky na fotografii pro hodinářský ateliér Aurivon.
+${metadata?.size ? `Průměr pouzdra: ${metadata.size} mm.` : ''}
+${metadata?.serial ? `Sériové číslo: ${metadata.serial}.` : ''}
+${metadata?.price ? `Předpokládaná cena: ${metadata.price} Kč.` : ''}
+
+Identifikuj značku, model a kalibr jen podle toho, co je na fotce skutečně vidět. Co nelze rozpoznat, vrať jako prázdný řetězec.
+Popiš ciferník a viditelný stav česky i anglicky. Nevymýšlej servisní historii.
+Vrať POUZE validní JSON v tomto tvaru:
+{"znacka":"","model":"","kalibr":"","eshop_cifernik_cs":"","eshop_cifernik_en":"","eshop_kondice_cs":"","eshop_kondice_en":"","eshop_popis_cs":"","eshop_popis_en":""}`;
+
+  const text = await callGemini(
+    [{ inline_data: { mime_type: mime, data } }, { text: prompt }],
+    { temperature: 0.2, jsonFormat: true, timeoutMs: 30000 }
+  );
+  const parsed = JSON.parse(text) as Partial<VisionResult>;
+  const keys: (keyof VisionResult)[] = ['znacka', 'model', 'kalibr', 'eshop_cifernik_cs', 'eshop_cifernik_en', 'eshop_kondice_cs', 'eshop_kondice_en', 'eshop_popis_cs', 'eshop_popis_en'];
+  return Object.fromEntries(keys.map(k => [k, typeof parsed[k] === 'string' ? parsed[k]!.trim() : ''])) as unknown as VisionResult;
 }

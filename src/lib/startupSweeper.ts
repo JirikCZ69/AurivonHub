@@ -52,6 +52,18 @@ export async function runStartupSweeper(workspacePath = 'C:\\Aurivon\\Workspace'
       details.push(`Recovered asset #${asset.id} for order #${asset.zakazka_id} from ${asset.stav} -> PENDING`);
     }
 
+    // 1b. Publikace přerušená restartem: PUBLISHING → FAILED. Meta kontejner (meta_media_id)
+    // zůstává uložen, takže opakovaný pokus video znovu nenahrává (idempotence, PRD §8.2).
+    const stuckPublishing = await prisma.marketingAsset.findMany({ where: { stav: 'PUBLISHING' } });
+    for (const asset of stuckPublishing) {
+      await prisma.marketingAsset.update({
+        where: { id: asset.id },
+        data: { stav: 'FAILED', chyba_zprava: 'Publikace byla přerušena restartem serveru. Zkontrolujte Instagram a případně publikujte znovu.' },
+      });
+      recoveredAssets++;
+      details.push(`Asset #${asset.id}: PUBLISHING -> FAILED (přerušená publikace)`);
+    }
+
     // 2. Scan Workspace directory for orphaned .tmp files older than 2 hours
     if (fs.existsSync(/*turbopackIgnore: true*/ workspacePath)) {
       const now = Date.now();
@@ -85,9 +97,9 @@ export async function runStartupSweeper(workspacePath = 'C:\\Aurivon\\Workspace'
 
     console.log(`[SWEEPER] Completed. Recovered assets: ${recoveredAssets}, Purged temp files: ${cleanedTempFiles}`);
 
-  } catch (err: any) {
+  } catch (err) {
     console.error('[SWEEPER ERROR] Failed during crash recovery sweep:', err);
-    details.push(`Error: ${err?.message || String(err)}`);
+    details.push(`Error: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   return {

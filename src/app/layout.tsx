@@ -62,6 +62,7 @@ export default function RootLayout({
         <IOSPwaShield />
         <OrientationGuard />
         {children}
+        <div className="ambient-light" aria-hidden="true" />
       </body>
     </html>
   );

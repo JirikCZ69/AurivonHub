@@ -1,132 +1,161 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
+import { normalizeOrderState } from '@/lib/orderStates';
 import crypto from 'crypto';
 
 export async function GET() {
   try {
     const orders = await prisma.zakazka.findMany({
-      include: {
-        zakaznik: true,
-      },
-      orderBy: {
-        prijato_kdy: 'desc',
-      },
+      include: { zakaznik: true },
+      orderBy: { prijato_kdy: 'desc' },
     });
     return NextResponse.json(orders);
   } catch (error) {
     console.error('Error fetching orders:', error);
-    return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
+    return NextResponse.json({ error: 'Nepodařilo se načíst zakázky' }, { status: 500 });
   }
 }
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    
-    // Auto-create Zakaznik if not provided but name is there
-    let finalZakaznikId = body.zakaznik_id ? parseInt(body.zakaznik_id) : null;
-    if (finalZakaznikId !== null && isNaN(finalZakaznikId)) {
-      finalZakaznikId = null;
-    }
-    
-    if (!finalZakaznikId && body.zakaznik_jmeno) {
-      const newZakaznik = await prisma.zakaznik.create({
-        data: {
-          jmeno: body.zakaznik_jmeno,
-          email: body.zakaznik_email || null,
-          telefon: body.zakaznik_telefon || null,
-          ig_handle: body.zakaznik_ig || null,
-        }
-      });
-      finalZakaznikId = newZakaznik.id;
-    }
+const INTERNAL_FLIP_CUSTOMER = 'Interní Flip';
 
-    if (!finalZakaznikId) {
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** Číslo z formuláře: '' / undefined → fallback, nečíselný vstup → NaN (odmítne se). */
+function money(v: unknown, fallback: number | null): number | null {
+  if (v === undefined || v === null || v === '') return fallback;
+  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.').replace(/\s/g, ''));
+  return n;
+}
+
+function date(v: unknown, fallback: Date | null): Date | null {
+  if (!v) return fallback;
+  const d = new Date(String(v));
+  return isNaN(d.getTime()) ? fallback : d;
+}
+
+const tgJson = (v: unknown): string | null =>
+  !v ? null : typeof v === 'string' ? v : JSON.stringify(v);
+
+export async function POST(request: Request) {
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Tělo požadavku není platný JSON' }, { status: 400 });
+  }
+
+  try {
+    const znacka = str(body.znacka);
+    if (!znacka) return NextResponse.json({ error: 'Značka je povinná' }, { status: 400 });
+
+    const existingCustomerId = Number(body.zakaznik_id);
+    const hasExistingCustomer = Number.isInteger(existingCustomerId) && existingCustomerId > 0;
+    const customerName = str(body.zakaznik_jmeno);
+    if (!hasExistingCustomer && !customerName) {
       return NextResponse.json({ error: 'Chybí zákazník' }, { status: 400 });
     }
 
-    if (!body.znacka || typeof body.znacka !== 'string' || body.znacka.trim() === '') {
-      return NextResponse.json({ error: 'Značka je povinná' }, { status: 400 });
+    const stav = body.stav === undefined ? 'Přijato' : normalizeOrderState(body.stav);
+    if (!stav) return NextResponse.json({ error: `Neznámý stav „${String(body.stav)}"` }, { status: 400 });
+
+    const cenaOdhad = money(body.cena_odhad, null);
+    const cenaPrace = money(body.cena_prace, 0);
+    const naklady = money(body.naklady_ostatni, 0);
+    for (const [label, n] of [['Odhad ceny', cenaOdhad], ['Cena práce', cenaPrace], ['Ostatní náklady', naklady]] as const) {
+      if (n !== null && (!Number.isFinite(n) || n < 0)) {
+        return NextResponse.json({ error: `${label} musí být nezáporné číslo` }, { status: 400 });
+      }
     }
 
-    const order = await prisma.zakazka.create({
-      data: {
-        zakaznik_id: finalZakaznikId,
-        znacka: body.znacka || '',
-        model: body.model || null, typ_zakazky: body.typ_zakazky || "Oprava",
-        stav: body.stav || 'Prijato',
-        diagnostika: body.diagnostika || null,
-        cena_odhad: body.cena_odhad !== undefined && body.cena_odhad !== '' ? parseFloat(body.cena_odhad) : null,
-        prijato_kdy: body.prijato_kdy ? new Date(body.prijato_kdy) : new Date(),
-        deadline: body.deadline ? new Date(body.deadline) : null,
-        dokonceno_kdy: body.dokonceno_kdy ? new Date(body.dokonceno_kdy) : null,
-        
-        // Technická specifikace
-        kalibr: body.kalibr || null,
-        material_pouzdra: body.material_pouzdra || null,
-        
-        // Vstupní audit
-        chybejici_dily: body.chybejici_dily || null, audit_vlasecnice: Boolean(body.audit_vlasecnice),
-        audit_vrypy: Boolean(body.audit_vrypy),
-        audit_cifernik: Boolean(body.audit_cifernik),
-        audit_sklo: Boolean(body.audit_sklo),
-        audit_lumi: Boolean(body.audit_lumi),
-        audit_jine: body.audit_jine || null,
-        
-        // Příslušenství
-        prisl_tah: Boolean(body.prisl_tah),
-        prisl_kuze: Boolean(body.prisl_kuze),
-        prisl_pryz: Boolean(body.prisl_pryz),
-        prisl_spona: Boolean(body.prisl_spona),
-        prisl_box: Boolean(body.prisl_box),
-        prisl_papiry: Boolean(body.prisl_papiry),
-        prisl_nic: Boolean(body.prisl_nic),
-        prisl_jine: body.prisl_jine || null,
-        
-        // Timegrapher
-        timegrapher_in: body.timegrapher_in ? (typeof body.timegrapher_in === 'string' ? body.timegrapher_in : JSON.stringify(body.timegrapher_in)) : null,
-        timegrapher_out: body.timegrapher_out ? (typeof body.timegrapher_out === 'string' ? body.timegrapher_out : JSON.stringify(body.timegrapher_out)) : null,
-        
-        // Finance
-        cena_prace: body.cena_prace !== undefined && body.cena_prace !== '' ? parseFloat(body.cena_prace) : 0,
-        naklady_ostatni: body.naklady_ostatni !== undefined && body.naklady_ostatni !== '' ? parseFloat(body.naklady_ostatni) : 0,
-        eshop_publikovano: Boolean(body.eshop_publikovano),
-        eshop_vybrane: Boolean(body.eshop_vybrane),
-        eshop_popis_cs: body.eshop_popis_cs || null,
-        eshop_popis_en: body.eshop_popis_en || null,
-        eshop_cifernik_cs: body.eshop_cifernik_cs || null,
-        eshop_cifernik_en: body.eshop_cifernik_en || null,
-        eshop_kondice_cs: body.eshop_kondice_cs || null,
-        eshop_kondice_en: body.eshop_kondice_en || null,
-        eshop_velikost: body.eshop_velikost || null,
-        serial_number: body.serial_number || null,
-        trackingToken: crypto.randomBytes(8).toString('hex'),
-      },
-      include: {
-        zakaznik: true,
-        dily: {
-          include: {
-            dil: true
-          }
-        }
+    // Zákazník + zakázka atomicky: při chybě nevznikne osiřelý zákazník.
+    const order = await prisma.$transaction(async (tx) => {
+      let zakaznikId = existingCustomerId;
+      if (hasExistingCustomer) {
+        const exists = await tx.zakaznik.findUnique({ where: { id: existingCustomerId }, select: { id: true } });
+        if (!exists) throw new Error('CUSTOMER_NOT_FOUND');
+      } else if (customerName === INTERNAL_FLIP_CUSTOMER) {
+        // Všechny interní flipy patří jednomu systémovému „zákazníkovi" — ne nový záznam pro každé hodinky.
+        const internal = await tx.zakaznik.findFirst({ where: { jmeno: INTERNAL_FLIP_CUSTOMER }, orderBy: { id: 'asc' } })
+          ?? await tx.zakaznik.create({ data: { jmeno: INTERNAL_FLIP_CUSTOMER } });
+        zakaznikId = internal.id;
+      } else {
+        const created = await tx.zakaznik.create({
+          data: {
+            jmeno: customerName!,
+            email: str(body.zakaznik_email),
+            telefon: str(body.zakaznik_telefon),
+            ig_handle: str(body.zakaznik_ig),
+          },
+        });
+        zakaznikId = created.id;
       }
+
+      return tx.zakazka.create({
+        data: {
+          zakaznik_id: zakaznikId,
+          znacka,
+          model: str(body.model),
+          typ_zakazky: body.typ_zakazky === 'Flip' ? 'Flip' : 'Oprava',
+          stav,
+          diagnostika: str(body.diagnostika),
+          cena_odhad: cenaOdhad,
+          prijato_kdy: date(body.prijato_kdy, new Date())!,
+          deadline: date(body.deadline, null),
+
+          kalibr: str(body.kalibr),
+          material_pouzdra: str(body.material_pouzdra),
+          serial_number: str(body.serial_number),
+
+          chybejici_dily: str(body.chybejici_dily),
+          audit_vlasecnice: Boolean(body.audit_vlasecnice),
+          audit_vrypy: Boolean(body.audit_vrypy),
+          audit_cifernik: Boolean(body.audit_cifernik),
+          audit_sklo: Boolean(body.audit_sklo),
+          audit_lumi: Boolean(body.audit_lumi),
+          audit_jine: str(body.audit_jine),
+
+          prisl_tah: Boolean(body.prisl_tah),
+          prisl_kuze: Boolean(body.prisl_kuze),
+          prisl_pryz: Boolean(body.prisl_pryz),
+          prisl_spona: Boolean(body.prisl_spona),
+          prisl_box: Boolean(body.prisl_box),
+          prisl_papiry: Boolean(body.prisl_papiry),
+          prisl_nic: Boolean(body.prisl_nic),
+          prisl_jine: str(body.prisl_jine),
+
+          timegrapher_in: tgJson(body.timegrapher_in),
+          timegrapher_out: tgJson(body.timegrapher_out),
+
+          cena_prace: cenaPrace,
+          naklady_ostatni: naklady,
+          eshop_publikovano: Boolean(body.eshop_publikovano),
+          eshop_publikovano_kdy: stav === 'Na prodej' ? new Date() : null,
+          eshop_vybrane: Boolean(body.eshop_vybrane),
+          eshop_popis_cs: str(body.eshop_popis_cs),
+          eshop_popis_en: str(body.eshop_popis_en),
+          eshop_cifernik_cs: str(body.eshop_cifernik_cs),
+          eshop_cifernik_en: str(body.eshop_cifernik_en),
+          eshop_kondice_cs: str(body.eshop_kondice_cs),
+          eshop_kondice_en: str(body.eshop_kondice_en),
+          eshop_velikost: str(body.eshop_velikost),
+          // 128 bitů: veřejný klientský odkaz nesmí jít uhodnout.
+          trackingToken: crypto.randomBytes(16).toString('hex'),
+        },
+        include: { zakaznik: true, dily: { include: { dil: true } } },
+      });
     });
-    
-    try {
-      if (order.stav === 'Na prodej' || order.stav === 'Prodáno' || order.stav === 'Prodano') {
-        if (order.stav === 'Na prodej') {
-          await prisma.zakazka.update({ where: { id: order.id }, data: { eshop_publikovano_kdy: new Date() }});
-        }
-        await syncToWeb();
-      }
-    } catch (syncErr) {
-      console.warn('[SYNC] E-shop sync failed gracefully (order still saved):', syncErr);
+
+    if (order.stav === 'Na prodej' || order.stav === 'Prodano') {
+      syncToWeb().catch((e) => console.warn('[SYNC] E-shop sync failed gracefully:', e));
     }
-    
+
     return NextResponse.json(order, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === 'CUSTOMER_NOT_FOUND') {
+      return NextResponse.json({ error: 'Vybraný zákazník neexistuje' }, { status: 400 });
+    }
     console.error('Error creating order:', error);
-    return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });
+    return NextResponse.json({ error: 'Založení zakázky selhalo' }, { status: 500 });
   }
 }

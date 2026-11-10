@@ -5,6 +5,13 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Fotky zakázek se servírují přímo z /uploads (nahrané z iPhonu za běhu, mimo build);
+      // next/image optimalizace tu nedává smysl a lokální LAN síť je rychlá.
+      "@next/next/no-img-element": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

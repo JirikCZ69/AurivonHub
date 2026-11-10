@@ -1,0 +1,66 @@
+/**
+ * Plánovač na pozadí (běží v procesu Next.js serveru, startuje z instrumentation.ts).
+ *  - každou minutu: publikace podkladů ve stavu SCHEDULED, jejichž čas nastal,
+ *  - jednou za 24 h: kontrola / obnova Instagram tokenu (PRD §6.4).
+ * Dílna na plánovači nikdy nezávisí — chyby se jen zalogují a zapíší k podkladu.
+ */
+import prisma from '@/lib/prisma';
+import { getInstagramStatus, publishAsset } from '@/lib/instagram';
+import { checkAndRefreshToken } from '@/lib/metaTokenDaemon';
+
+const g = globalThis as unknown as { __aurivonScheduler?: { started: boolean; busy: boolean } };
+
+async function publishDue() {
+  const due = await prisma.marketingAsset.findMany({
+    where: { stav: 'SCHEDULED', schvaleno_kdy: { lte: new Date() } },
+    orderBy: { schvaleno_kdy: 'asc' },
+    take: 1, // jeden příspěvek za tick: rozprostření + denní limit
+  });
+  if (due.length === 0) return;
+
+  const ig = await getInstagramStatus();
+  if (!ig.ready) {
+    const msg = `Čeká na napojení Instagramu: ${ig.problems.join(' ')}`;
+    await prisma.marketingAsset.updateMany({
+      where: { stav: 'SCHEDULED', schvaleno_kdy: { lte: new Date() }, NOT: { chyba_zprava: msg } },
+      data: { chyba_zprava: msg },
+    });
+    return;
+  }
+  if (ig.publishedToday >= ig.dailyLimit) return; // počká na další den
+
+  for (const asset of due) {
+    try {
+      await publishAsset(asset.id);
+      console.log(`[SCHEDULER] Publikováno #${asset.id}`);
+    } catch (err) {
+      console.warn(`[SCHEDULER] Publikace #${asset.id} selhala:`, err instanceof Error ? err.message : err);
+    }
+  }
+}
+
+export function startScheduler() {
+  const state = (g.__aurivonScheduler ??= { started: false, busy: false });
+  if (state.started) return;
+  state.started = true;
+
+  const tick = async () => {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      await publishDue();
+    } catch (err) {
+      console.error('[SCHEDULER] Chyba:', err);
+    } finally {
+      state.busy = false;
+    }
+  };
+
+  const tokenCheck = () => checkAndRefreshToken().catch(err => console.error('[SCHEDULER] Token check:', err));
+
+  setTimeout(tick, 15_000).unref?.();
+  setInterval(tick, 60_000).unref?.();
+  setTimeout(tokenCheck, 30_000).unref?.();
+  setInterval(tokenCheck, 24 * 3600_000).unref?.();
+  console.log('[SCHEDULER] Plánovač publikací a tokenů spuštěn.');
+}

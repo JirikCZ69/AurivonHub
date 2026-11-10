@@ -1,65 +1,56 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Sparkles, Copy, Check, Link as LinkIcon, ChevronDown, ChevronUp } from 'lucide-react';
+import { useState } from 'react';
+import { Sparkles, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card } from './ui/Card';
 
 type Props = {
   orderId: number;
-  brand: string;
-  model: string;
-  initialEbayId?: string;
-  initialChronoId?: string;
-  initialIgUrl?: string;
-  defaultCondition?: string;
-  defaultAccessories?: string[];
+  initialEbayId?: string | null;
+  initialChronoId?: string | null;
+  initialIgUrl?: string | null;
 };
 
-export function AIListingGenerator({
-  orderId,
-  brand,
-  model,
-  initialEbayId,
-  initialChronoId,
-  initialIgUrl,
-  defaultCondition = 'Výborný stav',
-  defaultAccessories = [],
-}: Props) {
+type Outputs = { chrono24?: string; ebay?: string; instagram?: string; source?: 'gemini' | 'ollama' | 'template' };
+
+const SOURCE_LABEL: Record<NonNullable<Outputs['source']>, string> = {
+  gemini: 'Gemini AI',
+  ollama: 'Lokální AI (Ollama)',
+  template: 'Šablona bez AI — AI není dostupná',
+};
+
+export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, initialIgUrl }: Props) {
   const [notes, setNotes] = useState('');
   const [generating, setGenerating] = useState(false);
-  const [outputs, setOutputs] = useState<{ chrono24?: string; ebay?: string; instagram?: string } | null>(null);
+  const [outputs, setOutputs] = useState<Outputs | null>(null);
   const [activeTab, setActiveTab] = useState<'ebay' | 'chrono24' | 'instagram'>('ebay');
   const [copied, setCopied] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   // Platform Links
   const [ebayId, setEbayId] = useState(initialEbayId || '');
   const [chronoId, setChronoId] = useState(initialChronoId || '');
   const [igUrl, setIgUrl] = useState(initialIgUrl || '');
   const [savingLink, setSavingLink] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const handleGenerate = async () => {
     setGenerating(true);
+    setMessage(null);
     try {
       const res = await fetch(`/api/orders/${orderId}/ai-listing`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          condition: defaultCondition,
-          accessories: defaultAccessories,
-          polished: false,
-          notes,
-        }),
+        body: JSON.stringify({ notes }),
       });
       const data = await res.json();
       if (res.ok) {
         setOutputs(data);
       } else {
-        alert(data.error || 'Generování textů selhalo');
+        setMessage({ kind: 'error', text: data.error || 'Generování textů selhalo' });
       }
     } catch {
-      alert('Chyba při komunikaci s AI generátorem.');
+      setMessage({ kind: 'error', text: 'Chyba při komunikaci s AI generátorem.' });
     } finally {
       setGenerating(false);
     }
@@ -72,18 +63,24 @@ export function AIListingGenerator({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const savePlatformId = async (field: string, value: string) => {
+  const savePlatformId = async (field: 'ebayItemId' | 'chrono24Id' | 'instagramUrl', value: string) => {
     setSavingLink(true);
+    setMessage(null);
     try {
-      await fetch(`/api/orders/${orderId}`, {
+      const res = await fetch(`/api/orders/${orderId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [field]: value }),
+        // Prázdná hodnota = null (ID jsou v DB unikátní, dvě prázdná '' by kolidovala).
+        body: JSON.stringify({ [field]: value.trim() || null }),
       });
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 2000);
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || 'Uložení selhalo (ID už možná používá jiná zakázka)');
+      }
+      setMessage({ kind: 'ok', text: 'Uloženo' });
+      setTimeout(() => setMessage(null), 2000);
     } catch (e) {
-      console.error(e);
+      setMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Uložení selhalo' });
     } finally {
       setSavingLink(false);
     }
@@ -155,6 +152,15 @@ export function AIListingGenerator({
           )}
         </div>
 
+        {message && (
+          <p role="status" className={`text-[10.5px] ${message.kind === 'error' ? 'text-red-400' : 'text-emerald-500'}`}>{message.text}</p>
+        )}
+        {outputs?.source && (
+          <p className={`text-[9.5px] uppercase tracking-wider ${outputs.source === 'template' ? 'text-amber-500' : 'text-[var(--text-faint)]'}`}>
+            Zdroj: {SOURCE_LABEL[outputs.source]} · text vychází jen z údajů v zakázce, před zveřejněním ho zkontrolujte
+          </p>
+        )}
+
         {/* Text Display */}
         {outputs ? (
           <textarea
@@ -205,7 +211,7 @@ export function AIListingGenerator({
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {[
                   { label: '✨ Zdůraznit patinu', text: 'Zdůrazni přirozenou sběratelskou patinu ciferníku.' },
-                  { label: '⚙️ Po servisu', text: 'Zdůrazni kompletní servis strojku s vysokou přesností chodu.' },
+                  { label: '⚙️ Po servisu', text: 'Zdůrazni provedený servis podle zapsaných prací a naměřených hodnot.' },
                   { label: '📱 Zkrátit text', text: 'Zkrať popisek na 2 stručné odstavce.' },
                 ].map((chip, i) => (
                   <button

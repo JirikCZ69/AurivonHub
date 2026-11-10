@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Telefon na šířku u mikroskopu (iPhone 13 landscape = 844×390): nízký viewport. */
+@custom-variant short (@media (max-height: 500px));
 
 @theme {
   --radius-sm: 0px;
@@ -150,15 +152,15 @@
 
 @keyframes atelierFadePulseDark {
   0% {
-    box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.9), 0 0 14px 2px rgba(59, 130, 246, 0.55);
-    background-color: rgba(59, 130, 246, 0.2);
+    box-shadow: 0 0 0 1.5px rgba(186, 230, 253, 0.9), 0 0 14px 2px rgba(147, 212, 251, 0.55);
+    background-color: rgba(147, 212, 251, 0.2);
   }
   35% {
-    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.65), 0 0 10px 1px rgba(59, 130, 246, 0.35);
-    background-color: rgba(59, 130, 246, 0.12);
+    box-shadow: 0 0 0 1px rgba(186, 230, 253, 0.65), 0 0 10px 1px rgba(147, 212, 251, 0.35);
+    background-color: rgba(147, 212, 251, 0.12);
   }
   100% {
-    box-shadow: 0 0 0 0px rgba(96, 165, 250, 0), 0 0 0px 0px rgba(59, 130, 246, 0);
+    box-shadow: 0 0 0 0px rgba(186, 230, 253, 0), 0 0 0px 0px rgba(147, 212, 251, 0);
     background-color: transparent;
   }
 }
@@ -189,173 +191,26 @@ p, span, label {
   letter-spacing: 0.05em;
 }
 
-/* ==========================================================================
-   3-WAY CHROMATIC ABERRATION (PHONE ONLY: @media (max-width: 1023px))
-   Subtle luxury optical dispersion distributed across 3 equilateral directions:
-   - 360° / 0° (Straight UP):        RED   (dx: 0px, dy: -0.90px)
-   - 120°      (Down & Right):       GREEN (dx: +0.78px, dy: +0.45px)
-   - 240°      (Down & Left):        BLUE  (dx: -0.78px, dy: +0.45px)
-   Maximum sharpness (0px blur), compact micro-offset (~0.9px)
-   Applied cleanly to ALL text, icons, cards, boxes, and visible border lines.
-   ========================================================================== */
-
-@media (max-width: 1023px) {
-  /* 1. All Text & Typography - Soft, refined needle-sharp dispersion (subtle intensity) */
-  .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6,
-  .dark p, .dark span, .dark label, .dark button, .dark a,
-  .dark input, .dark select, .dark textarea, .dark td, .dark th,
-  .dark li, .dark .font-mono, .dark .app-brand, .dark .chromatic, .dark [class*="text-"] {
-    text-shadow: 
-       0px   -0.70px 0px rgba(255, 45, 75, 0.09),   /* 360° UP - RED */
-       0.60px 0.35px 0px rgba(0, 225, 115, 0.09),   /* 120° DOWN-RIGHT - GREEN */
-      -0.60px 0.35px 0px rgba(25, 145, 255, 0.11);  /* 240° DOWN-LEFT - BLUE */
-  }
-
-  /* Light / White theme text */
-  html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3, html:not(.dark) h4, html:not(.dark) h5, html:not(.dark) h6,
-  html:not(.dark) p, html:not(.dark) span, html:not(.dark) label, html:not(.dark) button, html:not(.dark) a,
-  html:not(.dark) input, html:not(.dark) select, html:not(.dark) textarea, html:not(.dark) td, html:not(.dark) th,
-  html:not(.dark) li, html:not(.dark) .font-mono, html:not(.dark) .app-brand, html:not(.dark) .chromatic, html:not(.dark) [class*="text-"] {
-    text-shadow: 
-       0px   -0.70px 0px rgba(220, 20, 60, 0.08),
-       0.60px 0.35px 0px rgba(0, 160, 75, 0.08),
-      -0.60px 0.35px 0px rgba(15, 120, 230, 0.10);
-  }
-
-  /* 2. All SVG Icons - Unified subtle chromatic drop-shadows with WebKit & cross-browser support */
-  .dark svg,
-  .dark svg path,
-  .dark svg line,
-  .dark svg circle,
-  .dark .lucide,
-  .dark [data-lucide] {
-    overflow: visible !important;
-    -webkit-filter: 
-      drop-shadow(0px -0.70px 0px rgba(255, 45, 75, 0.12))
-      drop-shadow(0.60px 0.35px 0px rgba(0, 225, 115, 0.12))
-      drop-shadow(-0.60px 0.35px 0px rgba(25, 145, 255, 0.14)) !important;
-    filter: 
-      drop-shadow(0px -0.70px 0px rgba(255, 45, 75, 0.12))
-      drop-shadow(0.60px 0.35px 0px rgba(0, 225, 115, 0.12))
-      drop-shadow(-0.60px 0.35px 0px rgba(25, 145, 255, 0.14)) !important;
-  }
-
-  html:not(.dark) svg,
-  html:not(.dark) svg path,
-  html:not(.dark) svg line,
-  html:not(.dark) svg circle,
-  html:not(.dark) .lucide,
-  html:not(.dark) [data-lucide] {
-    overflow: visible !important;
-    -webkit-filter: 
-      drop-shadow(0px -0.70px 0px rgba(220, 20, 60, 0.10))
-      drop-shadow(0.60px 0.35px 0px rgba(0, 160, 75, 0.10))
-      drop-shadow(-0.60px 0.35px 0px rgba(15, 120, 230, 0.12)) !important;
-    filter: 
-      drop-shadow(0px -0.70px 0px rgba(220, 20, 60, 0.10))
-      drop-shadow(0.60px 0.35px 0px rgba(0, 160, 75, 0.10))
-      drop-shadow(-0.60px 0.35px 0px rgba(15, 120, 230, 0.12)) !important;
-  }
-
-  /* 3. Real 4-Sided Visible Boxes (cards, inputs, active button - soft faint intensity) */
-  .dark .bg-\[var\(--bg-card\)\]:not(.border-transparent):not(.bezel-frame),
-  .dark input:not(.border-transparent),
-  .dark select:not(.border-transparent),
-  .dark textarea:not(.border-transparent),
-  .dark .border-blue-500\/40,
-  .dark .border-blue-500 {
-    box-shadow: 
-       0px   -0.70px 0 0 rgba(255, 45, 75, 0.09),   /* 360° UP - RED */
-       0.60px 0.35px 0 0 rgba(0, 225, 115, 0.09),   /* 120° DOWN-RIGHT - GREEN */
-      -0.60px 0.35px 0 0 rgba(25, 145, 255, 0.11);  /* 240° DOWN-LEFT - BLUE */
-  }
-
-  html:not(.dark) .bg-\[var\(--bg-card\)\]:not(.border-transparent):not(.bezel-frame),
-  html:not(.dark) input:not(.border-transparent),
-  html:not(.dark) select:not(.border-transparent),
-  html:not(.dark) textarea:not(.border-transparent),
-  html:not(.dark) .border-blue-500\/40,
-  html:not(.dark) .border-blue-500 {
-    box-shadow: 
-       0px   -0.70px 0 0 rgba(220, 20, 60, 0.08),
-       0.60px 0.35px 0 0 rgba(0, 160, 75, 0.08),
-      -0.60px 0.35px 0 0 rgba(15, 120, 230, 0.10);
-  }
-
-  /* 4. Real Visible Lines Only (Header bottom line, Sidebar dividers, Table rows) */
-  .dark header.app-topnav,
-  .dark aside > div:first-child,
-  .dark table thead tr,
-  .dark table tbody tr {
-    box-shadow: 
-       inset 0 -0.70px 0 0 rgba(255, 45, 75, 0.09),  /* 360° UP - RED (just above the line) */
-       0 0.70px 0 0 rgba(0, 225, 115, 0.09),         /* 120° DOWN-RIGHT - GREEN (just below the line) */
-      -0.60px 0.35px 0 0 rgba(25, 145, 255, 0.11);  /* 240° DOWN-LEFT - BLUE */
-  }
-
-  html:not(.dark) header.app-topnav,
-  html:not(.dark) aside > div:first-child,
-  html:not(.dark) table thead tr,
-  html:not(.dark) table tbody tr {
-    box-shadow: 
-       inset 0 -0.70px 0 0 rgba(220, 20, 60, 0.08),
-       0 0.70px 0 0 rgba(0, 160, 75, 0.08),
-      -0.60px 0.35px 0 0 rgba(15, 120, 230, 0.10);
-  }
-
-  .dark aside > div:last-child {
-    box-shadow: 
-       0 -0.70px 0 0 rgba(255, 45, 75, 0.09),
-       inset 0 0.70px 0 0 rgba(0, 225, 115, 0.09),
-       inset -0.60px 0.35px 0 0 rgba(25, 145, 255, 0.11);
-  }
-
-  html:not(.dark) aside > div:last-child {
-    box-shadow: 
-       0 -0.70px 0 0 rgba(220, 20, 60, 0.08),
-       inset 0 0.70px 0 0 rgba(0, 160, 75, 0.08),
-       inset -0.60px 0.35px 0 0 rgba(15, 120, 230, 0.10);
-  }
-
-  /* 5. Real Visible Vertical Line (Sidebar right divider) */
-  .dark aside {
-    box-shadow: 
-       0.70px 0 0 0 rgba(0, 225, 115, 0.09),         /* 120° RIGHT - GREEN */
-       inset -0.70px 0 0 0 rgba(25, 145, 255, 0.11); /* 240° LEFT - BLUE */
-  }
-
-  html:not(.dark) aside {
-    box-shadow: 
-       0.70px 0 0 0 rgba(0, 160, 75, 0.08),
-       inset -0.70px 0 0 0 rgba(15, 120, 230, 0.10);
-  }
-
-  /* 6. Studio Clock & Large Numbers */
-  .dark .clock-chromatic,
-  .dark .text-4xl, .dark .text-5xl, .dark .text-6xl,
-  .dark .text-7xl, .dark .text-8xl, .dark .text-9xl {
-    text-shadow: 
-       0px   -0.70px 0px rgba(255, 45, 75, 0.09),
-       0.60px 0.35px 0px rgba(0, 225, 115, 0.09),
-      -0.60px 0.35px 0px rgba(25, 145, 255, 0.11);
-  }
-
-  html:not(.dark) .clock-chromatic,
-  html:not(.dark) .text-4xl, html:not(.dark) .text-5xl, html:not(.dark) .text-6xl,
-  html:not(.dark) .text-7xl, html:not(.dark) .text-8xl, html:not(.dark) .text-9xl {
-    text-shadow: 
-       0px   -0.70px 0px rgba(220, 20, 60, 0.08),
-       0.60px 0.35px 0px rgba(0, 160, 75, 0.08),
-      -0.60px 0.35px 0px rgba(15, 120, 230, 0.10);
-  }
+/* Ambientní světlo: velmi slabý kužel světla shora přes celou obrazovku
+   (pozadí, karty, okna i modaly). Neblokuje dotyky ani klikání. */
+.ambient-light {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 75% 60% at 18% -14%, rgba(186, 230, 253, 0.075), rgba(186, 230, 253, 0.024) 55%, transparent 100%);
+}
+html:not(.dark) .ambient-light {
+  mix-blend-mode: normal;
+  background:
+    radial-gradient(ellipse 75% 60% at 18% -14%, rgba(255, 255, 255, 0.4), transparent 100%);
 }
 
-/* PC / Desktop screen (min-width: 1024px) - 100% clean, ZERO chromatic aberration */
-@media (min-width: 1024px) {
-  * {
-    text-shadow: none !important;
-    filter: none !important;
-  }
+/* Telefon na šířku: kompaktnější rozvržení — všechny rem rozměry (odsazení, výšky, mezery) o 12,5 % menší */
+@media (max-height: 500px) {
+  html { font-size: 14px; }
 }
 
 /* Completely remove the floating Next.js "N" dev badge from bottom-left corner */
@@ -369,3 +224,38 @@ nextjs-portal,
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* ==========================================================================
+   SVĚTLÁ PASTELOVÁ PALETA V TMAVÉM REŽIMU
+   Odstíny 300–700 všech akcentních barev jsou v .dark posunuté do světlých tónů
+   (ledově modrá jako hlavní akcent). Tmavé odstíny 800–950 (podklady) zůstávají.
+   ========================================================================== */
+.dark {
+  --color-blue-300: #e0f2fe;   --color-blue-400: #bae6fd;   --color-blue-500: #a5dcfc;   --color-blue-600: #93d4fb;   --color-blue-700: #7cc8f5;
+  --color-sky-300: #e0f2fe;    --color-sky-400: #bae6fd;    --color-sky-500: #a5dcfc;    --color-sky-600: #93d4fb;    --color-sky-700: #7cc8f5;
+  --color-cyan-300: #cffafe;   --color-cyan-400: #a5f3fc;   --color-cyan-500: #90ecf8;   --color-cyan-600: #7be3f2;   --color-cyan-700: #67d6e8;
+  --color-teal-300: #ccfbf1;   --color-teal-400: #99f6e4;   --color-teal-500: #86eedb;   --color-teal-600: #73e4d0;   --color-teal-700: #60d6c2;
+  --color-emerald-300: #d1fae5; --color-emerald-400: #a7f3d0; --color-emerald-500: #95ecc6; --color-emerald-600: #7ee2b6; --color-emerald-700: #6cd3a6;
+  --color-green-300: #dcfce7;  --color-green-400: #bbf7d0;  --color-green-500: #a3f0bd;  --color-green-600: #8ee6ad;  --color-green-700: #7bd89d;
+  --color-amber-300: #fef3c7;  --color-amber-400: #fde68a;  --color-amber-500: #fcdc78;  --color-amber-600: #fbd06a;  --color-amber-700: #f5c35a;
+  --color-yellow-300: #fef9c3; --color-yellow-400: #fef08a; --color-yellow-500: #fde97a; --color-yellow-600: #fbe06b; --color-yellow-700: #f3d45c;
+  --color-orange-300: #ffedd5; --color-orange-400: #fed7aa; --color-orange-500: #fdc999; --color-orange-600: #fcbb88; --color-orange-700: #f7aa76;
+  --color-red-300: #fee2e2;    --color-red-400: #fecaca;    --color-red-500: #fcb8b8;    --color-red-600: #faa5a5;    --color-red-700: #f39494;
+  --color-rose-300: #ffe4e6;   --color-rose-400: #fecdd3;   --color-rose-500: #fdbac3;   --color-rose-600: #fba7b3;   --color-rose-700: #f594a3;
+  --color-pink-300: #fce7f3;   --color-pink-400: #fbcfe8;   --color-pink-500: #f9bde0;   --color-pink-600: #f6aad6;   --color-pink-700: #f097cb;
+  --color-purple-300: #f3e8ff; --color-purple-400: #e9d5ff; --color-purple-500: #dcc2fe; --color-purple-600: #d0aefd; --color-purple-700: #c39bf9;
+  --color-violet-300: #ede9fe; --color-violet-400: #ddd6fe; --color-violet-500: #cfc6fd; --color-violet-600: #c2b5fd; --color-violet-700: #b3a4f8;
+  --color-indigo-300: #e0e7ff; --color-indigo-400: #c7d2fe; --color-indigo-500: #b7c3fd; --color-indigo-600: #a7b4fc; --color-indigo-700: #97a4f6;
+}
+
+/* Plná tlačítka v pastelové barvě potřebují tmavý text (bílý by na nich zanikl). */
+.dark :is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
+          .bg-red-500, .bg-red-600, .bg-red-700, .bg-pink-500, .bg-pink-600, .bg-amber-500, .bg-amber-600,
+          .bg-purple-500, .bg-purple-600, .bg-cyan-500, .bg-cyan-600, .bg-rose-500, .bg-rose-600).text-white,
+.dark :is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
+          .bg-red-500, .bg-red-600, .bg-red-700, .bg-pink-500, .bg-pink-600, .bg-amber-500, .bg-amber-600,
+          .bg-purple-500, .bg-purple-600, .bg-cyan-500, .bg-cyan-600, .bg-rose-500, .bg-rose-600).text-white :is(svg, span),
+.dark :is(.hover\:bg-blue-500, .hover\:bg-blue-600, .hover\:bg-emerald-600, .hover\:bg-red-600, .hover\:bg-red-500):hover.hover\:text-white {
+  color: #0a0f1d !important;
+}
+

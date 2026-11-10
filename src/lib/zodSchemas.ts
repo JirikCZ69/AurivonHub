@@ -14,16 +14,12 @@ export const OrderUpdateSchema = z.object({
   stav: z.string().optional(),
   diagnostika: z.string().nullable().optional(),
   cena_odhad: z.number().nullable().optional(),
-  zaloha: z.number().nullable().optional(),
   cena_prace: z.number().nullable().optional(),
   naklady_ostatni: z.number().nullable().optional(),
-  
+
   deadline: z.string().or(z.date()).nullable().optional(),
   prijato_kdy: z.string().or(z.date()).optional(),
-  prijato_datum: z.string().or(z.date()).nullable().optional(),
   dokonceno_kdy: z.string().or(z.date()).nullable().optional(),
-  dokonceno_datum: z.string().or(z.date()).nullable().optional(),
-  predano_datum: z.string().or(z.date()).nullable().optional(),
   eshop_publikovano: z.boolean().optional(),
   eshop_publikovano_kdy: z.string().or(z.date()).nullable().optional(),
   eshop_vybrane: z.boolean().optional(),
@@ -69,7 +65,7 @@ export const OrderUpdateSchema = z.object({
 
   timegrapher_in: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
   timegrapher_out: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
-}).passthrough();
+}); // Bez .passthrough(): neznámá pole se zahodí, místo aby shodila Prisma update (HTTP 500).
 
 export const PartSchema = z.object({
   nazev: z.string().min(1, 'Název je povinný'),

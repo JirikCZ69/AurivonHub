@@ -12,9 +12,9 @@ export function OrientationGuard() {
     // Attempt standard Screen Orientation API lock
     try {
       if (typeof window !== 'undefined' && 'screen' in window && screen.orientation && 'lock' in screen.orientation) {
-        (screen.orientation.lock as any)('landscape').catch(() => {});
+        (screen.orientation as ScreenOrientation & { lock: (o: string) => Promise<void> }).lock('landscape').catch(() => {});
       }
-    } catch (_) {}
+    } catch { /* lock není podporován (iOS Safari) */ }
 
     const checkOrientation = () => {
       // Check if mobile/tablet screen AND in portrait

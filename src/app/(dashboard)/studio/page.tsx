@@ -8,10 +8,8 @@ import {
   Video, 
   Scissors, 
   CheckCircle2, 
-  AlertCircle, 
   Download, 
   ChevronRight,
-  Sparkles,
   RefreshCw,
   Film
 } from 'lucide-react';
@@ -113,22 +111,29 @@ export default function StudioPage() {
       const data = await res.json();
       if (data.success && Array.isArray(data.orders)) {
         setOrders(data.orders);
-        if (data.orders.length > 0 && !selectedOrderId) {
-          setSelectedOrderId(data.orders[0].id);
-          const mat = data.orders[0].material_pouzdra?.toLowerCase() || '';
-          if (mat.includes('zlat') || mat.includes('gold')) setMaterial('gold');
-          else if (mat.includes('titan')) setMaterial('titanium');
-          else setMaterial('steel');
-        }
+        setSelectedOrderId(prev => {
+          if (prev !== null) return prev;
+          if (data.orders.length > 0) {
+            const first = data.orders[0];
+            const mat = first.material_pouzdra?.toLowerCase() || '';
+            if (mat.includes('zlat') || mat.includes('gold')) setMaterial('gold');
+            else if (mat.includes('titan')) setMaterial('titanium');
+            else setMaterial('steel');
+            return first.id;
+          }
+          return null;
+        });
       }
     } catch (err) {
       console.error('Failed to load studio orders', err);
     } finally {
       setLoadingOrders(false);
     }
-  }, [selectedOrderId]);
+  }, []);
 
   useEffect(() => {
+    // Načtení zakázek při mountu (setState až po await fetch).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadOrders();
   }, [loadOrders]);
 
@@ -351,12 +356,12 @@ export default function StudioPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8 max-h-[500px]:space-y-3">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8 short:space-y-3">
       {/* Top Header - Unified luxury atelier styling */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <Video className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
-          <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0 chromatic">
+          <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
             Studio & Reels
           </h1>
           <span className="hidden sm:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono">
@@ -528,7 +533,7 @@ export default function StudioPage() {
                 <div className="text-[10px] tracking-[0.25em] uppercase text-blue-400 font-mono mb-3 animate-pulse">
                   Synchronizace se spouští iPhonu
                 </div>
-                <div className="text-7xl sm:text-9xl font-mono font-light text-[var(--text-main)] tracking-tighter mb-4 sm:mb-6 clock-chromatic">
+                <div className="text-7xl sm:text-9xl font-mono font-light text-[var(--text-main)] tracking-tighter mb-4 sm:mb-6">
                   {countdown === 0 ? 'START' : countdown}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] uppercase tracking-widest font-mono">
@@ -548,7 +553,7 @@ export default function StudioPage() {
                       Záznam aktivní
                     </span>
                   </div>
-                  <div className="text-4xl sm:text-6xl md:text-7xl font-mono font-light tracking-wider text-[var(--text-main)] clock-chromatic">
+                  <div className="text-4xl sm:text-6xl md:text-7xl font-mono font-light tracking-wider text-[var(--text-main)]">
                     {formatTime(elapsedSeconds)}
                   </div>
                 </div>
@@ -583,13 +588,13 @@ export default function StudioPage() {
                     }}
                     className={`w-full max-w-2xl min-h-[110px] sm:min-h-[140px] md:min-h-[180px] p-4 sm:p-6 rounded-sm border-2 transition-all duration-150 select-none flex flex-col items-center justify-center cursor-pointer text-center touch-manipulation ${
                       isActionActive
-                        ? 'border-amber-500 dark:border-amber-400 bg-amber-500/10 dark:bg-amber-950/40 shadow-[0_0_24px_rgba(245,158,11,0.25)] scale-[0.99]'
+                        ? 'border-amber-500 dark:border-amber-400 bg-amber-500/10 dark:bg-amber-950/40 shadow-[0_0_24px_color-mix(in_srgb,var(--color-amber-500)_25%,transparent)] scale-[0.99]'
                         : 'border-[var(--border-strong)] bg-[var(--bg-main)] hover:border-blue-500/50'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-2 sm:mb-3">
                       <span className={`w-3 h-3 rounded-full ${
-                        isActionActive ? 'bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.8)]' : 'bg-slate-400 dark:bg-slate-600'
+                        isActionActive ? 'bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_color-mix(in_srgb,var(--color-amber-500)_80%,transparent)]' : 'bg-slate-400 dark:bg-slate-600'
                       }`} />
                       <span className={`text-[10px] sm:text-xs uppercase tracking-[0.2em] font-mono ${
                         isActionActive ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-[var(--text-muted)]'

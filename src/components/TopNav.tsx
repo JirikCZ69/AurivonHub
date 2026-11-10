@@ -1,7 +1,18 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Sun, Moon, Server, Database, Activity, ExternalLink } from 'lucide-react';
+import { User, Sun, Moon, Server, Database, Activity, ExternalLink, Sparkles, Camera } from 'lucide-react';
+
+type ServiceState = { ok: boolean; detail?: string };
+type SystemStatus = Record<'database' | 'pcAgent' | 'gemini' | 'instagram' | 'ebay', ServiceState>;
+
+const SERVICES = [
+  { key: 'database', label: 'Databáze SQLite', Icon: Database },
+  { key: 'pcAgent', label: 'PC Agent (port 8301)', Icon: Activity },
+  { key: 'gemini', label: 'Gemini AI', Icon: Sparkles },
+  { key: 'instagram', label: 'Instagram (Meta API)', Icon: Camera },
+  { key: 'ebay', label: 'eBay API', Icon: ExternalLink },
+] as const;
 
 export function TopNav() {
   const [isDark, setIsDark] = useState(() => {
@@ -11,14 +22,18 @@ export function TopNav() {
     return true;
   });
   const [isSystemOpen, setIsSystemOpen] = useState(false);
-  const [agentOnline, setAgentOnline] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<SystemStatus | null>(null);
 
+  // Stav se načítá až při otevření panelu — ne při každém přechodu mezi stránkami.
   useEffect(() => {
-    fetch('/api/agent/status')
-      .then(res => res.json())
-      .then(d => setAgentOnline(!!d.online))
-      .catch(() => setAgentOnline(false));
-  }, []);
+    if (!isSystemOpen) return;
+    let alive = true;
+    fetch('/api/system/status', { cache: 'no-store' })
+      .then(res => (res.ok ? res.json() : null))
+      .then(d => { if (alive && d) setStatus(d); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [isSystemOpen]);
 
   const toggleTheme = () => {
     const next = !isDark;
@@ -34,13 +49,9 @@ export function TopNav() {
 
   return (
     <header 
-      className="app-topnav h-12 sm:h-14 lg:h-16 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] z-20 flex-shrink-0 px-4 sm:px-6 md:px-8 max-h-[500px]:px-3.5 relative min-w-0"
+      className="app-topnav h-12 sm:h-14 lg:h-16 short:h-12 flex items-center justify-between border-b border-[var(--border-color)] bg-[var(--bg-main)] z-20 flex-shrink-0 px-4 sm:px-6 md:px-8 short:px-3.5 relative min-w-0"
     >
-      <div className="flex items-center gap-2">
-        <h2 className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-[var(--text-muted)] uppercase chromatic">
-          Aurivon Hub
-        </h2>
-      </div>
+      <div aria-hidden="true" />
 
       <div className="flex items-center gap-2 sm:gap-4">
         
@@ -48,6 +59,8 @@ export function TopNav() {
         <div className="relative">
           <button 
             onClick={() => setIsSystemOpen(!isSystemOpen)}
+            aria-expanded={isSystemOpen}
+            aria-label="Stav služeb"
             className={`flex items-center gap-1.5 px-2.5 h-7 sm:h-8 transition-colors border rounded-sm ${
               isSystemOpen 
                 ? 'bg-blue-600/10 border-blue-500/50 text-blue-500' 
@@ -67,30 +80,26 @@ export function TopNav() {
                 <h3 className="text-[9px] font-semibold tracking-widest uppercase text-[var(--text-main)]">Stav Služeb</h3>
               </div>
               <div className="p-1.5 space-y-1">
-                <div className="flex items-center justify-between p-1.5 hover:bg-[var(--bg-hover)] transition-colors">
-                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-main)] font-medium">
-                    <Database className="w-3 h-3 text-[var(--text-faint)]" /> Databáze SQLite
-                  </div>
-                  <span className="text-[8px] uppercase tracking-widest bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 border border-emerald-500/20">Online</span>
-                </div>
-                <div className="flex items-center justify-between p-1.5 hover:bg-[var(--bg-hover)] transition-colors">
-                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-main)] font-medium">
-                    <Activity className="w-3 h-3 text-[var(--text-faint)]" /> Windows Agent
-                  </div>
-                  <span className={`text-[8px] uppercase tracking-widest px-1.5 py-0.5 border ${
-                    agentOnline 
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' 
-                      : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
-                  }`}>
-                    {agentOnline === null ? '...' : agentOnline ? 'Online' : 'Odpojeno'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between p-1.5 hover:bg-[var(--bg-hover)] transition-colors">
-                  <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-main)] font-medium">
-                    <ExternalLink className="w-3 h-3 text-[var(--text-faint)]" /> eBay API
-                  </div>
-                  <span className="text-[8px] uppercase tracking-widest bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 border border-emerald-500/20">Keys OK</span>
-                </div>
+                {SERVICES.map(({ key, label, Icon }) => {
+                  const st = status?.[key];
+                  return (
+                    <div key={key} className="flex items-center justify-between gap-2 p-1.5 hover:bg-[var(--bg-hover)] transition-colors" title={st?.detail || undefined}>
+                      <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--text-main)] font-medium min-w-0">
+                        <Icon className="w-3 h-3 text-[var(--text-faint)] flex-shrink-0" aria-hidden /> <span className="truncate">{label}</span>
+                      </div>
+                      <span className={`text-[8px] uppercase tracking-widest px-1.5 py-0.5 border flex-shrink-0 ${
+                        !st ? 'text-[var(--text-faint)] border-[var(--border-color)]'
+                          : st.ok ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                      }`}>
+                        {!st ? '…' : st.ok ? 'OK' : key === 'ebay' ? 'Ručně' : 'Nenapojeno'}
+                      </span>
+                    </div>
+                  );
+                })}
+                {status && Object.values(status).some(s => !s.ok) && (
+                  <p className="px-1.5 pt-1 text-[9px] leading-snug text-[var(--text-faint)]">Podrobnosti po najetí myší · nastavení v sekci Nastavení.</p>
+                )}
               </div>
             </div>
           )}

@@ -35,12 +35,38 @@ async function atomicWriteFile(targetPath: string, content: string): Promise<voi
   }
 }
 
+// Rozložené na části: Turbopack by jinak cestu staticky trasoval jako asset a build by spadl.
+const DEFAULT_WEB_ROOT = ['C:', 'Aurivon', 'AurivonWeb'].join(path.sep);
+
+/**
+ * Cílové soubory katalogu AurivonWeb. STATIC_SITE_INVENTORY_PATH může ukazovat na
+ * inventory.js i inventory.json — z něj se odvodí kořen webu. Vždy zapisujeme OBA soubory:
+ *   assets/js/inventory.js    (načítá index.html)
+ *   assets/data/inventory.json (strojově čitelná kopie, požadavek PRD)
+ */
+function resolveWebTargets(): { js: string; json: string } | null {
+  const configured = process.env.STATIC_SITE_INVENTORY_PATH;
+  let root = DEFAULT_WEB_ROOT;
+  if (configured) {
+    const norm = path.normalize(/*turbopackIgnore: true*/ configured);
+    const idx = norm.toLowerCase().lastIndexOf(`${path.sep}assets${path.sep}`);
+    root = idx >= 0 ? norm.slice(0, idx) : path.dirname(norm);
+  }
+  if (!fsSync.existsSync(/*turbopackIgnore: true*/ path.join(root, 'assets'))) return null;
+  return {
+    js: path.join(root, 'assets', 'js', 'inventory.js'),
+    json: path.join(root, 'assets', 'data', 'inventory.json'),
+  };
+}
+
+const formatPrice = (price: number | null) =>
+  price ? Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : 'Na dotaz';
+
 export async function syncToWeb() {
   try {
     const orders = await prisma.zakazka.findMany({
-      where: {
-        OR: [{ stav: 'Na prodej' }, { stav: 'Prodano' }, { stav: 'Prodáno' }]
-      }
+      where: { stav: { in: ['Na prodej', 'Prodano', 'Prodáno'] } },
+      orderBy: { id: 'asc' },
     });
 
     const inventoryItems = orders.map(order => {
@@ -55,11 +81,6 @@ export async function syncToWeb() {
         if (diffDays <= 7) badge = 'new';
         else if (order.eshop_vybrane) badge = 'featured';
       }
-
-      const formatPrice = (price: any) => {
-        if (!price) return 'Na dotaz';
-        return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-      };
 
       return {
         id: order.id,
@@ -97,20 +118,14 @@ export async function syncToWeb() {
     await atomicWriteFile(publicJsonPath, jsonStr);
     targetsUpdated.push(publicJsPath);
 
-    // Target 2: External AurivonWeb repository if present
-    const webDirs: string[] = [];
-    if (process.env.STATIC_SITE_INVENTORY_PATH) {
-      webDirs.push(process.env.STATIC_SITE_INVENTORY_PATH);
-    }
-    webDirs.push(['C:', 'Aurivon', 'AurivonWeb', 'assets', 'js', 'inventory.js'].join(path.sep));
-
-    for (const webPath of webDirs) {
-      if (fsSync.existsSync(path.dirname(webPath))) {
-        await atomicWriteFile(webPath, newArrayStr);
-        targetsUpdated.push(webPath);
-        console.log(`[SYNC] Atomic Write-Sync-Rename completed for ${webPath}`);
-        break;
-      }
+    // Target 2: External AurivonWeb repository (JS i JSON, aby se nikdy nerozešly)
+    const web = resolveWebTargets();
+    if (web) {
+      await atomicWriteFile(web.js, newArrayStr);
+      await atomicWriteFile(web.json, jsonStr + '\n');
+      targetsUpdated.push(web.js, web.json);
+    } else {
+      console.warn('[SYNC] AurivonWeb nenalezen — katalog webu nebyl aktualizován.');
     }
 
     console.log(`[SYNC SUCCESS] Synchronized ${inventoryItems.length} watches to ${targetsUpdated.length} targets.`);

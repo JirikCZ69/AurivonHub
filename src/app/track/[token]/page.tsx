@@ -1,8 +1,12 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { CheckCircle2, Clock, ShieldCheck, Wrench, FileText, ArrowRight, Sparkles } from 'lucide-react';
+import { ShieldCheck, FileText, ArrowRight, Sparkles } from 'lucide-react';
+
+function fmtTg(v: number | null | undefined, digits: number, signed: boolean, unit: string): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  return `${signed && v > 0 ? '+' : ''}${v.toFixed(digits)}${unit}`;
+}
 
 export default function CustomerTrackPage({ params }: { params: Promise<{ token: string }> }) {
   const resolvedParams = use(params);
@@ -11,6 +15,8 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Všechny hooky musí být volány před podmíněnými returny (jinak React #310).
+  const [activePhoto, setActivePhoto] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -56,8 +62,6 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
     );
   }
 
-  const [activePhoto, setActivePhoto] = useState<string | null>(null);
-
   const steps = [
     { num: 1, label: 'Příjem', desc: 'Evidováno v ateliéru' },
     { num: 2, label: 'Diagnostika', desc: 'Vstupní měření a audit' },
@@ -73,7 +77,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
       <header className="border-b border-zinc-800/80 bg-zinc-950/70 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-2xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.6)]" />
+            <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_10px_color-mix(in_srgb,var(--color-amber-400)_60%,transparent)]" />
             <span className="text-xs font-bold tracking-[0.25em] uppercase text-zinc-200">AURIVON ATELIER</span>
           </div>
           <span className="text-[10px] uppercase tracking-widest text-zinc-400 bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">
@@ -95,18 +99,20 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           <h1 className="text-2xl font-bold tracking-tight text-white mb-1">
             {data.brand} <span className="font-light text-zinc-300">{data.model}</span>
           </h1>
-          <p className="text-xs text-zinc-400">
-            Zákazník: <strong className="text-zinc-200 font-medium">{data.customerName}</strong>
-          </p>
+          {data.customerName && (
+            <p className="text-xs text-zinc-400">
+              Zákazník: <strong className="text-zinc-200 font-medium">{data.customerName}</strong>
+            </p>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 pt-6 border-t border-zinc-800/80 text-xs">
             <div>
               <span className="text-[10px] uppercase tracking-widest text-zinc-400 block mb-0.5">Kalibr</span>
-              <span className="font-mono text-zinc-200">{data.caliber || 'Originální'}</span>
+              <span className="font-mono text-zinc-200">{data.caliber || 'Neuvedeno'}</span>
             </div>
             <div>
               <span className="text-[10px] uppercase tracking-widest text-zinc-400 block mb-0.5">Pouzdro</span>
-              <span className="text-zinc-200">{data.caseMaterial || 'Ocel'}</span>
+              <span className="text-zinc-200">{data.caseMaterial || 'Neuvedeno'}</span>
             </div>
             <div>
               <span className="text-[10px] uppercase tracking-widest text-zinc-400 block mb-0.5">Výrobní číslo</span>
@@ -135,7 +141,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
                 <div key={st.num} className="relative flex items-start gap-4">
                   <div className={`absolute -left-6 top-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
                     isDone 
-                      ? 'bg-amber-400 text-zinc-950 shadow-[0_0_8px_rgba(251,191,36,0.5)]' 
+                      ? 'bg-amber-400 text-zinc-950 shadow-[0_0_8px_color-mix(in_srgb,var(--color-amber-400)_50%,transparent)]' 
                       : 'bg-zinc-900 text-zinc-400 border border-zinc-700'
                   }`}>
                     {isDone ? '✓' : st.num}
@@ -202,25 +208,26 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
             <div className="grid grid-cols-3 gap-3">
               <div className="p-3 bg-zinc-950/70 border border-zinc-800 rounded-xl text-center">
                 <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Odchylka</span>
-                <span className="font-mono text-base font-bold text-emerald-400">{data.timegrapher.rate} s/d</span>
+                <span className="font-mono text-base font-bold text-emerald-400">{fmtTg(data.timegrapher.rate, 1, true, ' s/d')}</span>
               </div>
               <div className="p-3 bg-zinc-950/70 border border-zinc-800 rounded-xl text-center">
                 <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Amplituda</span>
-                <span className="font-mono text-base font-bold text-zinc-100">{data.timegrapher.amplitude}°</span>
+                <span className="font-mono text-base font-bold text-zinc-100">{fmtTg(data.timegrapher.amplitude, 0, false, '°')}</span>
               </div>
               <div className="p-3 bg-zinc-950/70 border border-zinc-800 rounded-xl text-center">
                 <span className="text-[9px] uppercase tracking-widest text-zinc-400 block mb-1">Kulhavost</span>
-                <span className="font-mono text-base font-bold text-zinc-100">{data.timegrapher.beatError} ms</span>
+                <span className="font-mono text-base font-bold text-zinc-100">{fmtTg(data.timegrapher.beatError, 2, false, ' ms')}</span>
               </div>
             </div>
             <p className="text-[10px] text-zinc-400 text-center">
-              Laboratorní měření v referenčních polohách.
+              Výstupní měření po seřízení · poloha {data.timegrapher.position}
+              {data.timegrapher.positionsCount > 1 ? ` (celkem ${data.timegrapher.positionsCount} polohy v protokolu)` : ''}.
             </p>
           </div>
         )}
 
         {/* Service Protocol Download Banner */}
-        {data.hasProtocol && (
+        {data.hasProtocol && data.protocolUrl && (
           <div className="p-6 bg-gradient-to-r from-amber-950/30 to-zinc-900/60 border border-amber-500/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <p className="text-xs font-bold uppercase tracking-widest text-amber-300 flex items-center justify-center sm:justify-start gap-1.5">
@@ -235,7 +242,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
               href={data.protocolUrl}
               target="_blank"
               rel="noreferrer"
-              className="w-full sm:w-auto px-5 py-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition-colors shadow-[0_0_20px_rgba(251,191,36,0.3)] text-center flex items-center justify-center gap-2 whitespace-nowrap"
+              className="w-full sm:w-auto px-5 py-3 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs uppercase tracking-widest rounded-xl transition-colors shadow-[0_0_20px_color-mix(in_srgb,var(--color-amber-400)_30%,transparent)] text-center flex items-center justify-center gap-2 whitespace-nowrap"
             >
               Zobrazit protokol <ArrowRight className="w-3.5 h-3.5" />
             </a>

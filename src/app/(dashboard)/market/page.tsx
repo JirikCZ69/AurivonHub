@@ -34,24 +34,27 @@ export default function MarketRadar() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const handleCopilotGenerate = () => {
-    if (!copilotInput) return;
+  const handleCopilotGenerate = async () => {
+    if (!copilotInput.trim()) return;
     setCopilotGenerating(true);
-    // Simulate Local LLM response
-    setTimeout(() => {
-      setCopilotResult(
-        "Analýza inzerátu: Zmíněno 'poškrábané sklíčko' a leží na webu 42 dní.\n\n" +
-        "Návrh zprávy (EN):\n" +
-        "'Hi there, I noticed this has been listed for a while and the crystal needs a full replacement. " +
-        "I'm a serious buyer ready to pay immediately via wire, but given the condition, my best offer is 25% below asking. Let me know if we have a deal.'\n\n" +
-        "Vyjednávací síla: Vysoká (Part-out hodnota převyšuje požadovanou cenu)."
-      );
+    setCopilotResult('');
+    try {
+      const res = await fetch('/api/market/copilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listing: copilotInput }),
+      });
+      const data = await res.json();
+      setCopilotResult(res.ok ? data.result : `⚠ ${data.error || 'Analýza selhala'}`);
+    } catch {
+      setCopilotResult('⚠ Server neodpovídá.');
+    } finally {
       setCopilotGenerating(false);
-    }, 1500);
+    }
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-10">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-10 short:space-y-4">
       
       {/* HEADER & SEARCH */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--border-color)] pb-3 sm:pb-4 gap-3">
@@ -77,19 +80,29 @@ export default function MarketRadar() {
       {alerts.length > 0 && (
         <div>
           <h2 className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-faint)] mb-4">Aktivní strategie</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
-            {alerts.slice(0, 3).map((alert: any) => (
-              <div key={alert.id} className={`p-4 sm:p-5 border rounded-sm transition-colors ${
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 short:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 short:gap-2">
+            {alerts.slice(0, 6).map((alert: any) => (
+              <div key={alert.id} className={`p-4 sm:p-5 short:p-3 border rounded-sm transition-colors ${
                 alert.type === 'warning' ? 'border-amber-500/30 bg-amber-500/10 dark:border-amber-900/50 dark:bg-amber-950/20' : 
                 alert.type === 'opportunity' ? 'border-emerald-500/30 bg-emerald-500/10 dark:border-emerald-900/50 dark:bg-emerald-950/20' : 
                 'border-blue-500/30 bg-blue-500/10 dark:border-blue-900/50 dark:bg-blue-950/20'
               }`}>
-                <h3 className={`text-xs font-semibold uppercase tracking-widest mb-2 ${
+                <h3 className={`text-xs short:text-[10.5px] font-semibold uppercase tracking-widest mb-2 short:mb-1 ${
                   alert.type === 'warning' ? 'text-amber-600 dark:text-amber-400' : 
                   alert.type === 'opportunity' ? 'text-emerald-600 dark:text-emerald-400' : 
                   'text-blue-600 dark:text-blue-400'
                 }`}>{alert.title}</h3>
-                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">{alert.message}</p>
+                <p className="text-[11px] short:text-[10px] leading-relaxed short:leading-snug text-[var(--text-muted)]">{alert.message}</p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetch('/api/market/alerts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: alert.id }) });
+                    if (res.ok) setAlerts(prev => prev.filter(a => a.id !== alert.id));
+                  }}
+                  className="mt-3 short:mt-2 text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors"
+                >
+                  Vyřízeno ✓
+                </button>
               </div>
             ))}
           </div>
@@ -107,7 +120,8 @@ export default function MarketRadar() {
             rows={3} 
             value={copilotInput}
             onChange={(e) => setCopilotInput(e.target.value)}
-            placeholder="Vložte text nebo odkaz inzerátu pro analýzu a vyjednávací strategii..." 
+            placeholder="Vložte text inzerátu (popis, stav, cena) — odkaz samotný AI neotevře…"
+            aria-label="Text inzerátu pro analýzu"
             className="w-full px-4 py-3 bg-[var(--bg-card)] border border-[var(--border-color)] text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] placeholder-[var(--text-faint)] resize-none rounded-sm transition-colors"
           ></textarea>
           <button 

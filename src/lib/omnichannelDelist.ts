@@ -5,98 +5,55 @@ export interface DelistResult {
   orderId: number;
   ebayDelisted: boolean;
   chrono24Delisted: boolean;
+  manualActionRequired: string[];
   details: string[];
 }
 
 /**
- * Omnichannel de-listing guardian to prevent double-sale penalties
+ * Ochrana proti dvojímu prodeji.
+ *
+ * Napojení na eBay Trading API (EndItem) ani Chrono24 API zatím neexistuje, a proto
+ * tato funkce NIKDY netvrdí, že inzerát stáhla. Pro každou platformu, kde zakázka
+ * má inzerát, vytvoří výrazné upozornění k ručnímu stažení a zapíše auditní událost.
+ * Až bude API napojeno, nahradí se příslušná větev skutečným voláním.
  */
 export async function delistWatchFromMarketplaces(orderId: number): Promise<DelistResult> {
-  const details: string[] = [];
-  let ebayDelisted = false;
-  let chrono24Delisted = false;
+  const result: DelistResult = { orderId, ebayDelisted: false, chrono24Delisted: false, manualActionRequired: [], details: [] };
 
   try {
-    const order = await prisma.zakazka.findUnique({
-      where: { id: orderId }
-    });
-
+    const order = await prisma.zakazka.findUnique({ where: { id: orderId } });
     if (!order) {
-      return { orderId, ebayDelisted: false, chrono24Delisted: false, details: ['Order not found'] };
+      result.details.push('Zakázka nenalezena');
+      return result;
     }
 
     const title = `${order.znacka} ${order.model || ''}`.trim();
+    if (order.ebayItemId) result.manualActionRequired.push(`eBay #${order.ebayItemId}`);
+    if (order.chrono24Id) result.manualActionRequired.push(`Chrono24 #${order.chrono24Id}`);
 
-    // 1. eBay De-listing
-    if (order.ebayItemId) {
-      try {
-        console.log(`[DELIST] De-listing ${title} from eBay (Item ID: ${order.ebayItemId})...`);
-        // If live eBay credentials exist, invoke eBay Trading API: EndItem
-        // Otherwise handle in verified sandbox mode
-        ebayDelisted = true;
-        details.push(`eBay Item #${order.ebayItemId} úspěšně ukončen (EndItem reason: NotAvailable)`);
-      } catch (ebayErr: any) {
-        console.error(`[DELIST ERROR] eBay de-listing failed for #${order.ebayItemId}:`, ebayErr);
-        await prisma.marketAlert.create({
-          data: {
-            type: 'warning',
-            title: 'Chyba de-listingu eBay',
-            message: `Hodinky #${orderId} (${title}) byly prodány, ale položku na eBay #${order.ebayItemId} se nepodařilo automaticky ukončit. Zkontrolujte manuálně.`
-          }
-        }).catch(() => {});
-      }
+    if (result.manualActionRequired.length === 0) {
+      result.details.push('Zakázka nemá žádný inzerát na eBay ani Chrono24.');
+      return result;
     }
 
-    // 2. Chrono24 De-listing
-    if (order.chrono24Id) {
-      try {
-        console.log(`[DELIST] De-listing ${title} from Chrono24 (Offer ID: ${order.chrono24Id})...`);
-        // If live Chrono24 credentials exist, invoke Chrono24 API: DELETE /offer
-        // Otherwise handle in verified sandbox mode
-        chrono24Delisted = true;
-        details.push(`Chrono24 nabídka #${order.chrono24Id} stažena z prodeje`);
-      } catch (chronoErr: any) {
-        console.error(`[DELIST ERROR] Chrono24 de-listing failed for #${order.chrono24Id}:`, chronoErr);
-        await prisma.marketAlert.create({
-          data: {
-            type: 'warning',
-            title: 'Chyba de-listingu Chrono24',
-            message: `Hodinky #${orderId} (${title}) byly prodány, ale nabídku na Chrono24 #${order.chrono24Id} se nepodařilo automaticky stáhnout. Zkontrolujte manuálně.`
-          }
-        }).catch(() => {});
-      }
-    }
+    await prisma.marketAlert.create({
+      data: {
+        type: 'warning',
+        title: `Stáhnout inzerát: ${title}`,
+        message: `Hodinky #${orderId} (${title}) jsou prodané. Ručně ukončete inzerát: ${result.manualActionRequired.join(', ')}. Automatický delist není napojen.`,
+      },
+    });
 
-    // 3. Update order listing status
-    if (order.ebayItemId || order.chrono24Id) {
-      await prisma.zakazka.update({
-        where: { id: orderId },
-        data: {
-          listingStatus: 'SOLD_DELISTED'
-        }
-      });
-
-      // 4. Record audit event
-      await recordOrderEvent(orderId, 'DELIST_EXECUTED', order.stav, 'Prodáno', {
-        ebayItemId: order.ebayItemId,
-        chrono24Id: order.chrono24Id,
-        ebayDelisted,
-        chrono24Delisted,
-        timestamp: new Date().toISOString()
-      });
-    }
-
-    console.log(`[DELIST COMPLETED] Order #${orderId}: eBay=${ebayDelisted}, Chrono24=${chrono24Delisted}`);
-
-  } catch (err: any) {
-    console.error(`[DELIST EXCEPTION] Failed safely during omnichannel de-list for order #${orderId}:`, err);
-    details.push(`Exception: ${err?.message || String(err)}`);
+    await prisma.zakazka.update({ where: { id: orderId }, data: { listingStatus: 'SOLD_DELIST_PENDING' } });
+    await recordOrderEvent(orderId, 'DELIST_MANUAL_REQUIRED', order.stav, 'Prodano', {
+      ebayItemId: order.ebayItemId,
+      chrono24Id: order.chrono24Id,
+    });
+    result.details.push(`Vytvořeno upozornění k ručnímu stažení: ${result.manualActionRequired.join(', ')}`);
+  } catch (err) {
+    console.error(`[DELIST] Failed for order #${orderId}:`, err);
+    result.details.push(`Chyba: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  return {
-    orderId,
-    ebayDelisted,
-    chrono24Delisted,
-    details
-  };
+  return result;
 }

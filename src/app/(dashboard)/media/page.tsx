@@ -22,6 +22,7 @@ interface MarketingAsset {
   faze: string;
   typ: string;
   stav: string;
+  chyba_zprava?: string | null;
   video_cesta?: string | null;
   thumbnail_cesta?: string | null;
   hook_index: number;
@@ -62,6 +63,52 @@ export default function MediaPage() {
   const [showSafeZone, setShowSafeZone] = useState<Record<number, boolean>>({});
   const [copiedCaptionId, setCopiedCaptionId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [igStatus, setIgStatus] = useState<{ ready: boolean; problems: string[] } | null>(null);
+  const [publishingId, setPublishingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch('/api/social/status').then(r => (r.ok ? r.json() : null)).then(d => d && setIgStatus(d)).catch(() => {});
+  }, []);
+
+  /** Upravený popisek se uloží při opuštění pole — dřív se bez AI úpravy nebo naplánování ztratil. */
+  const persistCaption = async (asset: MarketingAsset) => {
+    const edited = captionEdits[asset.id];
+    if (edited === undefined || edited === (asset.titulek || '')) return;
+    const res = await fetch('/api/social/assets', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: asset.id, titulek: edited }),
+    }).catch(() => null);
+    if (res?.ok) {
+      setAssets(prev => prev.map(a => (a.id === asset.id ? { ...a, titulek: edited } : a)));
+    } else {
+      setFeedbackMsg({ type: 'error', text: 'Popisek se nepodařilo uložit.' });
+    }
+  };
+
+  const handlePublishNow = async (asset: MarketingAsset) => {
+    const caption = captionEdits[asset.id] !== undefined ? captionEdits[asset.id] : (asset.titulek || '');
+    if (!confirm(`Publikovat ${asset.typ === 'REEL' ? 'Reel' : 'post'} „${asset.zakazka?.znacka} ${asset.zakazka?.model || ''}" na Instagram hned teď?`)) return;
+    setPublishingId(asset.id);
+    setFeedbackMsg({ type: 'info', text: 'Odesílám na Instagram… (zpracování videa Metou může trvat několik minut)' });
+    try {
+      const res = await fetch('/api/social/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assetId: asset.id, caption }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Publikace selhala');
+      setFeedbackMsg({ type: 'success', text: data.permalink ? `Publikováno: ${data.permalink}` : 'Publikováno na Instagram.' });
+      setScheduleModalOpen(false);
+      fetchAssets();
+    } catch (err) {
+      setFeedbackMsg({ type: 'error', text: err instanceof Error ? err.message : 'Publikace selhala' });
+      fetchAssets();
+    } finally {
+      setPublishingId(null);
+    }
+  };
 
   const handleCopyCaption = (assetId: number, text: string) => {
     navigator.clipboard.writeText(text);
@@ -82,9 +129,10 @@ export default function MediaPage() {
 
       const data = await res.json();
       if (res.ok && data.asset) {
-        setFeedbackMsg({ 
-          type: 'success', 
-          text: `Reel byl úspěšně vyrenderován za ${data.cutter?.render_time_sec || 8}s s ASMR zvukem a 9:16 ořezem!` 
+        const secs = Number(data.cutter?.render_time_sec);
+        setFeedbackMsg({
+          type: 'success',
+          text: Number.isFinite(secs) ? `Reel vyrenderován za ${Math.round(secs)} s.` : 'Reel vyrenderován.'
         });
         fetchAssets();
       } else {
@@ -149,7 +197,7 @@ export default function MediaPage() {
     }
 
     try {
-      setFeedbackMsg({ type: 'info', text: 'Lokální AI (Ollama) přeformulovává popisek podle vašich instrukcí...' });
+      setFeedbackMsg({ type: 'info', text: 'AI přeformulovává popisek podle vašich instrukcí...' });
       const currentCaption = captionEdits[asset.id] !== undefined ? captionEdits[asset.id] : (asset.titulek || '');
 
       const res = await fetch('/api/social/refine', {
@@ -168,13 +216,13 @@ export default function MediaPage() {
       if (res.ok && data.refinedCaption) {
         setCaptionEdits(prev => ({ ...prev, [asset.id]: data.refinedCaption }));
         setCustomPrompts(prev => ({ ...prev, [asset.id]: '' }));
-        setFeedbackMsg({ type: 'success', text: 'Popisek byl úspěšně přeformulován lokální AI!' });
+        setFeedbackMsg({ type: 'success', text: 'Popisek byl přeformulován a uložen.' });
         fetchAssets();
       } else {
         setFeedbackMsg({ type: 'error', text: data.error || 'Úprava selhala.' });
       }
     } catch {
-      setFeedbackMsg({ type: 'error', text: 'Chyba při komunikaci s lokálním AI serverem.' });
+      setFeedbackMsg({ type: 'error', text: 'Chyba při komunikaci s AI.' });
     } finally {
       setTimeout(() => setFeedbackMsg(null), 4000);
     }
@@ -192,16 +240,6 @@ export default function MediaPage() {
     setScheduleModalOpen(true);
   };
 
-  const setPresetTime = (hoursFromNow: number, targetHour: number, targetMinute: number = 0) => {
-    const target = new Date();
-    if (hoursFromNow > 0) {
-      target.setDate(target.getDate() + Math.floor(hoursFromNow / 24));
-    }
-    target.setHours(targetHour, targetMinute, 0, 0);
-    const tzOffset = target.getTimezoneOffset() * 60000;
-    const localISOTime = new Date(target.getTime() - tzOffset).toISOString().slice(0, 16);
-    setScheduledDateTime(localISOTime);
-  };
 
   const confirmSchedule = async () => {
     if (!targetAsset || !scheduledDateTime) return;
@@ -221,10 +259,10 @@ export default function MediaPage() {
 
       const data = await res.json();
       if (res.ok) {
-        setFeedbackMsg({ 
-          type: 'success', 
-          text: `Úspěšně naplánováno na ${new Date(scheduledDateTime).toLocaleString('cs-CZ')}! Publikace proběhne automaticky.` 
-        });
+        const when = new Date(scheduledDateTime).toLocaleString('cs-CZ');
+        setFeedbackMsg(data.warning
+          ? { type: 'info', text: data.warning }
+          : { type: 'success', text: `Naplánováno na ${when}. Plánovač ho v tu dobu odešle na Instagram.` });
         setScheduleModalOpen(false);
         fetchAssets();
       } else {
@@ -277,31 +315,36 @@ export default function MediaPage() {
   const scheduledAssets = filteredAssetsList.filter(a => a.stav === 'SCHEDULED');
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8">
       
       {/* Top Header - Unified luxury atelier styling */}
-      <div className="flex flex-col gap-2.5 border-b border-[var(--border-color)] pb-3 sm:pb-4">
-        <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+      <div className="flex flex-col gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Film className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
             <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
               IG Návrhy
             </h1>
+            <span className="hidden lg:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono whitespace-nowrap">
+              • {assets.length} podkladů
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0 flex-wrap sm:flex-nowrap w-full sm:w-auto justify-end">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Hledat zakázku..."
-              className="h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] rounded-sm focus:outline-none focus:border-blue-500 w-44 sm:w-52"
-            />
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end min-w-0">
+            <div className="relative flex-1 sm:flex-initial sm:w-56 min-w-0">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Hledat zakázku..."
+                className="w-full h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] rounded-sm focus:outline-none focus:border-blue-500 placeholder:text-[var(--text-faint)]"
+              />
+            </div>
 
             <button
               type="button"
               onClick={fetchAssets}
-              className="h-8 w-8 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center justify-center"
+              className="h-8 w-8 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center justify-center flex-shrink-0"
               title="Aktualizovat"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -311,10 +354,10 @@ export default function MediaPage() {
               type="button"
               onClick={() => handleGenerateNew(activeTab === 'posts' ? 'CAROUSEL' : 'REEL')}
               disabled={generating}
-              className="h-8 px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-all disabled:opacity-50 whitespace-nowrap"
+              className="h-8 px-2.5 sm:px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[9.5px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-all disabled:opacity-50 whitespace-nowrap flex-shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-              <span>{generating ? 'Generuji...' : activeTab === 'posts' ? 'Nový Post' : 'Nový Reel'}</span>
+              <span>{generating ? '...' : activeTab === 'posts' ? 'Nový Post' : 'Nový Reel'}</span>
             </button>
           </div>
         </div>
@@ -384,7 +427,7 @@ export default function MediaPage() {
           }`}
         >
           <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
-          <span className="truncate">Naplánováno</span>
+          <span className="truncate"><span className="hidden lg:inline">Naplánováno</span><span className="lg:hidden">Plán</span></span>
           <span className={`px-1.5 py-0.5 rounded-sm text-[9.5px] font-mono transition-colors flex-shrink-0 leading-none ${
             activeTab === 'scheduled'
               ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 font-semibold'
@@ -403,7 +446,7 @@ export default function MediaPage() {
               <Film className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné Reels ke schválení</h3>
               <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Všechny Reels byly naplánovány nebo publikovány. Klikněte nahoře na „Nový Reel (AI)“ pro vygenerování nového návrhu z dílny.
+                Všechny Reels byly naplánovány nebo publikovány. Nový Reel vznikne automaticky po nahrání videa přes iPhone Drop nebo tlačítkem „Nový Reel“.
               </p>
             </div>
           ) : (
@@ -434,11 +477,12 @@ export default function MediaPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--bg-main)] border border-[var(--border-color)] rounded text-[10px] text-emerald-400 font-mono">
-                        <Volume2 className="w-3.5 h-3.5" />
-                        <span>ASMR Zvuk Aktivní</span>
-                      </div>
+                      <AssetStateBadge asset={asset} />
                     </div>
+
+                    {asset.chyba_zprava && (
+                      <p role="alert" className="text-[11px] leading-relaxed p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
+                    )}
 
                     {/* Preview Box & Hook Candidate Selector */}
                     <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
@@ -494,7 +538,7 @@ export default function MediaPage() {
                           <div className="p-4 text-center space-y-2">
                             <Film className="w-8 h-8 text-pink-500/60 mx-auto" />
                             <span className="text-[11px] uppercase font-bold text-zinc-300 block">Záběry z dílny</span>
-                            <p className="text-[9px] text-[var(--text-faint)]">Připraveno ke střihu a ASMR masteringu</p>
+                            <p className="text-[9px] text-[var(--text-faint)]">Video zatím není vyrenderované. Střih trvá 2–4 minuty.</p>
                             <button
                               type="button"
                               onClick={() => handleRenderVideo(asset.id, asset.hook_index)}
@@ -502,7 +546,7 @@ export default function MediaPage() {
                               className="px-3 py-1.5 bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white text-[10px] font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 rounded shadow mt-2"
                             >
                               <Film className={`w-3.5 h-3.5 ${renderingAssetId === asset.id ? 'animate-spin' : ''}`} />
-                              {renderingAssetId === asset.id ? 'Stříhám video...' : 'Sestříhat video (AI)'}
+                              {renderingAssetId === asset.id ? 'Stříhám video…' : 'Sestříhat video'}
                             </button>
                           </div>
                         )}
@@ -528,7 +572,12 @@ export default function MediaPage() {
                           </div>
                           
                           <div className="space-y-1.5">
-                            {candidates.slice(0, 3).map((c, idx) => (
+                            {candidates.length === 0 && (
+                              <p className="text-[10.5px] text-[var(--text-faint)] p-2.5 border border-dashed border-[var(--border-color)]">
+                                Kandidáti na úvodní hook vzniknou po prvním střihu videa.
+                              </p>
+                            )}
+                            {candidates.slice(0, 5).map((c, idx) => (
                               <button
                                 key={idx}
                                 type="button"
@@ -558,7 +607,7 @@ export default function MediaPage() {
                               value={customPrompts[asset.id] || ''}
                               onChange={e => setCustomPrompts({ ...customPrompts, [asset.id]: e.target.value })}
                               onKeyDown={e => { if (e.key === 'Enter') handleRefineWithAI(asset); }}
-                              placeholder="Např. zkrať text, zvýrazni 305° amplitudu..."
+                              placeholder="Např. zkrať text na 2 věty, zdůrazni výměnu perovníku…"
                               className="flex-1 px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 rounded-sm"
                             />
                             <button
@@ -591,6 +640,8 @@ export default function MediaPage() {
                       <textarea
                         value={currentCaption}
                         onChange={e => setCaptionEdits({ ...captionEdits, [asset.id]: e.target.value })}
+                        onBlur={() => persistCaption(asset)}
+                        aria-label="Popisek pro Instagram"
                         rows={3}
                         className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 font-sans resize-none leading-relaxed rounded-sm"
                       />
@@ -602,9 +653,7 @@ export default function MediaPage() {
                         <span className="text-[11px] font-mono font-bold text-[var(--text-faint)]">
                           #{asset.id}
                         </span>
-                        <span className="hidden xs:inline-flex px-1.5 py-0.5 rounded-sm text-[8.5px] font-mono tracking-wider uppercase bg-amber-500/10 border border-amber-500/30 text-amber-500 font-semibold">
-                          Čeká
-                        </span>
+
                       </div>
 
                       <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
@@ -646,7 +695,7 @@ export default function MediaPage() {
               <ImageIcon className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné fotoposty ke schválení</h3>
               <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Všechny posty byly naplánovány. Klikněte nahoře na „Nový Post (AI)“ a systém připraví karusel fotek z databáze zakázek.
+                Všechny posty byly naplánovány. Tlačítkem „Nový Post“ připravíte karusel z fotek nejnovější zakázky.
               </p>
             </div>
           ) : (
@@ -661,7 +710,7 @@ export default function MediaPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="px-2 py-0.5 bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[9px] font-bold uppercase tracking-wider">
-                            Karusel (4 Slidy)
+                            Karusel 4:5
                           </span>
                           <span className="text-[11px] font-bold text-[var(--text-main)] uppercase tracking-wider">
                             {asset.zakazka?.znacka} {asset.zakazka?.model || 'Kolekce'}
@@ -672,34 +721,29 @@ export default function MediaPage() {
                         </p>
                       </div>
 
-                      <span className="text-[10px] font-mono text-purple-400 border border-purple-500/30 px-2 py-0.5 bg-purple-500/10">
-                        HD 4:5 Formát
-                      </span>
+                      <AssetStateBadge asset={asset} />
                     </div>
 
-                    {/* Carousel Visual Slides Mockup */}
+                    {asset.chyba_zprava && (
+                      <p role="alert" className="text-[11px] leading-relaxed p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
+                    )}
+
+                    {/* Skutečné fotky zakázky, ze kterých se karusel sestaví */}
                     <div className="space-y-2">
                       <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
-                        Obsah karuselu (Automaticky sestavené slidy):
+                        Fotky zakázky pro karusel ({asset.zakazka?.fotky?.length ?? 0}, publikuje se max. 10 JPEG):
                       </span>
-                      <div className="grid grid-cols-4 gap-2">
-                        <div className="aspect-[4/5] bg-zinc-900 border border-[var(--border-strong)] rounded flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
-                          <span className="text-[9px] font-mono text-zinc-400 font-bold">Slide 1</span>
-                          <span className="text-[8px] text-[var(--text-faint)] mt-1">Celoobrazové foto hodinek</span>
+                      {asset.zakazka?.fotky && asset.zakazka.fotky.length > 0 ? (
+                        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                          {asset.zakazka.fotky.slice(0, 10).map((f, i) => (
+                            <img key={f.id} src={f.url_cesta} alt={`Fotka ${i + 1}`} loading="lazy" className="aspect-[4/5] w-full object-cover border border-[var(--border-strong)]" />
+                          ))}
                         </div>
-                        <div className="aspect-[4/5] bg-zinc-900 border border-[var(--border-strong)] rounded flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
-                          <span className="text-[9px] font-mono text-zinc-400 font-bold">Slide 2</span>
-                          <span className="text-[8px] text-[var(--text-faint)] mt-1">Makro detail ciferníku</span>
-                        </div>
-                        <div className="aspect-[4/5] bg-zinc-900 border border-[var(--border-strong)] rounded flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
-                          <span className="text-[9px] font-mono text-zinc-400 font-bold">Slide 3</span>
-                          <span className="text-[8px] text-[var(--text-faint)] mt-1">Otevřený strojek po servisu</span>
-                        </div>
-                        <div className="aspect-[4/5] bg-zinc-900 border border-[var(--border-strong)] rounded flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
-                          <span className="text-[9px] font-mono text-emerald-400 font-bold">Slide 4</span>
-                          <span className="text-[8px] text-[var(--text-faint)] mt-1">Vibrograf certifikát chodu</span>
-                        </div>
-                      </div>
+                      ) : (
+                        <p className="text-[11px] text-amber-600 dark:text-amber-300 p-2.5 border border-amber-500/30 bg-amber-500/10">
+                          Zakázka zatím nemá žádné fotky. Nahrajte alespoň 2 přes iPhone Drop.
+                        </p>
+                      )}
                     </div>
 
                     {/* Custom Prompt */}
@@ -744,6 +788,8 @@ export default function MediaPage() {
                       <textarea
                         value={currentCaption}
                         onChange={e => setCaptionEdits({ ...captionEdits, [asset.id]: e.target.value })}
+                        onBlur={() => persistCaption(asset)}
+                        aria-label="Popisek pro Instagram"
                         rows={3}
                         className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-purple-500 font-sans resize-none leading-relaxed rounded-sm"
                       />
@@ -755,9 +801,7 @@ export default function MediaPage() {
                         <span className="text-[11px] font-mono font-bold text-[var(--text-faint)]">
                           #{asset.id}
                         </span>
-                        <span className="hidden xs:inline-flex px-1.5 py-0.5 rounded-sm text-[8.5px] font-mono tracking-wider uppercase bg-amber-500/10 border border-amber-500/30 text-amber-500 font-semibold">
-                          Čeká
-                        </span>
+
                       </div>
 
                       <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
@@ -799,7 +843,7 @@ export default function MediaPage() {
               <Calendar className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné naplánované příspěvky</h3>
               <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Přejděte do záložky Reels nebo Posty, vyberte obsah a klikněte na <strong>Okay — Naplánovat na IG</strong>.
+                Přejděte do záložky Reel nebo Post a u návrhu klikněte na <strong>Schválit</strong>.
               </p>
             </div>
           ) : (
@@ -827,6 +871,10 @@ export default function MediaPage() {
                     </div>
                   </div>
 
+                  {asset.chyba_zprava && (
+                    <p className="text-[10.5px] text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
+                  )}
+
                   {/* Caption preview */}
                   {asset.titulek && (
                     <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed bg-[var(--bg-main)] p-2.5 border border-[var(--border-color)]">
@@ -836,11 +884,17 @@ export default function MediaPage() {
 
                   {/* Bottom Bar: Status pill & Reschedule action */}
                   <div className="flex items-center justify-between gap-3 text-[10px] pt-0.5">
-                    <div className="flex items-center gap-2 text-emerald-400 font-mono">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="uppercase tracking-wider font-semibold text-[9.5px]">Meta API Autopilot Aktivní</span>
-                      <span className="text-[var(--text-faint)] hidden sm:inline text-[9px]">— publikace proběhne v nastavený čas</span>
-                    </div>
+                    {igStatus?.ready ? (
+                      <div className="flex items-center gap-2 text-emerald-500 font-mono">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span className="uppercase tracking-wider font-semibold text-[9.5px]">Plánovač odešle v nastavený čas</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-amber-500 font-mono min-w-0" title={igStatus?.problems.join(' ')}>
+                        <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+                        <span className="uppercase tracking-wider font-semibold text-[9.5px] truncate">Instagram nenapojen — nic se neodešle</span>
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-3">
                       <button
@@ -901,38 +955,17 @@ export default function MediaPage() {
                   Doporučené časy:
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPresetTime(0, 18, 0)}
-                    className="px-2 py-1 bg-[var(--bg-main)] hover:bg-blue-600/10 border border-[var(--border-color)] hover:border-blue-500/50 text-left transition-colors touch-manipulation flex flex-col justify-center h-9"
-                  >
-                    <span className="font-semibold block text-[10px] text-[var(--text-main)] leading-none">Dnes 18:00</span>
-                    <span className="text-[7.5px] text-[var(--text-faint)] uppercase font-mono mt-0.5">Večerní Prime</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPresetTime(24, 12, 0)}
-                    className="px-2 py-1 bg-[var(--bg-main)] hover:bg-blue-600/10 border border-[var(--border-color)] hover:border-blue-500/50 text-left transition-colors touch-manipulation flex flex-col justify-center h-9"
-                  >
-                    <span className="font-semibold block text-[10px] text-[var(--text-main)] leading-none">Zítra 12:00</span>
-                    <span className="text-[7.5px] text-[var(--text-faint)] uppercase font-mono mt-0.5">Polední pauza</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPresetTime(24, 19, 30)}
-                    className="px-2 py-1 bg-[var(--bg-main)] hover:bg-blue-600/10 border border-[var(--border-color)] hover:border-blue-500/50 text-left transition-colors touch-manipulation flex flex-col justify-center h-9"
-                  >
-                    <span className="font-semibold block text-[10px] text-[var(--text-main)] leading-none">Zítra 19:30</span>
-                    <span className="text-[7.5px] text-[var(--text-faint)] uppercase font-mono mt-0.5">Večerní špička</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPresetTime(48, 10, 30)}
-                    className="px-2 py-1 bg-[var(--bg-main)] hover:bg-blue-600/10 border border-[var(--border-color)] hover:border-blue-500/50 text-left transition-colors touch-manipulation flex flex-col justify-center h-9"
-                  >
-                    <span className="font-semibold block text-[10px] text-[var(--text-main)] leading-none">Víkend 10:30</span>
-                    <span className="text-[7.5px] text-[var(--text-faint)] uppercase font-mono mt-0.5">Dopoledne</span>
-                  </button>
+                  {schedulePresets().map(p => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => setScheduledDateTime(toLocalInput(p.date))}
+                      className="px-2 py-1 bg-[var(--bg-main)] hover:bg-blue-600/10 border border-[var(--border-color)] hover:border-blue-500/50 text-left transition-colors touch-manipulation flex flex-col justify-center h-9"
+                    >
+                      <span className="font-semibold block text-[10px] text-[var(--text-main)] leading-none">{p.label}</span>
+                      <span className="text-[7.5px] text-[var(--text-faint)] uppercase font-mono mt-0.5">{p.hint}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -950,13 +983,17 @@ export default function MediaPage() {
                   />
                 </div>
 
-                <div className="p-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-start gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-emerald-400 mt-0.5" />
-                  <div className="text-[8.5px] text-[var(--text-muted)] leading-tight">
-                    <span className="font-semibold text-emerald-400 uppercase tracking-wider block">Meta Autopilot:</span>
-                    Odeslání a publikace proběhne automaticky přes Graph API.
+                {igStatus?.ready ? (
+                  <div className="p-1.5 bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-emerald-500 mt-0.5" />
+                    <p className="text-[9px] text-[var(--text-muted)] leading-tight">Plánovač v Hubu odešle příspěvek přes Meta Graph API v nastavený čas (Hub musí běžet).</p>
                   </div>
-                </div>
+                ) : (
+                  <div className="p-1.5 bg-amber-500/10 border border-amber-500/30 flex items-start gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 text-amber-500 mt-0.5" />
+                    <p className="text-[9px] text-[var(--text-muted)] leading-tight">Instagram není napojen ({igStatus?.problems[0] ?? 'zjišťuji…'}). Příspěvek se uloží jako naplánovaný, ale odešle se až po napojení v Nastavení.</p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -971,12 +1008,22 @@ export default function MediaPage() {
               </button>
               <button
                 type="button"
+                onClick={() => handlePublishNow(targetAsset)}
+                disabled={!igStatus?.ready || publishingId === targetAsset.id || (targetAsset.typ === 'REEL' && !targetAsset.video_cesta)}
+                title={igStatus?.ready ? 'Odeslat na Instagram hned' : 'Instagram není napojen (Nastavení)'}
+                className="h-7 px-3 text-[10px] font-semibold tracking-wider uppercase border border-pink-500/40 text-pink-500 hover:bg-pink-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed touch-manipulation"
+              >
+                {publishingId === targetAsset.id ? 'Odesílám…' : 'Publikovat hned'}
+              </button>
+              <button
+                type="button"
                 onClick={confirmSchedule}
-                disabled={scheduling || !scheduledDateTime}
+                disabled={scheduling || !scheduledDateTime || (targetAsset.typ === 'REEL' && !targetAsset.video_cesta)}
+                title={targetAsset.typ === 'REEL' && !targetAsset.video_cesta ? 'Reel nejdřív sestříhejte — zatím nemá video' : undefined}
                 className="h-7 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-[10px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 touch-manipulation"
               >
                 <Check className="w-3 h-3" />
-                <span>{scheduling ? 'Plánuji...' : 'Potvrdit a naplánovat'}</span>
+                <span>{scheduling ? 'Plánuji…' : 'Naplánovat'}</span>
               </button>
             </div>
           </Card>
@@ -986,4 +1033,52 @@ export default function MediaPage() {
 
     </div>
   );
+}
+
+const STATE_LABEL: Record<string, { text: string; cls: string }> = {
+  PENDING: { text: 'Návrh', cls: 'text-[var(--text-muted)] border-[var(--border-strong)]' },
+  PROCESSING: { text: 'Renderuje se', cls: 'text-blue-500 border-blue-500/40 bg-blue-500/10' },
+  READY_FOR_REVIEW: { text: 'Ke schválení', cls: 'text-amber-500 border-amber-500/40 bg-amber-500/10' },
+  SCHEDULED: { text: 'Naplánováno', cls: 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10' },
+  PUBLISHING: { text: 'Odesílá se', cls: 'text-blue-500 border-blue-500/40 bg-blue-500/10' },
+  PUBLISHED: { text: 'Publikováno', cls: 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10' },
+  FAILED: { text: 'Chyba', cls: 'text-red-500 border-red-500/40 bg-red-500/10' },
+};
+
+function AssetStateBadge({ asset }: { asset: MarketingAsset }) {
+  const st = STATE_LABEL[asset.stav] ?? { text: asset.stav, cls: 'text-[var(--text-muted)] border-[var(--border-strong)]' };
+  return (
+    <div className="flex items-center gap-1.5 flex-shrink-0">
+      {asset.typ === 'REEL' && (
+        <span className={`flex items-center gap-1 px-2 py-0.5 border text-[9px] font-mono uppercase tracking-wider ${asset.video_cesta ? 'text-emerald-500 border-emerald-500/30' : 'text-[var(--text-faint)] border-[var(--border-color)]'}`}>
+          <Volume2 className="w-3 h-3" aria-hidden /> {asset.video_cesta ? 'Video' : 'Bez videa'}
+        </span>
+      )}
+      <span className={`px-2 py-0.5 border text-[9px] font-mono uppercase tracking-wider ${st.cls}`}>{st.text}</span>
+    </div>
+  );
+}
+
+/** datetime-local hodnota v místním čase. */
+function toLocalInput(d: Date): string {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+/** Rychlé volby času: vždy v budoucnu a s popiskem, který odpovídá skutečnému datu. */
+function schedulePresets(): { label: string; hint: string; date: Date }[] {
+  const at = (daysAhead: number, h: number, m: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysAhead);
+    d.setHours(h, m, 0, 0);
+    return d;
+  };
+  const evening = at(0, 18, 0).getTime() > Date.now() + 10 * 60_000 ? at(0, 18, 0) : at(1, 18, 0);
+  const sat = new Date();
+  const toSat = (6 - sat.getDay() + 7) % 7 || 7; // příští sobota (dnes-li sobota, tak za týden)
+  return [
+    { label: evening.getDate() === new Date().getDate() ? 'Dnes 18:00' : 'Zítra 18:00', hint: 'Večerní prime', date: evening },
+    { label: 'Zítra 12:00', hint: 'Polední pauza', date: at(1, 12, 0) },
+    { label: 'Zítra 19:30', hint: 'Večerní špička', date: at(1, 19, 30) },
+    { label: `Sobota ${at(toSat, 10, 30).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })} 10:30`, hint: 'Víkendové dopoledne', date: at(toSat, 10, 30) },
+  ];
 }

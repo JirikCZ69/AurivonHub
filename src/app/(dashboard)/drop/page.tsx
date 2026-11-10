@@ -32,6 +32,8 @@ function DropContent() {
       .then(res => res.json())
       .then((data: OrderItem[]) => {
         if (Array.isArray(data)) {
+          // Prodané zakázky už fotky/videa z ponku nepotřebují.
+          data = data.filter(o => o.stav !== 'Prodano' && o.stav !== 'Prodáno');
           setOrders(data);
           if (queryOrderId) {
             const parsed = parseInt(queryOrderId, 10);
@@ -57,51 +59,62 @@ function DropContent() {
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
+  /** Jeden soubor = jeden PUT se surovým tělem (streamuje se na disk), s průběhem v %. */
+  const uploadOne = (file: File, onProgress: (pct: number) => void) =>
+    new Promise<void>((resolve, reject) => {
+      const qs = new URLSearchParams({ orderId: String(selectedOrderId), category, name: file.name });
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', `/api/drop/upload?${qs}`);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) return resolve();
+        let msg = `HTTP ${xhr.status}`;
+        try { msg = JSON.parse(xhr.responseText).error || msg; } catch { /* ne-JSON odpověď */ }
+        reject(new Error(msg));
+      };
+      xhr.onerror = () => reject(new Error('Spojení se serverem bylo přerušeno'));
+      xhr.send(file);
+    });
+
   const handleUpload = async () => {
     if (selectedFiles.length === 0) return;
+    if (!selectedOrderId) {
+      setResultMsg({ type: 'error', text: 'Nejdřív vyberte zakázku.' });
+      return;
+    }
 
-    try {
-      setUploading(true);
-      setProgressText(`Nahrávání ${selectedFiles.length} souborů...`);
-
-      const formData = new FormData();
-      if (selectedOrderId) {
-        formData.append('orderId', selectedOrderId.toString());
+    setUploading(true);
+    setResultMsg(null);
+    let done = 0;
+    const failed: string[] = [];
+    for (const [i, file] of selectedFiles.entries()) {
+      try {
+        await uploadOne(file, pct => setProgressText(`Soubor ${i + 1}/${selectedFiles.length} · ${pct} %`));
+        done++;
+      } catch (err) {
+        failed.push(`${file.name}: ${err instanceof Error ? err.message : 'chyba'}`);
       }
-      formData.append('category', category);
+    }
+    setUploading(false);
+    setProgressText('');
 
-      for (const file of selectedFiles) {
-        formData.append('files', file);
-      }
-
-      const res = await fetch('/api/drop/upload', {
-        method: 'POST',
-        body: formData
+    if (failed.length === 0) {
+      setResultMsg({
+        type: 'success',
+        text: `Nahráno ${done} ${done === 1 ? 'soubor' : done < 5 ? 'soubory' : 'souborů'}`,
+        link: category === 'video' ? '/media' : `/orders/${selectedOrderId}`,
       });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setResultMsg({
-          type: 'success',
-          text: `Nahráno ${data.count} souborů`,
-          link: category === 'video' ? '/media' : `/orders/${selectedOrderId}`
-        });
-        setSelectedFiles([]);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-      } else {
-        setResultMsg({ type: 'error', text: data.error || 'Nahrávání selhalo' });
-      }
-    } catch (e: any) {
-      setResultMsg({ type: 'error', text: 'Chyba přenosu: ' + (e.message || 'Chyba sítě') });
-    } finally {
-      setUploading(false);
-      setProgressText('');
+      setSelectedFiles([]);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    } else {
+      setResultMsg({ type: 'error', text: `Nahráno ${done}/${selectedFiles.length}. Selhalo: ${failed.join('; ')}` });
+      setSelectedFiles(prev => prev.filter(f => failed.some(m => m.startsWith(`${f.name}:`))));
     }
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-5xl mx-auto space-y-4 sm:space-y-6 max-h-[500px]:space-y-3">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-5xl mx-auto space-y-4 sm:space-y-6 short:space-y-3">
       
       {/* Header */}
       <div className="border-b border-[var(--border-color)] pb-3 flex items-center justify-between gap-3">

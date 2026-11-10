@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import EventEmitter from 'events';
+import { normalizeOrderState } from '@/lib/orderStates';
 
 // Global singleton event emitter for Hub SSE / WebSockets
 const globalForEvents = globalThis as unknown as { orderEventEmitter?: EventEmitter };
@@ -9,24 +10,12 @@ if (process.env.NODE_ENV !== 'production') globalForEvents.orderEventEmitter = o
 // Set maximum listeners to avoid memory leak warnings
 orderEventEmitter.setMaxListeners(100);
 
-export type AtelierState = 
-  | 'Příjem'
-  | 'Diagnostika'
-  | 'Čeká na díly'
-  | 'Servis'
-  | 'Seřizování'
-  | 'Hotovo'
-  | 'Předáno'
-  | 'Na prodej'
-  | 'Prodáno'
-  | 'Stornováno';
-
 export async function recordOrderEvent(
   orderId: number,
   type: string,
   fromState?: string | null,
   toState?: string | null,
-  payload?: any
+  payload?: unknown
 ) {
   try {
     const event = await prisma.orderEvent.create({
@@ -60,7 +49,7 @@ export async function handleStateTransitionTriggers(
   orderId: number,
   previousState: string,
   newState: string,
-  orderDetails?: any
+  orderDetails?: { znacka?: string | null; model?: string | null }
 ) {
   // Workshop-first guarantee: This function NEVER throws to caller!
   try {
@@ -72,47 +61,45 @@ export async function handleStateTransitionTriggers(
     });
 
     // 2. Automated Marketing Assets Queue
+    // Návrhy popisků obsahují jen fakta ze zakázky; tvrzení o kvalitě chodu apod. si hodinář
+    // doplní sám (nebo přes „Příkaz pro AI"). Každá fáze má nejvýše jeden aktivní podklad —
+    // opakované přepnutí stavu nesmí zakládat duplicitní karty.
     const brand = orderDetails?.znacka || 'Hodinky';
     const model = orderDetails?.model || '';
     const title = `${brand} ${model}`.trim();
+    const tag = `#${brand.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()}`;
 
-    if (newState === 'Opravuje se' || newState === 'Servis' || newState === 'V servisu') {
-      // Queue Behind-The-Scenes restoration reel
+    const ensureAsset = async (faze: string, typ: string, titulek: string, hashtagy: string) => {
+      const existing = await prisma.marketingAsset.findFirst({
+        where: { zakazka_id: orderId, faze, typ, stav: { notIn: ['REJECTED', 'FAILED'] } },
+        select: { id: true },
+      });
+      if (existing) return;
       await prisma.marketingAsset.create({
-        data: {
-          zakazka_id: orderId,
-          faze: 'SERVIS',
-          typ: 'REEL',
-          stav: 'PENDING',
-          titulek: `Právě na ponku: Kompletní rozborka a servis ${title}. Každý detail vyčištěn ultrazvukem a promazán podle švýcarských specifikací. #watchmaking #restoration #aurivon`,
-          hashtagy: '#watchmaker #horology #watchrepair #asmr #aurivon',
-        },
-      }).catch((e) => console.warn('[ASSET] Non-blocking asset queue error:', e));
-    } else if (newState === 'Hotovo' || newState === 'Dokončeno') {
-      // Completed showcase asset with Timegrapher certificate
-      await prisma.marketingAsset.create({
-        data: {
-          zakazka_id: orderId,
-          faze: 'HOTOVO',
-          typ: 'REEL',
-          stav: 'PENDING',
-          titulek: `Restaurování dokončeno: ${title} běží s přesností chronometru a pouzdro má zpět svůj původní zrcadlový lesk. Připraveno pro majitele. #aurivon #craftsmanship`,
-          hashtagy: '#watchrestoration #swissmade #luxurywatch #aurivonatelier',
-        },
-      }).catch((e) => console.warn('[ASSET] Non-blocking hotovo asset error:', e));
-    } else if (newState === 'Na prodej') {
-      // E-shop Flip Carousel & Listing
-      await prisma.marketingAsset.create({
-        data: {
-          zakazka_id: orderId,
-          faze: 'FLIP',
-          typ: 'CAROUSEL',
-          stav: 'READY_FOR_REVIEW',
-          titulek: `Do naší kurátorské sbírky přibyly tyto jedinečné ${title}. Kompletní servisní protokol a záruka 12 měsíců. Odkaz na e-shop v biu.`,
-          hashtagy: '#watchforsale #vintagehorology #curatedwatches #aurivon',
-        },
-      }).catch((e) => console.warn('[ASSET] Non-blocking flip asset error:', e));
-    } else if (newState === 'Prodáno' || newState === 'Prodano') {
+        data: { zakazka_id: orderId, faze, typ, stav: 'PENDING', titulek, hashtagy },
+      });
+    };
+
+    const target = normalizeOrderState(newState);
+    try {
+      if (target === 'Opravuje se') {
+        await ensureAsset('SERVIS', 'REEL',
+          `Právě na ponku: ${title}.`,
+          `${tag} #watchmaker #horology #watchrepair #aurivon`);
+      } else if (target === 'Hotovo') {
+        await ensureAsset('HOTOVO', 'REEL',
+          `Servis dokončen: ${title}.`,
+          `${tag} #watchrestoration #watchmaker #aurivon`);
+      } else if (target === 'Na prodej') {
+        await ensureAsset('FLIP', 'CAROUSEL',
+          `Nově v nabídce ateliéru: ${title}. Odkaz na e-shop v biu.`,
+          `${tag} #watchforsale #vintagewatch #aurivon`);
+      }
+    } catch (e) {
+      console.warn('[ASSET] Non-blocking asset queue error:', e);
+    }
+
+    if (target === 'Prodano') {
       // Omnichannel De-listing Guardian
       const { delistWatchFromMarketplaces } = await import('@/lib/omnichannelDelist');
       delistWatchFromMarketplaces(orderId).catch((delistErr) => {

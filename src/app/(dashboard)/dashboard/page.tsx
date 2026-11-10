@@ -33,6 +33,15 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [recentProtocol, setRecentProtocol] = useState<{ id: number; title?: string; timeRemaining: number } | null>(null);
   const [restockingId, setRestockingId] = useState<number | null>(null);
+  const [statusError, setStatusError] = useState('');
+  const [alerts, setAlerts] = useState<{ id: number; type: string; title: string; message: string }[]>([]);
+
+  useEffect(() => {
+    fetch('/api/market/alerts')
+      .then(r => (r.ok ? r.json() : []))
+      .then(d => Array.isArray(d) && setAlerts(d.filter((a: { type: string }) => a.type === 'warning')))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const checkProtocol = () => {
@@ -109,22 +118,30 @@ export default function DashboardPage() {
   }, []);
 
   const handleStatusChange = async (orderId: number, newStav: string) => {
+    const previous = recentOrders.find(o => o.id === orderId)?.stav;
+    setStatusError('');
     setRecentOrders(prev => prev.map(o => o.id === orderId ? { ...o, stav: newStav } : o));
     try {
-      await fetch(`/api/orders/${orderId}`, {
+      const res = await fetch(`/api/orders/${orderId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stav: newStav })
       });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || 'Změna stavu selhala');
+      }
     } catch (e) {
-      console.error(e);
+      // Vrátit původní stav — UI nesmí ukazovat něco, co se neuložilo.
+      setRecentOrders(prev => prev.map(o => o.id === orderId ? { ...o, stav: previous } : o));
+      setStatusError(`Zakázka #${orderId}: ${e instanceof Error ? e.message : 'Změna stavu selhala'}`);
     }
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16 lg:pb-6 lg:h-full lg:flex lg:flex-col lg:space-y-0 lg:gap-5">
       {/* Page Header - Unified Swiss Atelier Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4 lg:flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <LayoutDashboard className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
@@ -142,58 +159,65 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {statusError && (
+        <div role="alert" className="p-3 border border-red-500/40 bg-red-500/10 text-red-500 dark:text-red-300 text-xs flex items-start justify-between gap-3">
+          <span>{statusError}</span>
+          <button type="button" onClick={() => setStatusError('')} aria-label="Zavřít" className="flex-shrink-0 hover:opacity-70">✕</button>
+        </div>
+      )}
+
       {/* KPI KARTY */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 flex flex-col justify-between h-20 sm:h-28 transition-colors">
+      <div className="grid grid-cols-2 lg:grid-cols-4 short:grid-cols-4 gap-2.5 sm:gap-4 short:gap-2 lg:flex-shrink-0">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 short:p-2.5 flex flex-col justify-between h-20 sm:h-28 short:h-[3.75rem] transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Čistý zisk • 30 dní</span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate" title="Tržby minus náklady uzavřených zakázek za posledních 30 dní">Zisk · 30 d</span>
             <ArrowUpRight className="w-3.5 h-3.5 flex-shrink-0 text-emerald-400" />
           </div>
-          <div className="text-sm sm:text-lg md:text-xl font-mono font-medium text-[var(--text-main)] truncate mt-1">
+          <div className={`text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium truncate mt-1 ${(stats?.monthlyProfit ?? 0) < 0 ? 'text-red-400' : 'text-[var(--text-main)]'}`}>
             {loading ? '--' : `${stats?.monthlyProfit?.toLocaleString('cs-CZ') || 0} Kč`}
           </div>
         </div>
         
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 flex flex-col justify-between h-20 sm:h-28 transition-colors">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 short:p-2.5 flex flex-col justify-between h-20 sm:h-28 short:h-[3.75rem] transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Obrat</span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate" title="Tržby z uzavřených zakázek (Hotovo, Prodáno) za posledních 30 dní">Obrat · 30 d</span>
           </div>
-          <div className="text-sm sm:text-lg md:text-xl font-mono font-medium text-[var(--text-main)] truncate mt-1">
+          <div className="text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium text-[var(--text-main)] truncate mt-1">
             {loading ? '--' : `${stats?.revenue?.toLocaleString('cs-CZ') || 0} Kč`}
           </div>
         </div>
 
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 flex flex-col justify-between h-20 sm:h-28 transition-colors">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 short:p-2.5 flex flex-col justify-between h-20 sm:h-28 short:h-[3.75rem] transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Náklady</span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate" title="Díly a ostatní náklady uzavřených zakázek za posledních 30 dní">Náklady · 30 d</span>
           </div>
-          <div className="text-sm sm:text-lg md:text-xl font-mono font-medium text-red-400/90 truncate mt-1">
+          <div className="text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium text-red-400/90 truncate mt-1">
             {loading ? '--' : `${stats?.expenses?.toLocaleString('cs-CZ') || 0} Kč`}
           </div>
         </div>
 
-        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 flex flex-col justify-between h-20 sm:h-28 transition-colors">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 short:p-2.5 flex flex-col justify-between h-20 sm:h-28 short:h-[3.75rem] transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Aktivní Zakázky</span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate" title="Zakázky, které ještě nejsou hotové ani prodané">Na ponku</span>
             <Clock className="w-3.5 h-3.5 flex-shrink-0 text-[var(--text-muted)]" />
           </div>
-          <div className="text-sm sm:text-lg md:text-xl font-mono font-medium text-[var(--text-main)] truncate mt-1">
+          <div className="text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium text-[var(--text-main)] truncate mt-1">
             {loading ? '--' : stats?.activeOrders || 0}
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:flex-1 lg:min-h-0">
         
         {/* NÁKUPNÍ POŽADAVKY */}
-        <div className="lg:col-span-1 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm">
-          <div className="p-5 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
+        <div className="lg:col-span-1 short:col-span-2 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm lg:flex lg:flex-col lg:min-h-0">
+          <div className="p-5 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-500" /> Potřeba dokoupit
             </h2>
           </div>
           
-          <div className="p-5 space-y-4">
+          <div className="p-5 short:p-3 space-y-4 lg:flex-1 lg:min-h-0 lg:overflow-y-auto no-scrollbar">
             {loading ? (
                <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
             ) : (
@@ -243,7 +267,7 @@ export default function DashboardPage() {
         {/* POSLEDNÍ ZAKÁZKY */}
         
         {recentProtocol ? (
-          <div className="lg:col-span-2 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300">
+          <div className="lg:col-span-2 short:col-span-3 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300 lg:min-h-0 lg:overflow-y-auto no-scrollbar">
             <div className="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mb-4">
               <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
@@ -284,9 +308,9 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-2 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm">
+          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm lg:flex lg:flex-col lg:min-h-0">
 
-          <div className="p-5 border-b border-[var(--border-strong)] flex justify-between items-center bg-[var(--bg-main)]">
+          <div className="p-5 short:p-3 border-b border-[var(--border-strong)] flex justify-between items-center bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)]">
               Nedávná aktivita
             </h2>
@@ -294,7 +318,7 @@ export default function DashboardPage() {
               Zobrazit Vše &rarr;
             </Link>
           </div>
-          <div className="w-full overflow-x-auto no-scrollbar">
+          <div className="w-full overflow-x-auto no-scrollbar lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
             <table className="w-full text-left border-collapse">
               <tbody className="divide-y divide-[var(--border-color)]">
                 {loading ? (
@@ -302,7 +326,7 @@ export default function DashboardPage() {
                 ) : (
                   recentOrders.map(order => (
                     <tr key={order.id} className="hover:bg-[var(--bg-hover)] transition-colors group">
-                      <td className="px-4 sm:px-6 py-3 sm:py-4">
+                      <td className="px-4 sm:px-6 short:px-3 py-3 sm:py-4 short:py-2">
                         <Link href={`/orders/${order.id}`} className="block">
                           <span className="text-[11px] font-semibold tracking-widest uppercase text-[var(--text-main)] group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
                             {order.znacka} {order.model}
@@ -310,7 +334,7 @@ export default function DashboardPage() {
                           <span className="block text-[9px] text-[var(--text-faint)] uppercase tracking-widest mt-1">Zákazník: {order.zakaznik?.jmeno}</span>
                         </Link>
                       </td>
-                      <td className="px-4 sm:px-6 py-3 sm:py-4 text-center whitespace-nowrap w-28 sm:w-32 align-middle">
+                      <td className="px-4 sm:px-6 short:px-3 py-3 sm:py-4 short:py-2 text-center whitespace-nowrap w-28 sm:w-32 align-middle">
                         <div className="flex items-center justify-end sm:justify-center">
                           <select
                             value={order.stav?.replace('Prodáno', 'Prodano') || 'Přijato'}
@@ -349,6 +373,31 @@ export default function DashboardPage() {
         )}
 
       </div>
+
+      {/* Upozornění vyžadující akci (stažení inzerátu, expirace tokenu…) */}
+      {alerts.length > 0 && (
+        <div className="space-y-2 lg:space-y-0 short:space-y-0 lg:grid short:grid lg:grid-cols-3 short:grid-cols-3 lg:gap-3 short:gap-2 lg:flex-shrink-0">
+          {alerts.slice(0, 3).map(a => (
+            <div key={a.id} className="p-3 border border-amber-500/40 bg-amber-500/10 text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-amber-600 dark:text-amber-300">{a.title}</p>
+                <p className="text-[var(--text-muted)] mt-0.5 lg:line-clamp-2 short:line-clamp-3" title={a.message}>{a.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await fetch('/api/market/alerts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
+                  if (res.ok) setAlerts(prev => prev.filter(x => x.id !== a.id));
+                }}
+                className="flex-shrink-0 text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-faint)] hover:text-[var(--text-main)]"
+              >
+                Vyřízeno
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,101 +2,37 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
+import { isInside, streamFile } from '@/lib/videoStream';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-// Obfuscate external workshop root to prevent Turbopack AST analyzer from attempting to bundle external Windows directories
-function getWorkspaceRoot(): string {
-  const parts = ['C:', 'Aurivon', 'Workspace'];
-  return parts.join(path.sep);
-}
+// Rozložené na části, aby se Turbopack nepokoušel bundlovat externí složky Windows.
+const workspaceRoot = () => ['C:', 'Aurivon', 'Workspace'].join(path.sep);
+const uploadsRoot = () => path.join(process.cwd(), 'public', 'uploads');
 
-function getUploadsRoot(): string {
-  return path.join(process.cwd(), 'public', 'uploads');
-}
-
+/** Přehrání videa v Hubu (za přihlášením). ?assetId=… nebo ?path=… (jen uvnitř Workspace/uploads). */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const assetId = searchParams.get('assetId');
+    const assetId = Number(searchParams.get('assetId'));
     const directPath = searchParams.get('path');
 
     let filePath: string | null = null;
-
-    if (assetId) {
-      const asset = await prisma.marketingAsset.findUnique({
-        where: { id: Number(assetId) }
-      });
-      if (asset?.video_cesta) {
-        const resolved = path.resolve(asset.video_cesta);
-        if (fs.existsSync(resolved)) {
-          filePath = resolved;
-        }
-      }
+    if (Number.isInteger(assetId) && assetId > 0) {
+      const asset = await prisma.marketingAsset.findUnique({ where: { id: assetId }, select: { video_cesta: true } });
+      if (asset?.video_cesta) filePath = path.resolve(asset.video_cesta);
     } else if (directPath) {
       const resolved = path.resolve(directPath);
-      const allowedRoots = [getWorkspaceRoot(), getUploadsRoot()];
-      const isAllowed = allowedRoots.some(root => resolved.startsWith(root));
-      if (isAllowed && fs.existsSync(resolved)) {
-        filePath = resolved;
-      }
+      if ([workspaceRoot(), uploadsRoot()].some(root => isInside(root, resolved))) filePath = resolved;
     }
 
     if (!filePath || !fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
-      return NextResponse.json({ error: 'Video file not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Video nenalezeno' }, { status: 404 });
     }
-
-    const stat = fs.statSync(/*turbopackIgnore: true*/ filePath);
-    const fileSize = stat.size;
-    const range = request.headers.get('range');
-
-    if (range) {
-      const parts = range.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
-      const chunkSize = (end - start) + 1;
-
-      const fileStream = fs.createReadStream(/*turbopackIgnore: true*/ filePath, { start, end });
-
-      const stream = new ReadableStream({
-        start(controller) {
-          fileStream.on('data', (chunk) => controller.enqueue(chunk));
-          fileStream.on('end', () => controller.close());
-          fileStream.on('error', (err) => controller.error(err));
-        }
-      });
-
-      return new Response(stream, {
-        status: 206,
-        headers: {
-          'Content-Range': `bytes ${start}-${end}/${fileSize}`,
-          'Accept-Ranges': 'bytes',
-          'Content-Length': chunkSize.toString(),
-          'Content-Type': 'video/mp4',
-        }
-      });
-    } else {
-      const fileStream = fs.createReadStream(/*turbopackIgnore: true*/ filePath);
-      const stream = new ReadableStream({
-        start(controller) {
-          fileStream.on('data', (chunk) => controller.enqueue(chunk));
-          fileStream.on('end', () => controller.close());
-          fileStream.on('error', (err) => controller.error(err));
-        }
-      });
-
-      return new Response(stream, {
-        status: 200,
-        headers: {
-          'Content-Length': fileSize.toString(),
-          'Content-Type': 'video/mp4',
-          'Accept-Ranges': 'bytes'
-        }
-      });
-    }
+    return streamFile(filePath, request.headers.get('range'));
   } catch (error) {
     console.error('[Video Stream Error]', error);
-    return NextResponse.json({ error: 'Failed to stream video' }, { status: 500 });
+    return NextResponse.json({ error: 'Video nelze přehrát' }, { status: 500 });
   }
 }

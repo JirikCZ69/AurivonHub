@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       );
 
       // 2. Handlers for event subscriptions
-      const handleOrderEvent = (data: any) => {
+      const handleOrderEvent = (data: unknown) => {
         try {
           controller.enqueue(encoder.encode(`event: order_event\ndata: ${JSON.stringify(data)}\n\n`));
         } catch {
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
         }
       };
 
-      const handleStateTransition = (data: any) => {
+      const handleStateTransition = (data: unknown) => {
         try {
           controller.enqueue(encoder.encode(`event: state_transition\ndata: ${JSON.stringify(data)}\n\n`));
         } catch {
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
         }
       };
 
-      const handleRenderProgress = (data: any) => {
+      const handleRenderProgress = (data: unknown) => {
         try {
           controller.enqueue(encoder.encode(`event: render_progress\ndata: ${JSON.stringify(data)}\n\n`));
         } catch {

@@ -17,7 +17,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         {/* Subtle horizontal header line extension with smooth fade-out to the left */}
         <div 
-          className="absolute right-0 h-[1px] w-full bg-gradient-to-l from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 -mt-[1px]"
+          className="absolute right-0 h-[1px] w-full bg-gradient-to-l from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 short:top-12 -mt-[1px]"
         />
       </div>
 
@@ -47,7 +47,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         {/* Subtle horizontal header line extension with smooth fade-out to the right */}
         <div 
-          className="absolute left-0 h-[1px] w-full bg-gradient-to-r from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 -mt-[1px]"
+          className="absolute left-0 h-[1px] w-full bg-gradient-to-r from-[var(--border-color)] to-transparent pointer-events-none top-12 sm:top-14 lg:top-16 short:top-12 -mt-[1px]"
         />
       </div>
     </div>

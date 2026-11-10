@@ -1,9 +1,10 @@
 'use client';
+import { rememberRecentProtocol } from '@/lib/recentProtocol';
 import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
-  ArrowLeft, Save, MessageSquare, ExternalLink, Wrench, DollarSign, 
+  ArrowLeft, Save, ExternalLink, Wrench, DollarSign, 
   Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, CheckCircle, Printer, Camera 
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
@@ -33,11 +34,29 @@ const CustomToggle = ({
     }`}>
       {checked && <Check className="w-3 h-3 text-blue-500 dark:text-blue-400" />}
     </div>
-    <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase leading-tight select-none truncate">
+    <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase leading-tight select-none break-words hyphens-auto" lang="cs">
       {label}
     </span>
   </button>
 );
+
+type TgRecord = Record<string, { d: string; a: string; b: string }>;
+const TG_POSITIONS = ['DU', 'DD', 'CL', 'CR', 'CU', 'CD'] as const;
+const emptyTg = (): TgRecord => Object.fromEntries(TG_POSITIONS.map(p => [p, { d: '', a: '', b: '' }]));
+const parseTg = (raw: unknown): TgRecord => {
+  const base = emptyTg();
+  if (typeof raw !== 'string' || !raw) return base;
+  try {
+    const parsed = JSON.parse(raw);
+    for (const p of TG_POSITIONS) {
+      const v = parsed?.[p];
+      if (v) base[p] = { d: String(v.d ?? ''), a: String(v.a ?? ''), b: String(v.b ?? '') };
+    }
+  } catch { /* poškozený JSON → prázdné měření */ }
+  return base;
+};
+const hasMeasurement = (rec: TgRecord) =>
+  Object.values(rec).some(p => p.d.trim() !== '' || p.a.trim() !== '' || p.b.trim() !== '');
 
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -92,14 +111,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [prisl, setPrisl] = useState({ tah: false, kuze: false, pryz: false, spona: false, box: false, papiry: false });
 
   // Timegrapher (Swiss 6 positions: DU, DD, CL, CR, CU, CD)
-  const [tg, setTg] = useState<Record<string, { d: string; a: string; b: string }>>({
-    DU: { d: '', a: '', b: '' },
-    DD: { d: '', a: '', b: '' },
-    CL: { d: '', a: '', b: '' },
-    CR: { d: '', a: '', b: '' },
-    CU: { d: '', a: '', b: '' },
-    CD: { d: '', a: '', b: '' }
-  });
+  // Vstupní (při příjmu) a výstupní (po seřízení) měření jsou dvě samostatné sady dat.
+  const [tgPhase, setTgPhase] = useState<'in' | 'out'>('in');
+  const [tgIn, setTgIn] = useState<TgRecord>(emptyTg);
+  const [tgOut, setTgOut] = useState<TgRecord>(emptyTg);
+  const tg = tgPhase === 'in' ? tgIn : tgOut;
+  const setTg = tgPhase === 'in' ? setTgIn : setTgOut;
 
   useEffect(() => {
     let isMounted = true;
@@ -151,13 +168,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           papiry: !!data.prisl_papiry
         });
 
-        if (data.timegrapher_in) {
-          try {
-            const parsed = JSON.parse(data.timegrapher_in);
-            setTg(prev => ({ ...prev, ...parsed }));
-          } catch {}
+        const parsedIn = parseTg(data.timegrapher_in);
+        const parsedOut = parseTg(data.timegrapher_out);
+        setTgIn(parsedIn);
+        setTgOut(parsedOut);
+        // Ve fázi seřizování a dál dává smysl rovnou ukázat výstupní měření.
+        if (hasMeasurement(parsedOut) || ['Seřizování', 'Hotovo', 'Na prodej', 'Prodano'].includes(data.stav)) {
+          setTgPhase('out');
         }
-        if (!isMounted) return;
         setLoading(false);
       })
       .catch(() => {
@@ -183,14 +201,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       if (!material || !material.trim()) missing.push('Materiál pouzdra');
       if (!diagnostika || diagnostika.trim().length < 5) missing.push('Diagnostika a provedené práce (min. 5 znaků)');
 
-      const hasTg = Object.values(tg).some(
-        pos => (pos.d && pos.d.trim() !== '') || (pos.a && pos.a.trim() !== '') || (pos.b && pos.b.trim() !== '')
-      );
-      if (!hasTg) missing.push('Měření na vibrografu (alespoň 1 poloha s odchylkou / amplitudou / beat error)');
+      if (!hasMeasurement(tgOut)) missing.push('Výstupní měření na vibrografu (alespoň 1 poloha)');
 
       if (missing.length > 0) {
         setError(`Zakázku nelze označit jako hotovou.\nPro vystavení oficiálního servisního protokolu Aurivon chybí:\n• ${missing.join('\n• ')}\n\nVyplňte prosím chybějící údaje v záložce Dílna.`);
         setActiveTab('workbench');
+        if (!hasMeasurement(tgOut)) setTgPhase('out');
         return;
       }
     }
@@ -209,8 +225,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         serial_number: serialNumber,
         diagnostika,
         chybejici_dily: dilyList.join(', '),
-        cena_odhad: parseFloat(cenaOdhad) || 0,
-        cena_prace: parseFloat(cenaPrace) || 0,
+        cena_odhad: cenaOdhad.trim() === '' ? null : (parseFloat(cenaOdhad) || 0),
+        cena_prace: cenaPrace.trim() === '' ? null : (parseFloat(cenaPrace) || 0),
         naklady_ostatni: parseFloat(nakladyOstatni) || 0,
         eshop_publikovano: eshopPublikovano,
         eshop_velikost: eshopVelikost,
@@ -229,8 +245,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         prisl_spona: prisl.spona,
         prisl_box: prisl.box,
         prisl_papiry: prisl.papiry,
-        timegrapher_in: JSON.stringify(tg),
-        timegrapher_out: JSON.stringify(tg)
+        timegrapher_in: JSON.stringify(tgIn),
+        timegrapher_out: JSON.stringify(tgOut)
       };
 
       const res = await fetch(`/api/orders/${id}`, {
@@ -250,11 +266,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       if (targetStav === 'Hotovo') {
         const title = `${updated?.znacka || order?.znacka || ''} ${updated?.model || order?.model || ''}`.trim() || `#${id}`;
-        localStorage.setItem('recentProtocol', JSON.stringify({
-          id: Number(id),
-          time: Date.now(),
-          title
-        }));
+        rememberRecentProtocol(Number(id), title);
         router.push('/dashboard');
         return;
       }
@@ -313,7 +325,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const profitMargin = prodejniCena > 0 ? Math.round((netProfit / prodejniCena) * 100) : 0;
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 max-h-[500px]:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 max-h-[500px]:space-y-3.5 pb-28 overflow-x-hidden w-full">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 short:space-y-3.5 pb-28 overflow-x-hidden w-full">
       
       {/* Top Navigation Bar - Unified Swiss Atelier Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
@@ -338,21 +350,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <div className="text-[9.5px] sm:text-[10px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5 font-mono flex items-center gap-1.5 flex-wrap">
               <span>Zákazník: <strong className="text-[var(--text-main)] font-semibold">{order.zakaznik?.jmeno}</strong></span>
               {order.zakaznik?.telefon && (
-                <span className="flex items-center gap-1.5">
-                  <span>• {order.zakaznik.telefon}</span>
-                  {order.trackingToken && (
-                    <a
-                      href={`https://wa.me/${(order.zakaznik.telefon || '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Dobrý den, stav Vaší zakázky #${order.id} (${order.znacka} ${order.model}) můžete sledovat on-line zde: ${typeof window !== 'undefined' ? window.location.origin : ''}/track/${order.trackingToken}`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[8.5px] font-mono transition-colors"
-                      title="Otevřít WhatsApp chat se zákazníkem"
-                    >
-                      <MessageSquare className="w-2.5 h-2.5" />
-                      <span>WhatsApp</span>
-                    </a>
-                  )}
-                </span>
+                <span>• {order.zakaznik.telefon}</span>
               )}
             </div>
           </div>
@@ -727,6 +725,25 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </button>
               </div>
 
+              {/* Vstupní vs. výstupní měření */}
+              <div className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm" role="tablist" aria-label="Fáze měření">
+                {([['in', 'Vstup (příjem)', tgIn], ['out', 'Výstup (po seřízení)', tgOut]] as const).map(([phase, label, rec]) => (
+                  <button
+                    key={phase}
+                    type="button"
+                    role="tab"
+                    aria-selected={tgPhase === phase}
+                    onClick={() => setTgPhase(phase)}
+                    className={`h-7 text-[9.5px] uppercase tracking-wider font-semibold rounded-sm transition-colors flex items-center justify-center gap-1.5 touch-manipulation ${
+                      tgPhase === phase ? 'bg-[var(--bg-card)] text-[var(--text-main)] shadow-sm border border-[var(--border-strong)]' : 'text-[var(--text-faint)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    {label}
+                    {hasMeasurement(rec) && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-label="vyplněno" />}
+                  </button>
+                ))}
+              </div>
+
               {/* Main Position DU (Dial Up) */}
               <div className="p-3 sm:p-3.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm">
                 <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-2">
@@ -738,8 +755,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     <input 
                       type="text" 
                       value={tg.DU?.d || ''} 
-                      onChange={e => handleTgChange('DU', 'd', e.target.value)} 
-                      placeholder="+2" 
+                      onChange={e => handleTgChange('DU', 'd', e.target.value)}
+                      placeholder="—"
+                      inputMode="decimal"
+                      aria-label="Odchylka DU v s/d"
                       className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 rounded-sm"
                     />
                     <span className="text-[9px] font-mono text-[var(--text-muted)]">s/d</span>
@@ -749,8 +768,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     <input 
                       type="text" 
                       value={tg.DU?.a || ''} 
-                      onChange={e => handleTgChange('DU', 'a', e.target.value)} 
-                      placeholder="290" 
+                      onChange={e => handleTgChange('DU', 'a', e.target.value)}
+                      placeholder="—"
+                      inputMode="decimal"
+                      aria-label="Amplituda DU ve stupních"
                       className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
                     />
                     <span className="text-[9px] font-mono text-[var(--text-muted)]">°</span>
@@ -760,8 +781,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     <input 
                       type="text" 
                       value={tg.DU?.b || ''} 
-                      onChange={e => handleTgChange('DU', 'b', e.target.value)} 
-                      placeholder="0.1" 
+                      onChange={e => handleTgChange('DU', 'b', e.target.value)}
+                      placeholder="—"
+                      inputMode="decimal"
+                      aria-label="Beat error DU v ms"
                       className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
                     />
                     <span className="text-[9px] font-mono text-[var(--text-muted)]">ms</span>
@@ -969,7 +992,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <div className="flex justify-between items-center mb-1">
                     <label className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Popis v češtině</label>
@@ -1021,15 +1044,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
           {/* AI Listing Generator (Simple, Intuitive, 100% Responsive) - Only for Flip / Prodej */}
           {typZakazky === 'Flip' && (
-            <AIListingGenerator 
-              orderId={parseInt(id)} 
-              brand={order?.znacka || ''} 
-              model={order?.model || ''}
+            <AIListingGenerator
+              orderId={parseInt(id)}
               initialEbayId={order?.ebayItemId}
               initialChronoId={order?.chrono24Id}
               initialIgUrl={order?.instagramUrl}
-              defaultCondition={audit.vrypy ? 'Dobrý stav s patinou' : 'Výborný stav'}
-              defaultAccessories={Object.entries(prisl).filter(([, v]) => v).map(([k]) => k)}
             />
           )}
 

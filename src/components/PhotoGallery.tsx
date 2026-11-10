@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Trash2, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { Card } from './ui/Card';
@@ -25,11 +25,12 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export function PhotoGallery({ orderId }: Props) {
-  const [mounted, setMounted] = useState(false);
+  // Portál lze vykreslit až na klientu (bez setState v efektu).
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxIndex, setLightboxIndexRaw] = useState<number | null>(null);
 
   // Zoom and Pan state
   const [zoom, setZoom] = useState(1);
@@ -42,13 +43,16 @@ export function PhotoGallery({ orderId }: Props) {
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
+  // Změna fotky v lightboxu vždy resetuje zoom a posun (dřív to dělal efekt → kaskádové rendery).
+  const setLightboxIndex = useCallback((next: number | null | ((prev: number | null) => number | null)) => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setIsDragging(false);
+    setLightboxIndexRaw(next);
   }, []);
 
   const loadPhotos = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await fetch(`/api/orders/${orderId}/photos`);
       if (res.ok) {
         const data = await res.json();
@@ -64,15 +68,10 @@ export function PhotoGallery({ orderId }: Props) {
   }, [orderId]);
 
   useEffect(() => {
+    // Načtení dat při mountu; setState proběhne až po await fetch (ne synchronně v efektu).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadPhotos();
   }, [loadPhotos]);
-
-  // Reset zoom & pan when opening photo or changing index
-  useEffect(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-    setIsDragging(false);
-  }, [lightboxIndex]);
 
   const handleDelete = async (photoId: number, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -137,7 +136,7 @@ export function PhotoGallery({ orderId }: Props) {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [lightboxIndex, photos.length, zoom]);
+  }, [lightboxIndex, photos.length, zoom, setLightboxIndex]);
 
   const handleDoubleClick = (e: React.MouseEvent) => {
     e.stopPropagation();

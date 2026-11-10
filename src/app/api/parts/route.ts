@@ -8,7 +8,8 @@ export async function GET() {
     });
     return NextResponse.json(parts);
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch parts' }, { status: 500 });
+    console.error('Error fetching parts:', error);
+    return NextResponse.json({ error: 'Nepodařilo se načíst sklad' }, { status: 500 });
   }
 }
 

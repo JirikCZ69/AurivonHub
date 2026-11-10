@@ -1,67 +1,48 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { parseTimegrapher } from '@/lib/protocol';
+import { accessoriesOf, diagnosticLines } from '@/lib/orderFacts';
 
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+/** fakta.txt pro copywriting. Chybějící údaj = „neuvedeno" (dřív se dosazovaly vymyšlené hodnoty). */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const resolvedParams = await params;
-    const id = parseInt(resolvedParams.id);
+    const id = Number((await params).id);
+    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
 
-    const order = await prisma.zakazka.findUnique({
-      where: { id },
-      include: {
-        dily: { include: { dil: true } },
-        zakaznik: true
-      }
-    });
+    const order = await prisma.zakazka.findUnique({ where: { id }, include: { dily: { include: { dil: true } } } });
+    if (!order) return NextResponse.json({ error: 'Zakázka nebyla nalezena' }, { status: 404 });
 
-    if (!order) {
-      return NextResponse.json({ error: 'Zakázka nebyla nalezena' }, { status: 404 });
-    }
+    const na = 'neuvedeno';
+    const tg = parseTimegrapher(order.timegrapher_out);
+    const tgLine = tg.length
+      ? tg.map(r => `${r.pos}: ${r.d ?? '–'} s/d, ${r.a ?? '–'}°, ${r.b ?? '–'} ms`).join(' | ')
+      : 'neměřeno';
+    const intake = [
+      order.audit_vlasecnice && 'vlásečnice',
+      order.audit_vrypy && 'hluboké vrypy',
+      order.audit_cifernik && 'poškozený ciferník',
+      order.audit_sklo && 'poškozené sklo',
+      order.audit_lumi && 'chybějící lumi',
+      order.audit_jine,
+    ].filter(Boolean);
+    const works = [...diagnosticLines(order.diagnostika), ...order.dily.map(d => `výměna: ${d.dil.nazev}`)];
+    const acc = accessoriesOf(order);
 
-    // Timegrapher extrakce
-    let tgSummary = '';
-    if (order.timegrapher_out) {
-      try {
-        const tg = typeof order.timegrapher_out === 'string' ? JSON.parse(order.timegrapher_out) : order.timegrapher_out;
-        if (tg && tg['DU']) {
-          tgSummary = `${tg['DU'].d} s/d, amp: ${tg['DU'].a}°, beat error: ${tg['DU'].b} ms (DU)`;
-        }
-      } catch (e) {}
-    }
-
-    // Vyměněné díly a servisní úkony
-    const parts = order.dily.map(d => d.dil.nazev);
-    let worksStr = parts.length > 0 ? parts.join(', ') : 'kompletní servis strojku, vyčištění, seřízení';
-    if (order.diagnostika) {
-      worksStr += ` | Diagnostika: ${order.diagnostika}`;
-    }
-
-    // Příslušenství
-    const accList: string[] = [];
-    if (order.prisl_box) accList.push('Originální krabička');
-    if (order.prisl_papiry) accList.push('Dokumentace / Papíry');
-    if (order.prisl_tah) accList.push('Ocelový tah');
-    if (order.prisl_kuze) accList.push('Kožený řemínek');
-
-    const cleanBrand = (order.znacka || 'hodinky').replace(/\s+/g, '_').toLowerCase();
-    const cleanModel = (order.model || 'model').replace(/\s+/g, '_').toLowerCase();
-
-    const faktaLines = [
-      '# Aurivon - Fakta o hodinkách (Vygenerováno z Aurivon Hub)',
-      `značka: ${order.znacka || ''}`,
-      `model: ${order.model || ''}`,
-      `rok: ${order.eshop_velikost ? `velikost ${order.eshop_velikost}` : 'neuvedeno'}`,
-      `původ/příběh: Zákaznická servisní zakázka #${order.id}`,
-      `mechanismus: ${order.kalibr || 'mechanický'}`,
-      `průměr pouzdra: ${order.eshop_velikost || ''}`,
-      `materiál pouzdra: ${order.material_pouzdra || 'nerezová ocel'}`,
-      `řemínek/náramek: ${order.prisl_tah ? 'ocelový' : order.prisl_kuze ? 'kožený' : 'neuvedeno'}`,
-      `stav před opravou: ${order.audit_vrypy ? 'vrypy na pouzdře, ' : ''}${order.audit_vlasecnice ? 'vlásečnice, ' : ''}${order.audit_sklo ? 'poškrábané sklíčko' : 'běžné opotřebení'}`,
-      `stav nyní: ${order.stav === 'Hotovo' || order.stav === 'Dokončeno' ? 'vynikající, plně funkční po kompletním servisu' : 'v procesu renovace'}`,
-      `provedené práce: ${worksStr}`,
-      `přesnost chodu: ${tgSummary || 'v normě'}`,
-      `cena: ${order.cena_odhad ? `${Math.round(order.cena_odhad)} Kč` : ''}`,
-      `poznámky: Příslušenství: ${accList.length > 0 ? accList.join(', ') : 'pouze hodinky'}`,
+    const lines = [
+      '# Aurivon - Fakta o hodinkách (export z Aurivon Hub)',
+      `značka: ${order.znacka}`,
+      `model: ${order.model || na}`,
+      `typ zakázky: ${order.typ_zakazky === 'Flip' ? 'ateliérový prodej' : 'zákaznický servis'} #${order.id}`,
+      `kalibr: ${order.kalibr || na}`,
+      `velikost pouzdra: ${order.eshop_velikost || na}`,
+      `materiál pouzdra: ${order.material_pouzdra || na}`,
+      `výrobní číslo: ${order.serial_number || na}`,
+      `stav při příjmu: ${intake.length ? intake.join(', ') : 'bez zaznamenaných vad'}`,
+      `aktuální stav zakázky: ${order.stav}`,
+      `provedené práce: ${works.length ? works.join('; ') : na}`,
+      `měření vibrografu (výstup): ${tgLine}`,
+      `příslušenství: ${acc.length ? acc.join(', ') : 'pouze hodinky'}`,
+      `cena: ${order.cena_odhad ? `${Math.round(order.cena_odhad)} Kč` : na}`,
       '',
       '# Jazyky výstupů',
       'jazyk_ig: cs',
@@ -69,13 +50,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       'jazyk_aukro: cs',
     ];
 
-    const content = faktaLines.join('\n') + '\n';
-
-    return new NextResponse(content, {
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Content-Disposition': `attachment; filename="fakta_${cleanBrand}_${cleanModel}.txt"`,
-      },
+    const ascii = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').toLowerCase();
+    const filename = `fakta_${ascii(order.znacka)}_${ascii(order.model || 'model')}.txt`;
+    return new NextResponse(lines.join('\n') + '\n', {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` },
     });
   } catch (error) {
     console.error('Export fakta.txt error:', error);
