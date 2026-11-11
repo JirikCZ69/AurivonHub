@@ -5,6 +5,22 @@ import { factsFromOrder } from '@/lib/orderFacts';
 
 const EDITABLE_STATES = new Set(['PENDING', 'READY_FOR_REVIEW', 'REJECTED']);
 
+/**
+ * Výběr fotek pro karusel (pořadí = pořadí v postu). Fotky musí patřit k zakázce a být JPEG
+ * (Instagram API jiné formáty v karuselu nebere); 2–10 kusů. Vrací chybu nebo JSON pro kandidati_json.
+ */
+async function validatePhotoSelection(orderId: number, raw: unknown): Promise<{ error: string } | { json: string }> {
+  if (!Array.isArray(raw)) return { error: 'photoIds musí být pole ID fotek' };
+  const ids = raw.map(Number);
+  if (ids.some(id => !Number.isInteger(id) || id <= 0)) return { error: 'Neplatné ID fotky' };
+  if (new Set(ids).size !== ids.length) return { error: 'Fotka je ve výběru dvakrát' };
+  if (ids.length < 2 || ids.length > 10) return { error: 'Karusel potřebuje 2–10 fotek' };
+  const photos = await prisma.fotka.findMany({ where: { id: { in: ids }, zakazka_id: orderId }, select: { id: true, url_cesta: true } });
+  if (photos.length !== ids.length) return { error: 'Některá fotka nepatří k této zakázce' };
+  if (photos.some(p => !/\.jpe?g$/i.test(p.url_cesta))) return { error: 'Do karuselu jdou jen fotky JPEG' };
+  return { json: JSON.stringify({ photoIds: ids }) };
+}
+
 export async function GET() {
   try {
     const assets = await prisma.marketingAsset.findMany({
@@ -19,7 +35,8 @@ export async function GET() {
 }
 
 /**
- * Nový návrh příspěvku. Bez orderId se vezme nejnovější rozpracovaná/prodejní zakázka.
+ * Nový návrh příspěvku: { type, orderId?, photoIds? (karusel, v pořadí), prompt? }.
+ * Bez orderId se vezme nejnovější rozpracovaná/prodejní zakázka.
  * Hooky (kandidati_json) se NEVYMÝŠLEJÍ — doplní je až skutečný střih (video_cutter.py).
  */
 export async function POST(request: NextRequest) {
@@ -38,13 +55,23 @@ export async function POST(request: NextRequest) {
         });
     if (!order) return NextResponse.json({ error: 'Nenalezena žádná zakázka pro návrh' }, { status: 404 });
 
-    const facts = factsFromOrder(order);
+    let selectionJson: string | null = null;
+    if (type === 'CAROUSEL' && body.photoIds !== undefined) {
+      const sel = await validatePhotoSelection(order.id, body.photoIds);
+      if ('error' in sel) return NextResponse.json({ error: sel.error }, { status: 400 });
+      selectionJson = sel.json;
+    }
+
+    // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
+    const facts = { ...factsFromOrder(order), price: null };
     const llmPrompt = `${type === 'REEL'
       ? 'Napiš krátký popisek k Instagram Reelu (video z ponku) v češtině.'
       : 'Napiš popisek k Instagram karuselu fotek v češtině.'}
 Fakta (nic jiného nepoužívej):
 ${formatWatchFacts(facts)}
 ${prompt ? `Pokyn hodináře: "${prompt}"` : ''}
+Nikdy neuváděj cenu ani částky v Kč. Naměřené hodnoty shrň do jedné věty (rozsah odchylky a amplitudy), nevypisuj tabulku poloh.
+Před hashtagy dej řádek: „Víc na webu Aurivon, odkaz najdete v biu."
 Na konec 3-5 hashtagů včetně #Aurivon.`;
 
     let caption: string;
@@ -65,6 +92,7 @@ Na konec 3-5 hashtagů včetně #Aurivon.`;
         typ: type,
         stav: type === 'CAROUSEL' ? 'READY_FOR_REVIEW' : 'PENDING', // Reel čeká na video
         hook_index: 0,
+        kandidati_json: selectionJson,
         titulek: caption,
         hashtagy: `${brandTag} #aurivon #watchmaker`,
         chyba_zprava: note,
@@ -95,6 +123,15 @@ export async function PATCH(request: NextRequest) {
       const h = Number(body.hook_index);
       if (!Number.isInteger(h) || h < 0 || h > 4) return NextResponse.json({ error: 'hook_index musí být 0–4' }, { status: 400 });
       data.hook_index = h;
+    }
+    if (body.photoIds !== undefined) {
+      const current = await prisma.marketingAsset.findUnique({ where: { id }, select: { zakazka_id: true, typ: true, stav: true } });
+      if (!current) return NextResponse.json({ error: 'Podklad nenalezen' }, { status: 404 });
+      if (current.typ !== 'CAROUSEL') return NextResponse.json({ error: 'Výběr fotek má jen karusel' }, { status: 400 });
+      if (!EDITABLE_STATES.has(current.stav)) return NextResponse.json({ error: 'Naplánovaný nebo publikovaný post už nejde měnit' }, { status: 409 });
+      const sel = await validatePhotoSelection(current.zakazka_id, body.photoIds);
+      if ('error' in sel) return NextResponse.json({ error: sel.error }, { status: 400 });
+      data.kandidati_json = sel.json;
     }
     // Stav se ručně mění jen mezi „pracovními" stavy; PUBLISHED/SCHEDULED řídí publish API.
     if (body.stav !== undefined) {

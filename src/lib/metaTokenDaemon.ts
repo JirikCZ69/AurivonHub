@@ -1,5 +1,5 @@
 import prisma from '@/lib/prisma';
-import { refreshToken } from '@/lib/instagram';
+import { refreshToken, isFacebookToken, facebookTokenExpiry } from '@/lib/instagram';
 
 export interface TokenStatus {
   platform: string;
@@ -46,6 +46,29 @@ export async function checkAndRefreshToken(): Promise<TokenStatus> {
   }
 
   const daysLeft = (d: Date | null) => (d ? Math.floor((d.getTime() - Date.now()) / 86_400_000) : null);
+
+  // „EAA…“ token (Unified login) se přes ig_refresh_token obnovit nedá — jen ověříme platnost a expiraci.
+  if (isFacebookToken(config.access_token)) {
+    try {
+      const expiresAt = await facebookTokenExpiry(config.access_token);
+      await prisma.socialIntegrationConfig.update({ where: { id: config.id }, data: { token_expires_at: expiresAt } });
+      const days = daysLeft(expiresAt);
+      if (days !== null && days <= WARN_BELOW_DAYS) {
+        await alertOnce(`Instagram token vyprší za ${days} dní. Vygenerujte nový v Meta App Dashboardu a vložte ho v Nastavení.`);
+      } else {
+        await clearTokenAlerts();
+      }
+      return {
+        ...base, isConfigured: true, expiresAt: expiresAt?.toISOString() ?? null, daysRemaining: days,
+        needsRefresh: false, status: days !== null && days <= WARN_BELOW_DAYS ? 'WARNING' : 'VALID',
+      };
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      await alertOnce(`Instagram token přestal platit (${error}). Vygenerujte nový a vložte ho v Nastavení.`);
+      return { ...base, isConfigured: true, expiresAt: null, daysRemaining: null, needsRefresh: true, status: 'EXPIRED', error };
+    }
+  }
+
   const currentDays = daysLeft(config.token_expires_at);
   const expired = currentDays !== null && currentDays < 0;
   const needsRefresh = currentDays === null || currentDays < REFRESH_BELOW_DAYS;

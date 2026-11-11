@@ -18,12 +18,22 @@ import { recordOrderEvent } from '@/lib/orderEvents';
 
 const execFileAsync = promisify(execFile);
 const API_VERSION = process.env.IG_API_VERSION || 'v27.0';
-const GRAPH = `https://graph.instagram.com/${API_VERSION}`;
+/**
+ * Dva druhy tokenů z Meta App Dashboardu:
+ *  - „IG…“ (API setup with Instagram login) → graph.instagram.com, obnova přes ig_refresh_token,
+ *  - „EAA…“ (API setup with Unified login / Facebook Login for Business) → graph.facebook.com,
+ *    endpointy /{ig-id}/media, /media_publish… jsou stejné. /me ID Instagram účtu nevrací,
+ *    proto se zadává ručně (Meta ho ukazuje pod jménem účtu v Generate access tokens).
+ */
+export const isFacebookToken = (token: string) => token.startsWith('EAA');
+const graphBase = (token: string) =>
+  `https://graph.${isFacebookToken(token) ? 'facebook' : 'instagram'}.com/${API_VERSION}`;
 const MEDIA_LINK_TTL_S = 2 * 60 * 60;
 
 export interface InstagramStatus {
   ready: boolean;
   username: string | null;
+  tokenKind: 'facebook' | 'instagram' | null;
   problems: string[];
   accountId: string | null;
   tokenExpiresAt: string | null;
@@ -56,6 +66,7 @@ export async function getInstagramStatus(): Promise<InstagramStatus> {
   return {
     ready: problems.length === 0,
     username: parseMeta(cfg?.metadata_json).username ?? null,
+    tokenKind: cfg?.access_token ? (isFacebookToken(cfg.access_token) ? 'facebook' : 'instagram') : null,
     problems,
     accountId: cfg?.account_id ?? null,
     tokenExpiresAt: cfg?.token_expires_at?.toISOString() ?? null,
@@ -66,7 +77,7 @@ export async function getInstagramStatus(): Promise<InstagramStatus> {
   };
 }
 
-function parseMeta(json: string | null | undefined): { username?: string; accountType?: string } {
+export function parseMeta(json: string | null | undefined): { username?: string; accountType?: string; tokenKind?: string } {
   try { return json ? JSON.parse(json) : {}; } catch { return {}; }
 }
 
@@ -81,7 +92,8 @@ export class InstagramApiError extends Error {
  * (obnova vrací přesnou expiraci). Token mladší 24 h obnovit nejde — expirace pak
  * zůstane neznámá a plánovač ji doplní při první úspěšné obnově. Nic se nedomýšlí.
  */
-export async function connectInstagramToken(token: string) {
+export async function connectInstagramToken(token: string, accountId?: string) {
+  if (isFacebookToken(token)) return connectFacebookToken(token, accountId);
   const me = await graph('GET', 'me', { fields: 'user_id,username,account_type' }, token);
   if (!me.user_id) throw new InstagramApiError('Instagram nevrátil ID účtu — token není Instagram User token.');
   if (me.account_type && !['BUSINESS', 'MEDIA_CREATOR'].includes(me.account_type)) {
@@ -100,6 +112,46 @@ export async function connectInstagramToken(token: string) {
     create: { platform: 'instagram', safe_daily_limit: 3, ...data },
   });
   return { username: me.username as string, accountId: String(me.user_id), expiresAt: data.token_expires_at };
+}
+
+/**
+ * Token „EAA…“: ID Instagram účtu se zadá ručně (nebo se najde přes propojenou FB stránku),
+ * ověří se načtením účtu a zjistí se expirace (Meta ji u tokenů bez expirace nevrací → null).
+ */
+async function connectFacebookToken(token: string, accountId?: string) {
+  let igId = accountId?.trim() || '';
+  if (!igId) {
+    const pages = await graph('GET', 'me/accounts', { fields: 'instagram_business_account' }, token).catch(() => ({ data: [] }));
+    igId = (pages.data as { instagram_business_account?: { id: string } }[] | undefined)
+      ?.find(p => p.instagram_business_account)?.instagram_business_account?.id ?? '';
+  }
+  if (!/^\d{5,25}$/.test(igId)) {
+    throw new InstagramApiError('U tokenu začínajícího „EAA“ zadejte i ID Instagram účtu (číslo pod jménem účtu v Meta → Generate access tokens).');
+  }
+  const acc = await graph('GET', igId, { fields: 'id,username' }, token);
+  if (!acc.username) throw new InstagramApiError('Token k tomuto Instagram účtu nemá přístup.');
+  const expiresAt = await facebookTokenExpiry(token);
+  const data = {
+    access_token: token,
+    token_expires_at: expiresAt,
+    account_id: String(acc.id),
+    metadata_json: JSON.stringify({ username: acc.username, tokenKind: 'facebook' }),
+  };
+  await prisma.socialIntegrationConfig.upsert({
+    where: { platform: 'instagram' },
+    update: data,
+    create: { platform: 'instagram', safe_daily_limit: 3, ...data },
+  });
+  return { username: acc.username as string, accountId: String(acc.id), expiresAt };
+}
+
+/** Expirace „EAA…“ tokenu z /oauth/access_token_info; bez expires_in token nevyprší → null. */
+export async function facebookTokenExpiry(token: string): Promise<Date | null> {
+  const res = await fetch(`https://graph.facebook.com/oauth/access_token_info?${new URLSearchParams({ access_token: token })}`,
+    { signal: AbortSignal.timeout(20_000) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new InstagramApiError(`Token je neplatný: ${data.error?.message || res.status}`);
+  return Number(data.expires_in) > 0 ? new Date(Date.now() + Number(data.expires_in) * 1000) : null;
 }
 
 /** GET graph.instagram.com/refresh_access_token — prodlouží long-lived token o 60 dní. */
@@ -176,8 +228,8 @@ export async function graph(method: 'GET' | 'POST', path: string, params: Record
   const qs = new URLSearchParams(params);
   const headers = { Authorization: `Bearer ${token}` };
   const res = method === 'GET'
-    ? await fetch(`${GRAPH}/${path}?${qs}`, { headers, signal: AbortSignal.timeout(30_000) })
-    : await fetch(`${GRAPH}/${path}`, { method: 'POST', headers, body: qs, signal: AbortSignal.timeout(60_000) });
+    ? await fetch(`${graphBase(token)}/${path}?${qs}`, { headers, signal: AbortSignal.timeout(30_000) })
+    : await fetch(`${graphBase(token)}/${path}`, { method: 'POST', headers, body: qs, signal: AbortSignal.timeout(60_000) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.error) {
     throw new InstagramApiError(`Instagram API ${res.status}: ${data.error?.message || 'neznámá chyba'}`, data.error?.code);
@@ -240,7 +292,15 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
           media_type: 'REELS', video_url: signedMediaUrl(asset.id), caption: finalCaption, share_to_feed: 'true',
         }, token));
       } else if (asset.typ === 'CAROUSEL') {
-        const photos = asset.zakazka.fotky.filter(f => /\.(jpe?g)$/i.test(f.url_cesta)).slice(0, 10);
+        // Výběr fotek pro carousel: kandidati_json = { photoIds: [...] } v daném pořadí; jinak všechny fotky zakázky.
+        let picked = asset.zakazka.fotky;
+        try {
+          const ids: unknown = asset.kandidati_json ? JSON.parse(asset.kandidati_json).photoIds : null;
+          if (Array.isArray(ids) && ids.length) {
+            picked = ids.map(id => asset.zakazka.fotky.find(f => f.id === id)).filter((f): f is NonNullable<typeof f> => !!f);
+          }
+        } catch { /* neplatný JSON → všechny fotky */ }
+        const photos = picked.filter(f => /\.(jpe?g)$/i.test(f.url_cesta)).slice(0, 10);
         if (photos.length < 2) throw new PublishBlockedError('Carousel potřebuje alespoň 2 fotky JPEG u zakázky (max. 10).');
         const children: string[] = [];
         for (const f of photos) {

@@ -7,6 +7,8 @@ import {
   Clock, X, AlertCircle, Copy, ShieldCheck, Volume2
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { NewAssetModal } from '@/components/media/NewAssetModal';
+import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 
 interface HookCandidate {
   index: number;
@@ -47,7 +49,8 @@ export default function MediaPage() {
   const [activeTab, setActiveTab] = useState<'reels' | 'posts' | 'scheduled'>('reels');
   const [assets, setAssets] = useState<MarketingAsset[]>([]);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
+  const [newAssetType, setNewAssetType] = useState<'REEL' | 'CAROUSEL' | null>(null);
+  const [selectionEdits, setSelectionEdits] = useState<Record<number, number[]>>({});
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
   // Scheduling Modal State
@@ -166,27 +169,34 @@ export default function MediaPage() {
     fetchAssets();
   }, []);
 
-  const handleGenerateNew = async (type: 'REEL' | 'CAROUSEL') => {
-    try {
-      setGenerating(true);
-      const res = await fetch('/api/social/assets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type })
-      });
-      const data = await res.json();
-      if (res.ok && data.asset) {
-        setAssets(prev => [data.asset, ...prev]);
-        setFeedbackMsg({ type: 'success', text: `Byl vytvořen nový návrh pro ${type === 'REEL' ? 'Reels' : 'Post'}!` });
-      } else {
-        setFeedbackMsg({ type: 'error', text: data.error || 'Generování selhalo.' });
-      }
-    } catch {
-      setFeedbackMsg({ type: 'error', text: 'Chyba při komunikaci s API.' });
-    } finally {
-      setGenerating(false);
-      setTimeout(() => setFeedbackMsg(null), 4000);
+  const handleAssetCreated = (asset: unknown, note: string | null) => {
+    const a = asset as MarketingAsset;
+    setAssets(prev => [a, ...prev]);
+    setNewAssetType(null);
+    setActiveTab(a.typ === 'CAROUSEL' ? 'posts' : 'reels');
+    setFeedbackMsg(note
+      ? { type: 'info', text: `Návrh vytvořen. ${note}` }
+      : { type: 'success', text: `Návrh pro ${a.zakazka?.znacka ?? ''} ${a.zakazka?.model ?? ''} je připravený ke schválení.` });
+    setTimeout(() => setFeedbackMsg(null), 5000);
+  };
+
+  /** Změna výběru fotek karuselu — uloží se, jakmile je výběr platný (2–10). */
+  const changeSelection = async (asset: MarketingAsset, ids: number[]) => {
+    setSelectionEdits(prev => ({ ...prev, [asset.id]: ids }));
+    if (ids.length < 2 || ids.length > 10) return;
+    const res = await fetch('/api/social/assets', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: asset.id, photoIds: ids }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      const d = res ? await res.json().catch(() => ({})) : {};
+      setFeedbackMsg({ type: 'error', text: d.error || 'Výběr fotek se nepodařilo uložit.' });
+      return;
     }
+    const { asset: updated } = await res.json();
+    setAssets(prev => prev.map(x => (x.id === asset.id ? updated : x)));
+    setSelectionEdits(prev => { const n = { ...prev }; delete n[asset.id]; return n; });
   };
 
   const handleRefineWithAI = async (asset: MarketingAsset) => {
@@ -352,12 +362,11 @@ export default function MediaPage() {
 
             <button
               type="button"
-              onClick={() => handleGenerateNew(activeTab === 'posts' ? 'CAROUSEL' : 'REEL')}
-              disabled={generating}
+              onClick={() => setNewAssetType(activeTab === 'posts' ? 'CAROUSEL' : 'REEL')}
               className="h-8 px-2.5 sm:px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[9.5px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-all disabled:opacity-50 whitespace-nowrap flex-shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-              <span>{generating ? '...' : activeTab === 'posts' ? 'Nový Post' : 'Nový Reel'}</span>
+              <span>{activeTab === 'posts' ? 'Nový Post' : 'Nový Reel'}</span>
             </button>
           </div>
         </div>
@@ -695,7 +704,7 @@ export default function MediaPage() {
               <ImageIcon className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné fotoposty ke schválení</h3>
               <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Všechny posty byly naplánovány. Tlačítkem „Nový Post“ připravíte karusel z fotek nejnovější zakázky.
+                Všechny posty byly naplánovány. Tlačítkem „Nový Post“ vyberete zakázku a fotky pro karusel.
               </p>
             </div>
           ) : (
@@ -728,23 +737,30 @@ export default function MediaPage() {
                       <p role="alert" className="text-[11px] leading-relaxed p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
                     )}
 
-                    {/* Skutečné fotky zakázky, ze kterých se karusel sestaví */}
-                    <div className="space-y-2">
-                      <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
-                        Fotky zakázky pro karusel ({asset.zakazka?.fotky?.length ?? 0}, publikuje se max. 10 JPEG):
-                      </span>
-                      {asset.zakazka?.fotky && asset.zakazka.fotky.length > 0 ? (
-                        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                          {asset.zakazka.fotky.slice(0, 10).map((f, i) => (
-                            <img key={f.id} src={f.url_cesta} alt={`Fotka ${i + 1}`} loading="lazy" className="aspect-[4/5] w-full object-cover border border-[var(--border-strong)]" />
-                          ))}
+                    {/* Fotky do karuselu: výběr a pořadí (ťuknutím), uloží se hned */}
+                    {(() => {
+                      const all = asset.zakazka?.fotky ?? [];
+                      const saved = selectionFromJson(asset.kandidati_json);
+                      const sel = selectionEdits[asset.id] ?? saved ?? all.filter(f => /\.jpe?g$/i.test(f.url_cesta)).slice(0, 10).map(f => f.id);
+                      const bad = sel.length < 2 || sel.length > 10;
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
+                              Fotky v postu — ťuknutím vyber a seřaď {saved ? '' : '(zatím všechny)'}
+                            </span>
+                            <span className={`text-[10px] font-mono ${bad ? 'text-amber-500' : 'text-[var(--text-faint)]'}`}>{sel.length} / 2–10</span>
+                          </div>
+                          {all.length > 0 ? (
+                            <PhotoPicker photos={all} selected={sel} onChange={ids => changeSelection(asset, ids)} />
+                          ) : (
+                            <p className="text-[11px] text-amber-600 dark:text-amber-300 p-2.5 border border-amber-500/30 bg-amber-500/10">
+                              Zakázka zatím nemá žádné fotky. Nahrajte alespoň 2 přes iPhone Drop.
+                            </p>
+                          )}
                         </div>
-                      ) : (
-                        <p className="text-[11px] text-amber-600 dark:text-amber-300 p-2.5 border border-amber-500/30 bg-amber-500/10">
-                          Zakázka zatím nemá žádné fotky. Nahrajte alespoň 2 přes iPhone Drop.
-                        </p>
-                      )}
-                    </div>
+                      );
+                    })()}
 
                     {/* Custom Prompt */}
                     <div className="space-y-2 pt-2 border-t border-[var(--border-color)]">
@@ -911,6 +927,10 @@ export default function MediaPage() {
             </div>
           )}
         </div>
+      )}
+
+      {newAssetType && (
+        <NewAssetModal initialType={newAssetType} onClose={() => setNewAssetType(null)} onCreated={handleAssetCreated} />
       )}
 
       {/* SCHEDULE MODAL */}

@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 type IgSettings = {
   status: {
     ready: boolean; problems: string[]; username: string | null; accountId: string | null;
-    tokenExpiresAt: string | null; daysRemaining: number | null; publishedToday: number; dailyLimit: number;
+    tokenExpiresAt: string | null; tokenKind?: string | null; daysRemaining: number | null; publishedToday: number; dailyLimit: number;
   };
   tokenHint: string | null;
   dailyLimit: number;
@@ -30,6 +30,8 @@ function Feedback({ msg }: { msg: Msg }) {
 export default function SettingsPage() {
   const [ig, setIg] = useState<IgSettings | null>(null);
   const [token, setToken] = useState('');
+  const [igAccountId, setIgAccountId] = useState('');
+  const needsAccountId = token.trim().startsWith('EAA');
   const [limit, setLimit] = useState('3');
   const [igMsg, setIgMsg] = useState<Msg>(null);
   const [igSaving, setIgSaving] = useState(false);
@@ -57,11 +59,12 @@ export default function SettingsPage() {
       const res = await fetch('/api/settings/instagram', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessToken: token, dailyLimit: Number(limit) }),
+        body: JSON.stringify({ accessToken: token, ...(needsAccountId ? { accountId: igAccountId } : {}), dailyLimit: Number(limit) }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Uložení selhalo');
       setToken('');
+      setIgAccountId('');
       applyIg(await fetch('/api/settings/instagram').then(r => r.json()));
       setIgMsg({ kind: 'ok', text: d.connected ? `Připojeno k @${d.connected.username}.` : 'Uloženo.' });
     } catch (err) {
@@ -133,7 +136,7 @@ export default function SettingsPage() {
               <p className="text-[var(--text-main)] font-mono">
                 {ig.status.tokenExpiresAt
                   ? `${new Date(ig.status.tokenExpiresAt).toLocaleDateString('cs-CZ')} (${ig.status.daysRemaining} d)`
-                  : 'zjistí se při 1. obnově'}
+                  : ig.status.tokenKind === 'facebook' ? 'bez expirace' : 'zjistí se při 1. obnově'}
               </p>
             </div>
             <div>
@@ -160,12 +163,19 @@ export default function SettingsPage() {
               {ig?.status.username ? 'Vyměnit token' : 'Instagram access token'}
               {ig?.tokenHint && <span className="normal-case tracking-normal font-normal"> (uložen {ig.tokenHint})</span>}
             </label>
-            <input id="igToken" type="password" value={token} onChange={e => setToken(e.target.value)} className={`${inputCls} font-mono`} placeholder={ig?.tokenHint ? 'Prázdné = beze změny' : 'IGAA…'} autoComplete="off" />
+            <input id="igToken" type="password" value={token} onChange={e => setToken(e.target.value)} className={`${inputCls} font-mono`} placeholder={ig?.tokenHint ? 'Prázdné = beze změny' : 'IGAA… nebo EAA…'} autoComplete="off" />
           </div>
           <div>
             <label htmlFor="igLimit" className={labelCls}>Max. publikací za den</label>
             <input id="igLimit" type="number" min={1} max={10} value={limit} onChange={e => setLimit(e.target.value)} className={inputCls} />
           </div>
+          {needsAccountId && (
+            <div className="sm:col-span-3">
+              <label htmlFor="igAccountId" className={labelCls}>ID Instagram účtu</label>
+              <input id="igAccountId" inputMode="numeric" value={igAccountId} onChange={e => setIgAccountId(e.target.value.replace(/\D/g, ''))} className={`${inputCls} font-mono`} placeholder="1784…" autoComplete="off" />
+              <p className="mt-1 text-[10px] text-[var(--text-faint)]">Token „EAA…“ (Unified login) ID účtu neprozradí — číslo najdete v Meta pod jménem účtu v Generate access tokens.</p>
+            </div>
+          )}
           <div className="sm:col-span-3 flex flex-wrap items-center gap-3 pt-1">
             <button type="submit" disabled={igSaving} className="h-9 px-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-[10.5px] font-semibold uppercase tracking-widest rounded-sm flex items-center gap-1.5">
               {igSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {token ? 'Ověřit a připojit' : 'Uložit'}
@@ -175,8 +185,8 @@ export default function SettingsPage() {
         </form>
 
         <p className="text-[10px] leading-relaxed text-[var(--text-faint)] border-t border-[var(--border-color)] pt-3">
-          Token vygenerujete v Meta App Dashboardu → Instagram → API setup with Instagram login → Generate access tokens.
-          Hub ho ověří, sám doplní účet a každých ~10 dní ho prodlouží. Facebook stránka není potřeba.
+          Token vygenerujete v Meta App Dashboardu → Use cases → Instagram API → API setup → Generate access tokens.
+          Token „IG…“ Hub sám prodlužuje; u tokenu „EAA…“ (Unified login) hlídá platnost a předem upozorní. Facebook stránka není potřeba.
         </p>
       </Card>
 

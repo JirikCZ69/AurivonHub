@@ -24,7 +24,8 @@ export async function POST(request: NextRequest) {
     const refinedCaption = await refineCaptionWithAI(
       currentCaption || asset?.titulek || '',
       instruction,
-      asset?.zakazka ? factsFromOrder(asset.zakazka) : undefined,
+      // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
+      asset?.zakazka ? { ...factsFromOrder(asset.zakazka), price: null } : undefined,
     );
 
     // Uloží se jen skutečný výstup AI — při výpadku zůstává původní text netknutý.

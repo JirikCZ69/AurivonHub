@@ -13,7 +13,7 @@ export async function GET() {
 }
 
 /**
- * PUT { accessToken?, dailyLimit? }
+ * PUT { accessToken?, accountId?, dailyLimit? } — accountId jen u tokenů „EAA…“ (Unified login)
  * Nový token se nejdřív ověří u Instagramu (/me) — neplatný se vůbec neuloží.
  */
 export async function PUT(request: Request) {
@@ -27,7 +27,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Token nevypadá jako Instagram access token (je příliš krátký nebo obsahuje mezery).' }, { status: 400 });
     }
     try {
-      connected = await connectInstagramToken(token);
+      const accountId = typeof body.accountId === 'string' ? body.accountId : undefined;
+      connected = await connectInstagramToken(token, accountId);
     } catch (err) {
       const message = err instanceof InstagramApiError || err instanceof Error ? err.message : String(err);
       return NextResponse.json({ error: `Instagram token odmítl: ${message}` }, { status: 422 });
