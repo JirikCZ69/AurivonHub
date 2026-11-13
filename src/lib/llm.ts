@@ -44,7 +44,34 @@ export function cleanModelOutput(raw: string): string {
   return cleaned.trim();
 }
 
+/** Přechodné výpadky Gemini (přetížení 503, limit 429, timeout, síť) — má smysl to zkusit znovu. */
+class GeminiTransientError extends Error {}
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+/**
+ * Gemini s opakováním: při přetížení Google („high demand" 503), limitu nebo timeoutu to zkusí
+ * až 3× s pauzou, dokud nevyprší celkový čas (2× timeout jednoho pokusu, min. 40 s).
+ * Trvalé chyby (špatný klíč, neznámý model, zablokovaný obsah) se neopakují.
+ */
 async function callGemini(parts: GeminiPart[], options: GenerateOptions): Promise<string> {
+  const perAttempt = options.timeoutMs || 25000;
+  const deadline = Date.now() + Math.max(40_000, 2 * perAttempt);
+  for (let attempt = 1; ; attempt++) {
+    const remaining = deadline - Date.now();
+    try {
+      return await callGeminiOnce(parts, options, Math.min(perAttempt, remaining));
+    } catch (err) {
+      const transient = err instanceof GeminiTransientError;
+      const pause = attempt === 1 ? 1500 : 4000;
+      if (!transient || attempt >= 3 || deadline - Date.now() - pause < 5000) throw err;
+      console.warn(`[Gemini] pokus ${attempt} selhal (${err.message}), zkouším znovu…`);
+      await sleep(pause);
+    }
+  }
+}
+
+async function callGeminiOnce(parts: GeminiPart[], options: GenerateOptions, timeoutMs: number): Promise<string> {
   if (!GEMINI_API_KEY) throw new LLMUnavailableError('GEMINI_API_KEY není nastaven v .env.local');
   const model = options.model || GEMINI_MODEL;
 
@@ -58,16 +85,23 @@ async function callGemini(parts: GeminiPart[], options: GenerateOptions): Promis
     ...(options.systemPrompt ? { system_instruction: { parts: [{ text: options.systemPrompt }] } } : {}),
   };
 
-  const res = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(options.timeoutMs || 25000),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    // Timeout nebo výpadek sítě.
+    throw new GeminiTransientError(err instanceof Error ? err.message : String(err));
+  }
 
   if (!res.ok) {
     const errText = (await res.text().catch(() => '')).slice(0, 300);
-    throw new Error(`Gemini HTTP ${res.status}: ${errText}`);
+    const msg = `Gemini HTTP ${res.status}: ${errText}`;
+    throw [429, 500, 502, 503, 504].includes(res.status) ? new GeminiTransientError(msg) : new Error(msg);
   }
   const data = await res.json();
   const text: string = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
@@ -118,7 +152,8 @@ export async function queryLLM(prompt: string, options: GenerateOptions = {}): P
   }
   try {
     // Ollama nesmí dostat Gemini název modelu.
-    return { text: await queryOllama(prompt, { ...options, model: undefined }), source: 'ollama' };
+    // Lokální model se při prvním použití načítá do paměti — potřebuje víc času než Gemini.
+    return { text: await queryOllama(prompt, { ...options, model: undefined, timeoutMs: Math.max(60_000, options.timeoutMs || 0) }), source: 'ollama' };
   } catch (ollamaErr) {
     console.warn('[LLM] Ollama nedostupná:', ollamaErr instanceof Error ? ollamaErr.message : ollamaErr);
     throw new LLMUnavailableError();

@@ -96,6 +96,8 @@ model Zakazka {
   dily          ZakazkaDil[]
   udalosti      OrderEvent[]
   marketing_assets MarketingAsset[]
+  zaznamy       Zaznam[]
+  studio_znacky StudioZnacka[]
 }
 
 model Fotka {
@@ -185,6 +187,9 @@ model MarketingAsset {
   id              Int       @id @default(autoincrement())
   zakazka_id      Int
   zakazka         Zakazka   @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  zaznam_id       Int?      // natáčení, ze kterého se reel stříhá
+  zaznam          Zaznam?   @relation(fields: [zaznam_id], references: [id], onDelete: SetNull)
+  natoceni_json   String?   // reel z víc natáčení: seřazená ID [5,7] (zaznam_id jen když je natáčení jedno)
   faze            String    // "PRIJEM", "SERVIS", "HOTOVO", "FLIP"
   typ             String    // "REEL", "STORY", "CAROUSEL", "LISTING", "CERTIFICATE"
   stav            String    @default("PENDING") // "PENDING", "PROCESSING", "READY_FOR_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "FAILED"
@@ -219,3 +224,72 @@ model SocialIntegrationConfig {
   updated_at           DateTime  @updatedAt
 }
 
+
+/// Jedno natáčení zakázky z iPhonu (typicky několik souborů, dohromady až ~1,5 h).
+model Zaznam {
+  id          Int            @id @default(autoincrement())
+  zakazka_id  Int
+  zakazka     Zakazka        @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  nazev       String?        // „Demontáž", „Montáž"… — rozliší víc natáčení u jedné zakázky
+  stav        String         @default("UPLOADING") // CEKA_NA_VIDEO, UPLOADING, PROCESSING, READY, FAILED
+  chyba       String?
+  zacatek     DateTime?      // start natáčení ve Studiu (null = vzniklo jen nahráním videa)
+  konec       DateTime?
+  vytvoreno   DateTime       @default(now())
+  dokonceno   DateTime?
+  soubory     ZaznamSoubor[]
+  znacky      StudioZnacka[]
+  reels       MarketingAsset[]
+
+  @@index([zakazka_id])
+}
+
+/// Jeden soubor záznamu. Nahrává se po kouscích (upload_id) a jde navázat po výpadku.
+model ZaznamSoubor {
+  id             Int       @id @default(autoincrement())
+  zaznam_id      Int
+  zaznam         Zaznam    @relation(fields: [zaznam_id], references: [id], onDelete: Cascade)
+  upload_id      String    @unique
+  nazev          String    // původní název z iPhonu
+  cesta          String    // cílová cesta originálu (během nahrávání + ".part")
+  velikost       Float     // bajty (Float kvůli souborům > 2 GB)
+  prijato        Float     @default(0)
+  upraveno_iphone DateTime? // lastModified z iPhonu (pro pořadí)
+  stav           String    @default("UPLOADING") // UPLOADING, UPLOADED, PROCESSING, READY, FAILED
+  chyba          String?
+  // Metadata (ffprobe)
+  trvani_s       Float?
+  sirka          Int?
+  vyska          Int?
+  fps            Float?
+  vfr            Boolean   @default(false)
+  hdr            Boolean   @default(false)
+  kodek          String?
+  natoceno       DateTime? // začátek nahrávání podle metadat iPhonu
+  // Příprava
+  proxy_cesta    String?
+  chirpy_json    String?   // časy nalezených synchronizačních pípnutí v souboru [s]
+  t0_ms          Float?    // čas PC (epoch ms) odpovídající t=0 souboru
+  sync_metoda    String?   // CHIRP, METADATA
+  rucne          Boolean   @default(false) // k natáčení přiřazeno ručně v Hubu (automatika podle pípnutí ho nepřesune)
+  vytvoreno      DateTime  @default(now())
+
+  @@index([zaznam_id])
+  @@index([stav])
+}
+
+/// Značka z PC u ponku (mezerník / pedál). Čas = hodiny PC (epoch ms) v okamžiku pípnutí.
+model StudioZnacka {
+  id          Int      @id @default(autoincrement())
+  zakazka_id  Int
+  zakazka     Zakazka  @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  zaznam_id   Int?     // natáčení, ve kterém značka vznikla
+  zaznam      Zaznam?  @relation(fields: [zaznam_id], references: [id], onDelete: Cascade)
+  start_ms    Float
+  konec_ms    Float?
+  poznamka    String?
+  vytvoreno   DateTime @default(now())
+
+  @@index([zakazka_id, start_ms])
+  @@index([zaznam_id])
+}

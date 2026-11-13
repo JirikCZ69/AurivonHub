@@ -7,6 +7,9 @@ export async function register() {
         // Plánovač až po úklidu, aby nenarazil na podklady uvízlé z minulého běhu.
         const { startScheduler } = await import('@/lib/scheduler');
         startScheduler();
+        // Příprava nahraných záznamů (proxy, HDR→SDR, pípnutí) — přerušené se vrátí do fronty.
+        const { startIngest } = await import('@/lib/ingestQueue');
+        startIngest().catch(err => console.error('[INSTRUMENTATION] Ingest start error:', err));
       });
 
     if (!process.env.AUTH_SECRET) {

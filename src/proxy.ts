@@ -46,5 +46,5 @@ export const config = {
   //  - statické buildy a optimalizované obrázky,
   //  - upload routy: proxy bufferuje tělo jen do 10 MB a zbytek TIŠE zahodí (videa z iPhonu by
   //    se uložila useknutá). Tyto routy si přihlášení ověřují samy (isRequestAuthorized).
-  matcher: ['/((?!_next/static|_next/image|api/drop/upload|api/orders/[^/]+/photos).*)'],
+  matcher: ['/((?!_next/static|_next/image|api/drop/upload|api/recordings/upload|api/orders/[^/]+/photos).*)'],
 };

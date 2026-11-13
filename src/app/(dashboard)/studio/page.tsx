@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Film
 } from 'lucide-react';
+import { playSyncChirp, unlockSyncAudio } from '@/lib/syncChirp';
 
 interface OrderItem {
   id: number;
@@ -44,6 +45,7 @@ interface ActionInterval {
 }
 
 type TabType = 'recorder' | 'cutter';
+interface RecordingOption { id: number; label: string; stav: string; znacek: number; ready: boolean }
 type RecorderState = 'IDLE' | 'COUNTDOWN' | 'RECORDING' | 'FINISHED';
 
 // Web Audio API tone generator
@@ -103,6 +105,17 @@ export default function StudioPage() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const sessionStartRef = useRef<number>(0);
   const actionStartRef = useRef<number | null>(null);
+  // Značky do Hubu: ukládají se hned při stisku (čas PC okamžiku synchronizačního pípnutí).
+  const markerIdRef = useRef<Promise<number | null> | null>(null);
+  const [markerSync, setMarkerSync] = useState<{ saved: number; error: string | null }>({ saved: 0, error: null });
+  const orderIdRef = useRef<number | null>(null);
+  // Natáčení: každé spuštění Studia je samostatný záznam s názvem (Demontáž, Montáž…).
+  const [sessionName, setSessionName] = useState('');
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const recordingIdRef = useRef<number | null>(null);
+  const [discardArmed, setDiscardArmed] = useState(false);
+  const [recordings, setRecordings] = useState<RecordingOption[]>([]);
+  const [cutRecordingIds, setCutRecordingIds] = useState<number[]>([]);
 
   // Load orders from Studio API
   const loadOrders = useCallback(async () => {
@@ -138,9 +151,82 @@ export default function StudioPage() {
   }, [loadOrders]);
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId);
+  useEffect(() => { orderIdRef.current = selectedOrderId; }, [selectedOrderId]);
+
+  /** Natáčení vybrané zakázky (pro výběr ve střižně). */
+  const loadRecordings = useCallback(async (orderId: number | null) => {
+    if (!orderId) { setRecordings([]); return; }
+    try {
+      const r = await fetch(`/api/recordings?orderId=${orderId}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      const list: RecordingOption[] = (d.recordings ?? []).map((z: { id: number; label: string; stav: string; znacek: number; soubory: { stav: string }[] }) => ({
+        id: z.id, label: z.label, stav: z.stav, znacek: z.znacek, ready: z.soubory.some(f => f.stav === 'READY'),
+      }));
+      setRecordings(list);
+      // Výběr zůstane (bez smazaných); prázdný → nejnovější připravené natáčení.
+      setCutRecordingIds(prev => {
+        const kept = prev.filter(id => list.some(z => z.id === id && z.ready));
+        if (kept.length) return kept;
+        const first = list.find(z => z.ready);
+        return first ? [first.id] : [];
+      });
+    } catch { /* offline — výběr zůstane */ }
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadRecordings(selectedOrderId);
+  }, [selectedOrderId, activeTab, loadRecordings]);
+
+  /** Začátek akce → POST značky; vrací promise s ID (konec akce na něj počká). */
+  const saveMarkerStart = (startMs: number) => {
+    const orderId = orderIdRef.current;
+    if (!orderId) return null;
+    return fetch('/api/studio/markers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, zaznamId: recordingIdRef.current, start_ms: startMs }),
+    })
+      .then(async r => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        setMarkerSync(m => ({ saved: m.saved + 1, error: null }));
+        return d.marker.id as number;
+      })
+      .catch(err => { setMarkerSync(m => ({ ...m, error: `Značka se neuložila: ${err.message}` })); return null; });
+  };
+
+  const saveMarkerEnd = (pending: Promise<number | null> | null, endMs: number) => {
+    pending?.then(id => {
+      if (!id) return;
+      fetch('/api/studio/markers', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, konec_ms: endMs }),
+      }).catch(err => setMarkerSync(m => ({ ...m, error: `Konec značky se neuložil: ${err.message}` })));
+    });
+  };
 
   // Synchronized Countdown (10 -> 0)
-  const startCountdown = () => {
+  const startCountdown = async () => {
+    void unlockSyncAudio(); // klik = gesto → prohlížeč pustí zvuk pro synchronizační pípnutí
+    if (!selectedOrderId) return;
+    setSessionError(null);
+    setDiscardArmed(false);
+    try {
+      const r = await fetch('/api/recordings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: selectedOrderId, nazev: sessionName, studio: true }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      recordingIdRef.current = d.recording.id;
+    } catch (err) {
+      setSessionError(`Natáčení se nepodařilo založit: ${(err as Error).message}`);
+      return;
+    }
+    setMarkerSync({ saved: 0, error: null });
     setRecorderState('COUNTDOWN');
     setCountdown(10);
     setIntervals([]);
@@ -184,7 +270,8 @@ export default function StudioPage() {
     actionStartRef.current = relSec;
     setActionStartTime(relSec);
     setIsActionActive(true);
-    playTone(1760, 0.06);
+    // Místo slyšitelného tónu (ničil by zvuk videa) téměř neslyšitelné pípnutí 17,5–19,5 kHz.
+    markerIdRef.current = saveMarkerStart(playSyncChirp());
   }, [recorderState, isActionActive]);
 
   // Action End
@@ -207,7 +294,8 @@ export default function StudioPage() {
     setIsActionActive(false);
     actionStartRef.current = null;
     setActionStartTime(null);
-    playTone(880, 0.06);
+    saveMarkerEnd(markerIdRef.current, playSyncChirp());
+    markerIdRef.current = null;
   }, [recorderState, isActionActive, intervals.length]);
 
   // Handle Spacebar & Pedal trigger (prevent scroll in all states and handle foot pedal)
@@ -278,6 +366,12 @@ export default function StudioPage() {
       endAction();
     }
     setRecorderState('FINISHED');
+    setDiscardArmed(false);
+    if (recordingIdRef.current) {
+      fetch(`/api/recordings/${recordingIdRef.current}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ finished: true }),
+      }).catch(() => {});
+    }
 
     if (!selectedOrder) return;
 
@@ -316,6 +410,26 @@ export default function StudioPage() {
     setIntervals([]);
     setIsActionActive(false);
     setSaveStatus(null);
+    setDiscardArmed(false);
+    recordingIdRef.current = null;
+  };
+
+  /** Omylem spuštěné / pokažené natáčení: smaže ho z Hubu i se značkami (první klik jen potvrzuje). */
+  const discardSession = async () => {
+    if (!discardArmed) { setDiscardArmed(true); return; }
+    const id = recordingIdRef.current;
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+    recordingIdRef.current = null; // další stisky už nic neuloží
+    if (id) {
+      try {
+        const r = await fetch(`/api/recordings/${id}`, { method: 'DELETE' });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+      } catch (err) {
+        setSessionError(`Natáčení se nepodařilo smazat: ${(err as Error).message} — smažte ho v detailu zakázky.`);
+      }
+    }
+    resetSession();
+    loadRecordings(selectedOrderId);
   };
 
   // Trigger Reel Cut & Master Render
@@ -333,6 +447,7 @@ export default function StudioPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: selectedOrder.id,
+          recordingIds: cutRecordingIds.length ? cutRecordingIds : undefined,
           slug: selectedOrder.slug,
           material,
           targetSeconds,
@@ -513,13 +628,37 @@ export default function StudioPage() {
                   Připraveno ke spuštění
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-6 sm:mb-8 max-w-md">
-                  Kliknutím spustíte 10sekundový synchronizovaný odpočet s pípáním. 
-                  Ve vteřině 0 stiskněte spoušť na iPhonu. Čas 00:00 na telefonu se přesně shodne s časem v Ateliéru.
+                  Spusťte nahrávání na iPhonu. Každý stisk mezerníku pustí z repráků téměř neslyšitelné pípnutí,
+                  podle kterého Hub značky po nahrání videa sám přesně srovná s časem ve videu — na přesném okamžiku spuštění nezáleží.
                 </p>
+
+                <div className="w-full max-w-md mb-5 space-y-2 text-left">
+                  <label htmlFor="session-name" className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
+                    Co se natáčí (rozliší víc natáčení u jedné zakázky)
+                  </label>
+                  <input
+                    id="session-name"
+                    value={sessionName}
+                    onChange={e => setSessionName(e.target.value)}
+                    maxLength={60}
+                    placeholder="např. Demontáž"
+                    className="w-full h-9 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[var(--text-main)] px-3 text-xs rounded-sm focus:outline-none focus:border-blue-500"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {['Příjem', 'Demontáž', 'Čištění', 'Olejování', 'Montáž', 'Regulace', 'Hotové hodinky'].map(n => (
+                      <button key={n} type="button" onClick={() => setSessionName(n)}
+                        className={`px-2 py-1 text-[10px] border rounded-sm touch-manipulation ${sessionName === n ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)]' : 'border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}>
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {sessionError && <p className="text-[11px] text-red-400 mb-3">{sessionError}</p>}
 
                 <button
                   onClick={startCountdown}
-                  className="w-full sm:w-auto h-10 sm:h-11 px-6 sm:px-8 bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] tracking-[0.18em] uppercase rounded-sm shadow-sm transition-transform active:scale-95 flex items-center justify-center gap-2.5 touch-manipulation"
+                  disabled={!selectedOrderId}
+                  className="w-full sm:w-auto h-10 sm:h-11 px-6 sm:px-8 disabled:opacity-50 bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] tracking-[0.18em] uppercase rounded-sm shadow-sm transition-transform active:scale-95 flex items-center justify-center gap-2.5 touch-manipulation"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   <span>Spustit odpočet a záznam</span>
@@ -622,7 +761,12 @@ export default function StudioPage() {
                 {/* Live Timeline & Counter */}
                 <div className="space-y-2 max-w-2xl mx-auto">
                   <div className="flex items-center justify-between text-[10px] sm:text-xs tracking-wider text-[var(--text-muted)] uppercase font-mono">
-                    <span>Momenty ({intervals.length})</span>
+                    <span>
+                      Momenty ({intervals.length})
+                      {markerSync.error
+                        ? <span className="ml-2 text-red-400 normal-case tracking-normal">{markerSync.error}</span>
+                        : markerSync.saved > 0 && <span className="ml-2 text-emerald-500 normal-case tracking-normal">· uloženo v Hubu {markerSync.saved}</span>}
+                    </span>
                     <span>Celkem akce: {intervals.reduce((a, b) => a + b.duration_sec, 0).toFixed(1)}s</span>
                   </div>
 
@@ -653,10 +797,10 @@ export default function StudioPage() {
                     <span>Ukončit & Uložit</span>
                   </button>
                   <button
-                    onClick={resetSession}
-                    className="h-9 sm:h-10 px-4 sm:px-5 border border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] text-[10px] sm:text-[11px] tracking-[0.15em] uppercase rounded-sm transition-colors touch-manipulation"
+                    onClick={discardSession}
+                    className={`h-9 sm:h-10 px-4 sm:px-5 border text-[10px] sm:text-[11px] tracking-[0.15em] uppercase rounded-sm transition-colors touch-manipulation ${discardArmed ? 'border-red-500 bg-red-500/15 text-red-400' : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-main)]'}`}
                   >
-                    Zrušit
+                    {discardArmed ? 'Opravdu zahodit?' : 'Zahodit'}
                   </button>
                 </div>
               </div>
@@ -699,7 +843,15 @@ export default function StudioPage() {
                   >
                     Nový záznam
                   </button>
+
+                  <button
+                    onClick={discardSession}
+                    className={`w-full sm:w-auto h-9 sm:h-10 px-4 sm:px-5 border text-[10px] sm:text-[11px] tracking-[0.15em] uppercase rounded-sm touch-manipulation ${discardArmed ? 'border-red-500 bg-red-500/15 text-red-400' : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)]'}`}
+                  >
+                    {discardArmed ? 'Opravdu smazat natáčení?' : 'Smazat toto natáčení'}
+                  </button>
                 </div>
+                {sessionError && <p className="text-[11px] text-red-400">{sessionError}</p>}
               </div>
             )}
           </div>
@@ -756,6 +908,57 @@ export default function StudioPage() {
                 </h3>
               </div>
 
+              {/* Které natáčení */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
+                    Natáčení do reelu:
+                  </span>
+                  {recordings.filter(z => z.ready).length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setCutRecordingIds(recordings.filter(z => z.ready).map(z => z.id))}
+                      className="text-[9.5px] uppercase tracking-widest text-blue-400 hover:underline touch-manipulation"
+                    >
+                      Celý servis
+                    </button>
+                  )}
+                </div>
+                {recordings.length === 0 ? (
+                  <p className="text-[11px] text-[var(--text-faint)]">Zakázka zatím nemá žádné natáčení.</p>
+                ) : (
+                  <div className="border border-[var(--border-color)] divide-y divide-[var(--border-color)] rounded-sm">
+                    {/* Od nejstaršího: pořadí, ve kterém se v reelu objeví (podle času natáčení). */}
+                    {[...recordings].reverse().map(z => {
+                      const checked = cutRecordingIds.includes(z.id);
+                      return (
+                        <label
+                          key={z.id}
+                          className={`flex items-center gap-2.5 px-2.5 py-2 text-xs touch-manipulation ${z.ready ? 'cursor-pointer hover:bg-[var(--bg-hover)]' : 'opacity-50'}`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!z.ready}
+                            checked={checked}
+                            onChange={() => setCutRecordingIds(prev => (checked ? prev.filter(id => id !== z.id) : [...prev, z.id]))}
+                            className="accent-blue-500 w-4 h-4 flex-shrink-0"
+                          />
+                          <span className="min-w-0 flex-1 truncate text-[var(--text-main)]">{z.label}</span>
+                          <span className="text-[10px] text-[var(--text-faint)] flex-shrink-0">
+                            {z.ready ? `${z.znacek} značek` : z.stav === 'CEKA_NA_VIDEO' ? 'čeká na video' : 'připravuje se'}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+                {cutRecordingIds.length > 1 && (
+                  <p className="text-[10px] text-[var(--text-faint)]">
+                    Akce ze všech vybraných natáčení půjdou v reelu za sebou podle času. Při víc natáčeních zvolte delší reel, ať se vejde víc záběrů.
+                  </p>
+                )}
+              </div>
+
               {/* Material LUT Selection */}
               <div className="space-y-1.5">
                 <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
@@ -789,11 +992,12 @@ export default function StudioPage() {
                 <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
                   Cílová délka Reelu:
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
                     { sec: 30, label: '30s', desc: 'Dynamický' },
                     { sec: 45, label: '45s', desc: 'Vyvážený' },
-                    { sec: 60, label: '60s', desc: 'Příběh' }
+                    { sec: 60, label: '60s', desc: 'Příběh' },
+                    { sec: 90, label: '90s', desc: 'Celý servis' }
                   ].map((d) => (
                     <button
                       key={d.sec}
@@ -854,7 +1058,7 @@ export default function StudioPage() {
               <button
                 type="button"
                 onClick={handleRenderReel}
-                disabled={isRendering || !selectedOrder}
+                disabled={isRendering || !selectedOrder || (recordings.length > 0 && cutRecordingIds.length === 0)}
                 className="w-full h-10 sm:h-11 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium text-[10px] sm:text-[11px] tracking-[0.15em] uppercase rounded-sm shadow-sm transition-transform active:scale-95 flex items-center justify-center gap-2.5 touch-manipulation"
               >
                 {isRendering ? (

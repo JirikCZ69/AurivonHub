@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { reelSourceLabel } from '@/lib/recordings';
 import { AURIVON_SYSTEM_RULES, formatWatchFacts, LLMUnavailableError, queryLLM } from '@/lib/llm';
 import { factsFromOrder } from '@/lib/orderFacts';
 
@@ -27,7 +28,21 @@ export async function GET() {
       include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
       orderBy: { vytvoreno_kdy: 'desc' },
     });
-    return NextResponse.json({ assets });
+    // Ze kterých natáčení reel je („Demontáž", „Demontáž + Čištění", „Celý servis").
+    const recs = await prisma.zaznam.findMany({
+      where: { zakazka_id: { in: [...new Set(assets.map(a => a.zakazka_id))] } },
+      select: { id: true, zakazka_id: true, nazev: true, zacatek: true, vytvoreno: true, _count: { select: { soubory: true } } },
+    });
+    const idsOf = (a: { natoceni_json: string | null; zaznam_id: number | null }): number[] => {
+      try { const v = a.natoceni_json ? JSON.parse(a.natoceni_json) : null; if (Array.isArray(v)) return v; } catch { /* níže */ }
+      return a.zaznam_id ? [a.zaznam_id] : [];
+    };
+    return NextResponse.json({
+      assets: assets.map(a => ({
+        ...a,
+        natoceni: reelSourceLabel(idsOf(a), recs.filter(z => z.zakazka_id === a.zakazka_id).map(z => ({ ...z, maVideo: z._count.soubory > 0 }))),
+      })),
+    });
   } catch (error) {
     console.error('Failed to fetch marketing assets:', error);
     return NextResponse.json({ error: 'Chyba při načítání marketingových podkladů' }, { status: 500 });

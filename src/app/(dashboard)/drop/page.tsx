@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Smartphone, UploadCloud, Film, Image as ImageIcon, Check, AlertCircle, ArrowRight, RefreshCw, X, ShieldCheck } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import Link from 'next/link';
+import { formatBytes, keepScreenAwake, uploadVideoResumable } from '@/lib/resumableUpload';
 
 interface OrderItem {
   id: number;
@@ -26,6 +27,27 @@ function DropContent() {
   const [resultMsg, setResultMsg] = useState<{ type: 'success' | 'error'; text: string; link?: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Ke kterému natáčení ze Studia video patří ('new' = video bez značek, založí se nové natáčení).
+  const [recordings, setRecordings] = useState<{ id: number; label: string; stav: string; znacek: number; videi: number }[]>([]);
+  const [recordingChoice, setRecordingChoice] = useState<number | 'new'>('new');
+
+  useEffect(() => {
+    if (!selectedOrderId || category !== 'video') return;
+    let alive = true;
+    fetch(`/api/recordings?orderId=${selectedOrderId}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (!alive || !d) return;
+        const list = (d.recordings ?? []).map((z: { id: number; label: string; stav: string; znacek: number; soubory: unknown[] }) => ({
+          id: z.id, label: z.label, stav: z.stav, znacek: z.znacek, videi: z.soubory.length,
+        }));
+        setRecordings(list);
+        // Výchozí: nejnovější natáčení, které na video ještě čeká; jinak nejnovější vůbec.
+        setRecordingChoice(list.find((z: { videi: number }) => z.videi === 0)?.id ?? list[0]?.id ?? 'new');
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [selectedOrderId, category]);
 
   useEffect(() => {
     fetch('/api/orders')
@@ -87,23 +109,64 @@ function DropContent() {
     setUploading(true);
     setResultMsg(null);
     let done = 0;
+    let skipped = 0;
     const failed: string[] = [];
+    // Videa: po 8MB kouscích s navázáním po výpadku; displej zůstane rozsvícený (iOS jinak stránku uspí).
+    const release = category === 'video' ? keepScreenAwake() : null;
+    const totalBytes = selectedFiles.reduce((s, f) => s + f.size, 0);
+    let doneBytes = 0;
+    const t0 = Date.now();
+    // Video bez natáčení ze Studia → jedno nové natáčení pro celou dávku.
+    let zaznamId: number | undefined = recordingChoice === 'new' ? undefined : recordingChoice;
+    if (category === 'video' && recordingChoice === 'new') {
+      try {
+        const r = await fetch('/api/recordings', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: selectedOrderId }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        zaznamId = d.recording.id;
+      } catch (err) {
+        release?.();
+        setUploading(false);
+        setResultMsg({ type: 'error', text: `Natáčení se nepodařilo založit: ${(err as Error).message}` });
+        return;
+      }
+    }
     for (const [i, file] of selectedFiles.entries()) {
       try {
-        await uploadOne(file, pct => setProgressText(`Soubor ${i + 1}/${selectedFiles.length} · ${pct} %`));
+        if (category === 'video') {
+          let firstReceived: number | null = null;
+          const res = await uploadVideoResumable(file, Number(selectedOrderId), p => {
+            firstReceived ??= p.received;
+            const sent = doneBytes + p.received;
+            const rate = (sent - firstReceived) / Math.max(1, (Date.now() - t0) / 1000);
+            const eta = rate > 0 ? Math.round((totalBytes - sent) / rate / 60) : null;
+            setProgressText(p.retrying
+              ? `Soubor ${i + 1}/${selectedFiles.length} · ${p.reason ?? 'spojení vypadlo'} — zkouším znovu…`
+              : `Soubor ${i + 1}/${selectedFiles.length} · ${Math.floor((p.received / p.size) * 100)} % · ${formatBytes(sent)} / ${formatBytes(totalBytes)} · ${(rate / 1048576).toFixed(1)} MB/s${eta !== null && eta > 0 ? ` · ~${eta} min` : ''}`);
+          }, undefined, zaznamId);
+          if (res.duplicate) skipped++;
+        } else {
+          await uploadOne(file, pct => setProgressText(`Soubor ${i + 1}/${selectedFiles.length} · ${pct} %`));
+        }
+        doneBytes += file.size;
         done++;
       } catch (err) {
         failed.push(`${file.name}: ${err instanceof Error ? err.message : 'chyba'}`);
       }
     }
+    release?.();
     setUploading(false);
     setProgressText('');
 
     if (failed.length === 0) {
       setResultMsg({
         type: 'success',
-        text: `Nahráno ${done} ${done === 1 ? 'soubor' : done < 5 ? 'soubory' : 'souborů'}`,
-        link: category === 'video' ? '/media' : `/orders/${selectedOrderId}`,
+        text: category === 'video'
+          ? `Nahráno ${done - skipped} ${done - skipped === 1 ? 'video' : 'videí'}${skipped ? ` (${skipped} už v Hubu bylo)` : ''}. Hub je teď na pozadí připraví.`
+          : `Nahráno ${done} ${done === 1 ? 'soubor' : done < 5 ? 'soubory' : 'souborů'}`,
+        link: `/orders/${selectedOrderId}`,
       });
       setSelectedFiles([]);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -151,7 +214,7 @@ function DropContent() {
               href={resultMsg.link}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[9px] uppercase font-bold tracking-wider rounded transition-colors text-emerald-300 flex-shrink-0"
             >
-              <span>{category === 'video' ? 'IG Návrhy' : 'Detail'}</span>
+              <span>Zakázka</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           )}
@@ -224,6 +287,32 @@ function DropContent() {
               </div>
             </div>
 
+            {/* Natáčení (jen videa) */}
+            {category === 'video' && (
+              <div className="space-y-1.5">
+                <label htmlFor="drop-recording" className="block text-[9px] uppercase tracking-widest font-bold text-[var(--text-faint)]">
+                  Natáčení ze Studia
+                </label>
+                <select
+                  id="drop-recording"
+                  value={recordingChoice}
+                  onChange={e => setRecordingChoice(e.target.value === 'new' ? 'new' : Number(e.target.value))}
+                  disabled={uploading}
+                  className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-sans"
+                >
+                  {recordings.map(z => (
+                    <option key={z.id} value={z.id}>
+                      {z.label} · {z.znacek} značek{z.videi ? ` · už má ${z.videi} video` : ' · čeká na video'}
+                    </option>
+                  ))}
+                  <option value="new">Nové natáčení (bez značek ze Studia)</option>
+                </select>
+                <p className="text-[9px] text-[var(--text-faint)]">
+                  Když vyberete špatně, Hub to po přípravě pozná podle pípnutí a video přesune sám.
+                </p>
+              </div>
+            )}
+
           </Card>
 
         </div>
@@ -267,6 +356,12 @@ function DropContent() {
                 <span className="text-xs uppercase tracking-wider font-bold text-[var(--text-main)] block">
                   Vybrat {category === 'video' ? 'video' : 'fotografie'}
                 </span>
+                {category === 'video' && (
+                  <span className="text-[10px] text-[var(--text-faint)] max-w-xs block normal-case">
+                    Klidně všechny části natáčení najednou. Když vypadne Wi-Fi, nahrávání počká a pokračuje;
+                    po zavření stránky vyberte stejné soubory znovu a naváže se.
+                  </span>
+                )}
               </label>
             </div>
 
@@ -334,6 +429,12 @@ function DropContent() {
                 </>
               )}
             </button>
+            {uploading && category === 'video' && (
+              <p className="text-[10px] text-amber-500 text-center leading-snug">
+                Nech Safari otevřené a telefon nezamykej — při zamčení se nahrávání zastaví
+                (po odemčení samo naváže).
+              </p>
+            )}
 
           </Card>
 

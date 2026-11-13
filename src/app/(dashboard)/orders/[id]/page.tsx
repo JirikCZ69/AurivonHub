@@ -8,6 +8,7 @@ import {
   Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, CheckCircle, Printer, Camera 
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
+import { RecordingPanel } from '@/components/RecordingPanel';
 import { AIListingGenerator } from '@/components/AIListingGenerator';
 import { Card } from '@/components/ui/Card';
 
@@ -830,6 +831,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
             {/* 2. Photo Gallery (Directly visible while working!) */}
             <PhotoGallery orderId={parseInt(id)} />
+
+            {/* 3. Záznam z iPhonu (nahrávání, příprava, synchronizace značek) */}
+            <RecordingPanel orderId={parseInt(id)} />
 
           </div>
         </div>

@@ -19,6 +19,7 @@ interface HookCandidate {
 }
 
 interface MarketingAsset {
+  natoceni?: string | null;
   id: number;
   zakazka_id: number;
   faze: string;
@@ -482,7 +483,7 @@ export default function MediaPage() {
                           </span>
                         </div>
                         <p className="text-[10px] text-[var(--text-faint)] mt-1">
-                          Zakázka #{asset.zakazka_id} • Fáze: {asset.faze}
+                          Zakázka #{asset.zakazka_id} • {asset.natoceni ? `Natáčení: ${asset.natoceni}` : `Fáze: ${asset.faze}`}
                         </p>
                       </div>
 
@@ -726,7 +727,7 @@ export default function MediaPage() {
                           </span>
                         </div>
                         <p className="text-[10px] text-[var(--text-faint)] mt-1">
-                          Zakázka #{asset.zakazka_id} • Fáze: {asset.faze}
+                          Zakázka #{asset.zakazka_id} • {asset.natoceni ? `Natáčení: ${asset.natoceni}` : `Fáze: ${asset.faze}`}
                         </p>
                       </div>
 
