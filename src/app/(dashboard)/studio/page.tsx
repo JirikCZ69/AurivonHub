@@ -96,6 +96,7 @@ export default function StudioPage() {
   // Cutter / Render State
   const [material, setMaterial] = useState<'steel' | 'gold' | 'titanium'>('steel');
   const [targetSeconds, setTargetSeconds] = useState<number>(60);
+  const [template, setTemplate] = useState<'servis' | 'asmr'>('servis');
   const [selectedHookIndex, setSelectedHookIndex] = useState<number>(0);
   const [isRendering, setIsRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState<string>('');
@@ -448,6 +449,7 @@ export default function StudioPage() {
         body: JSON.stringify({
           orderId: selectedOrder.id,
           recordingIds: cutRecordingIds.length ? cutRecordingIds : undefined,
+          template,
           slug: selectedOrder.slug,
           material,
           targetSeconds,
@@ -959,6 +961,24 @@ export default function StudioPage() {
                 )}
               </div>
 
+              {/* Šablona (fáze 3) */}
+              <div className="space-y-1.5">
+                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">Šablona:</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {([['servis', 'Servis', 'Dynamický příběh, popisky'], ['asmr', 'ASMR', 'Delší klidné záběry, zvuk vede']] as const).map(([id, label, desc]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setTemplate(id)}
+                      className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${template === id ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}
+                    >
+                      <div className="text-[11px] sm:text-xs uppercase tracking-wider">{label}</div>
+                      <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Material LUT Selection */}
               <div className="space-y-1.5">
                 <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
@@ -1035,16 +1055,16 @@ export default function StudioPage() {
               {/* Audio & Master Specs Box */}
               <div className="p-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm space-y-2 text-[10px] font-mono text-[var(--text-muted)]">
                 <div className="flex items-center justify-between">
-                  <span>ASMR MASTERING:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">-16 LUFS</span>
+                  <span>HLASITOST:</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{template === 'asmr' ? '−16' : '−14'} LUFS (Instagram)</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>MIKRO-ZOOMY:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">1.00x → 1.055x</span>
+                  <span>TEXTY:</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">hook + popisky v bezpečné zóně</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span>A/V SYNC DRIFT:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">0.00 ms (ATEMPO)</span>
+                  <span>KONTROLA PO STŘIHU:</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">synchron, hlasitost, černé snímky</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>FORMÁT VÝSTUPU:</span>

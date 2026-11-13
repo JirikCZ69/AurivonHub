@@ -9,10 +9,13 @@ import {
 import { Card } from '@/components/ui/Card';
 import { NewAssetModal } from '@/components/media/NewAssetModal';
 import { HookPicker } from '@/components/media/HookPicker';
+import { ReelQuality } from '@/components/media/ReelQuality';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 
 interface MarketingAsset {
   natoceni?: string | null;
+  sablona?: string | null;
+  kontrola_json?: string | null;
   id: number;
   zakazka_id: number;
   faze: string;
@@ -113,7 +116,7 @@ export default function MediaPage() {
     setTimeout(() => setCopiedCaptionId(null), 2000);
   };
 
-  const handleRenderVideo = async (assetId: number, hookIndex: number = 0, refreshHooks = false) => {
+  const handleRenderVideo = async (assetId: number, hookIndex: number = 0, refreshHooks = false, template?: 'servis' | 'asmr') => {
     try {
       setRenderingAssetId(assetId);
       setFeedbackMsg({ type: 'info', text: 'Střihač videí (FFmpeg + ASMR mastering) stříhá a renderuje Reel 9:16...' });
@@ -121,7 +124,7 @@ export default function MediaPage() {
       const res = await fetch('/api/media/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assetId, hookIndex, refreshHooks })
+        body: JSON.stringify({ assetId, hookIndex, refreshHooks, template })
       });
 
       const data = await res.json();
@@ -584,6 +587,14 @@ export default function MediaPage() {
                             disabled={renderingAssetId === asset.id}
                             onPick={idx => handleRenderVideo(asset.id, idx)}
                           />
+                          <div className="mt-3">
+                            <ReelQuality
+                              kontrola={asset.kontrola_json}
+                              sablona={asset.sablona}
+                              disabled={renderingAssetId === asset.id}
+                              onTemplate={t => handleRenderVideo(asset.id, asset.hook_index, false, t)}
+                            />
+                          </div>
                         </div>
 
                         {/* AI Instructions Box */}

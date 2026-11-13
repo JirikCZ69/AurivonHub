@@ -26,6 +26,9 @@ export async function POST(request: NextRequest) {
   if (!body) return NextResponse.json({ error: 'Tělo požadavku není platný JSON' }, { status: 400 });
 
   const hookIndex = Number(body.hookIndex ?? 0);
+  if (body.template !== undefined && !['servis', 'asmr'].includes(body.template)) {
+    return NextResponse.json({ error: 'Šablona musí být servis nebo asmr' }, { status: 400 });
+  }
   const targetSeconds = Number(body.targetSeconds ?? 60);
   if (!Number.isInteger(hookIndex) || hookIndex < 0 || hookIndex > 4) {
     return NextResponse.json({ error: 'hookIndex musí být 0–4' }, { status: 400 });
@@ -97,7 +100,9 @@ export async function POST(request: NextRequest) {
 
   const asset = (await prisma.marketingAsset.findUnique({ where: { id: assetId }, include: { zakazka: true, zaznam: true } }))!;
   const z = asset.zakazka;
-  const material = String(body.material || z.material_pouzdra || 'ocel');
+  // Bez volby (tlačítka v Návrzích) se drží materiál posledního střihu, ne údaj ze zakázky.
+  const material = String(body.material || asset.material || z.material_pouzdra || 'ocel');
+  const template: 'servis' | 'asmr' = body.template ?? (asset.sablona === 'asmr' ? 'asmr' : 'servis');
   const slug = orderSlug(z.znacka, z.model);
 
   const emit = (progress: number, message: string) =>
@@ -126,7 +131,10 @@ export async function POST(request: NextRequest) {
       storyFile = path.join(os.tmpdir(), `aurivon_story_${assetId}_${Date.now()}.json`);
       await fs.writeFile(storyFile, JSON.stringify({
         actions: story,
-        ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec, label: hook.text || hook.co || hook.reason } } : {}),
+        template,
+        watch: [z.znacka, z.model].filter(Boolean).join(' ') || null,
+        // text: jen návrh od Gemini (lokální důvod typu „ostrý obraz" do videa nepatří)
+        ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec, text: hook.source === 'gemini' ? hook.text : null, label: hook.text || hook.co || hook.reason } } : {}),
       }), 'utf-8');
       console.log(`[Video Cutter] Příběh ze Studia: ${story.length} značek`);
     }
@@ -165,6 +173,9 @@ export async function POST(request: NextRequest) {
         // Hooky z fáze 2 zůstávají (střihač jen vrací ten použitý); starý režim bez Studia bere jeho kandidáty.
         kandidati_json: hooksInfo ? JSON.stringify(hooksInfo) : Array.isArray(cutter.hooks) ? JSON.stringify(cutter.hooks) : asset.kandidati_json,
         meta_media_id: null, // nové video = nový Meta kontejner
+        sablona: story.length ? template : null,
+        material,
+        kontrola_json: cutter.qc ? JSON.stringify(cutter.qc) : null,
         stav: 'READY_FOR_REVIEW',
       },
       include: { zakazka: true },
@@ -219,6 +230,10 @@ async function defaultRecording(orderId: number) {
  * (t0_ms = čas PC v první snímek videa); značka patří do souboru, do jehož délky spadá její začátek.
  */
 async function buildStoryActions(zaznamIds: number[]) {
+  // Popis videa od Gemini (fáze 2) → popisky akcí, ale jen zajímavé úseky bez problému v obraze.
+  const analyses = await prisma.zaznam.findMany({ where: { id: { in: zaznamIds } }, select: { analyza_json: true } });
+  const timeline: { file_id: number; start_sec: number; end_sec: number; co: string; zajimavost: number; problem: string | null }[] =
+    analyses.flatMap(a => { try { return JSON.parse(a.analyza_json || '{}').timeline ?? []; } catch { return []; } });
   const [files, marks] = await Promise.all([
     prisma.zaznamSoubor.findMany({
       where: { stav: 'READY', t0_ms: { not: null }, trvani_s: { not: null }, zaznam_id: { in: zaznamIds } },
@@ -227,14 +242,17 @@ async function buildStoryActions(zaznamIds: number[]) {
     // Čas značek = hodiny PC → seřazení napříč natáčeními je skutečný postup práce.
     prisma.studioZnacka.findMany({ where: { zaznam_id: { in: zaznamIds } }, orderBy: { start_ms: 'asc' } }),
   ]);
-  const actions: { video: string; proxy: string | null; start_sec: number; end_sec: number; note: string | null; t_abs: number }[] = [];
+  const actions: { video: string; proxy: string | null; start_sec: number; end_sec: number; note: string | null; t_abs: number; ai_caption: string | null }[] = [];
   for (const m of marks) {
     // Značka patří jen k videu svého natáčení.
     const f = files.find(f => f.zaznam_id === m.zaznam_id && m.start_ms >= f.t0_ms! && m.start_ms < f.t0_ms! + f.trvani_s! * 1000);
     if (!f) continue;
     const start = (m.start_ms - f.t0_ms!) / 1000;
     const end = Math.min(f.trvani_s!, ((m.konec_ms ?? m.start_ms) - f.t0_ms!) / 1000);
-    actions.push({ video: f.cesta, proxy: f.proxy_cesta, start_sec: +start.toFixed(3), end_sec: +end.toFixed(3), note: m.poznamka, t_abs: m.start_ms });
+    actions.push({ video: f.cesta, proxy: f.proxy_cesta, start_sec: +start.toFixed(3), end_sec: +end.toFixed(3), note: m.poznamka, t_abs: m.start_ms,
+      ai_caption: timeline
+        .filter(s => s.file_id === f.id && s.start_sec < end && s.end_sec > start && s.zajimavost >= 7 && !s.problem)
+        .sort((a, b) => b.zajimavost - a.zajimavost)[0]?.co ?? null });
   }
   return actions;
 }
