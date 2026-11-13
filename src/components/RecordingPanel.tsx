@@ -13,6 +13,7 @@ interface FileRow {
 interface Recording {
   id: number; nazev: string | null; label: string; stav: string; chyba: string | null; vytvoreno: string;
   totalSec: number; znacek: number; reel: { id: number; stav: string } | null; soubory: FileRow[];
+  analyza: { stav: string | null; kandidatu: number; useku: number; gemini: 'off' | 'ok' | 'failed'; chyba: string | null };
 }
 
 const STAV: Record<string, { label: string; cls: string }> = {
@@ -204,6 +205,15 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
               </span>
             </p>
             {rec.chyba && <p className="text-[11px] text-red-400">{rec.chyba}</p>}
+            {rec.stav === 'READY' && rec.znacek > 0 && (
+              <p className="text-[10px] text-[var(--text-faint)]">
+                {rec.analyza.stav === 'RUNNING' ? 'Hledám úvodní záběry…'
+                  : rec.analyza.stav === 'READY'
+                    ? `Hooky: ${rec.analyza.kandidatu} kandidátů (lokálně)${rec.analyza.gemini === 'ok' ? ` · Gemini popsal ${rec.analyza.useku} úseků` : rec.analyza.gemini === 'failed' ? ' · Gemini selhal' : ''}`
+                    : rec.analyza.stav === 'FAILED' ? 'Hledání hooků selhalo' : 'Hledání hooků čeká ve frontě'}
+                {rec.analyza.chyba && <span className="text-red-400 break-words"> — {rec.analyza.chyba}</span>}
+              </p>
+            )}
 
             {/* Videa */}
             {files.length > 0 && (

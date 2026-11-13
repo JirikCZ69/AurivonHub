@@ -231,6 +231,9 @@ model Zaznam {
   zakazka_id  Int
   zakazka     Zakazka        @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
   nazev       String?        // „Demontáž", „Montáž"… — rozliší víc natáčení u jedné zakázky
+  analyza_stav  String?      // fáze 2: null, RUNNING, READY, FAILED
+  analyza_json  String?      // {candidates: [...lokální kandidáti na hook], timeline: [...popis videa od Gemini]}
+  analyza_chyba String?
   stav        String         @default("UPLOADING") // CEKA_NA_VIDEO, UPLOADING, PROCESSING, READY, FAILED
   chyba       String?
   zacatek     DateTime?      // start natáčení ve Studiu (null = vzniklo jen nahráním videa)
@@ -292,4 +295,11 @@ model StudioZnacka {
 
   @@index([zakazka_id, start_ms])
   @@index([zaznam_id])
+}
+
+/// Nastavení Hubu (klíč → hodnota), např. „gemini_video" = "1".
+model Nastaveni {
+  klic     String   @id
+  hodnota  String
+  upraveno DateTime @updatedAt
 }

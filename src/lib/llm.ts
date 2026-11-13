@@ -30,9 +30,17 @@ export interface GenerateOptions {
   timeoutMs?: number;
   temperature?: number;
   jsonFormat?: boolean;
+  maxOutputTokens?: number;
+  /** Video/obrázky v nízkém rozlišení (~66 tokenů na snímek místo 258) — u videa stačí a šetří limity. */
+  mediaResolution?: 'MEDIA_RESOLUTION_LOW' | 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH';
+  /** Práce na pozadí (analýza videa): při přetížení Gemini víc pokusů s delšími pauzami (až ~4 min). */
+  patient?: boolean;
 }
 
-type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
+export type GeminiPart =
+  | { text: string }
+  | { inline_data: { mime_type: string; data: string } }
+  | { file_data: { mime_type: string; file_uri: string } };
 
 /** Vyčistí výstup modelu od tagů <think>…</think> a obalových markdown bloků. */
 export function cleanModelOutput(raw: string): string {
@@ -47,6 +55,17 @@ export function cleanModelOutput(raw: string): string {
 /** Přechodné výpadky Gemini (přetížení 503, limit 429, timeout, síť) — má smysl to zkusit znovu. */
 class GeminiTransientError extends Error {}
 
+/**
+ * Vyčerpaný denní limit (free tier: např. 20 požadavků/den na Flash). Opakovat nemá smysl —
+ * každý další pokus se jen počítá do limitu. hoursLeft = za kolik hodin se limit obnoví.
+ */
+export class GeminiQuotaError extends Error {
+  constructor(public model: string, public hoursLeft: number | null, public freeTier: boolean) {
+    super(`Denní limit Gemini (${model}${freeTier ? ', free tier' : ''}) je vyčerpaný${hoursLeft !== null ? ` — obnoví se asi za ${hoursLeft} h` : ''}.`);
+    this.name = 'GeminiQuotaError';
+  }
+}
+
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /**
@@ -56,15 +75,16 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
  */
 async function callGemini(parts: GeminiPart[], options: GenerateOptions): Promise<string> {
   const perAttempt = options.timeoutMs || 25000;
-  const deadline = Date.now() + Math.max(40_000, 2 * perAttempt);
+  const pauses = options.patient ? [5000, 15_000, 30_000, 60_000, 90_000] : [1500, 4000];
+  const deadline = Date.now() + (options.patient ? perAttempt * 3 + pauses.reduce((a, b) => a + b, 0) : Math.max(40_000, 2 * perAttempt));
   for (let attempt = 1; ; attempt++) {
     const remaining = deadline - Date.now();
     try {
       return await callGeminiOnce(parts, options, Math.min(perAttempt, remaining));
     } catch (err) {
       const transient = err instanceof GeminiTransientError;
-      const pause = attempt === 1 ? 1500 : 4000;
-      if (!transient || attempt >= 3 || deadline - Date.now() - pause < 5000) throw err;
+      const pause = pauses[Math.min(attempt - 1, pauses.length - 1)];
+      if (!transient || attempt > pauses.length || deadline - Date.now() - pause < 5000) throw err;
       console.warn(`[Gemini] pokus ${attempt} selhal (${err.message}), zkouším znovu…`);
       await sleep(pause);
     }
@@ -79,8 +99,9 @@ async function callGeminiOnce(parts: GeminiPart[], options: GenerateOptions, tim
     contents: [{ parts }],
     generationConfig: {
       temperature: options.temperature ?? 0.7,
-      maxOutputTokens: 2048,
+      maxOutputTokens: options.maxOutputTokens ?? 2048,
       ...(options.jsonFormat ? { response_mime_type: 'application/json' } : {}),
+      ...(options.mediaResolution ? { mediaResolution: options.mediaResolution } : {}),
     },
     ...(options.systemPrompt ? { system_instruction: { parts: [{ text: options.systemPrompt }] } } : {}),
   };
@@ -99,7 +120,21 @@ async function callGeminiOnce(parts: GeminiPart[], options: GenerateOptions, tim
   }
 
   if (!res.ok) {
-    const errText = (await res.text().catch(() => '')).slice(0, 300);
+    const full = await res.text().catch(() => '');
+    if (res.status === 429) {
+      // Denní kvóta (…PerDay…) se neopakuje; minutový limit ano (přejde za pár vteřin).
+      try {
+        const details: { violations?: { quotaId?: string }[]; retryDelay?: string }[] = JSON.parse(full)?.error?.details ?? [];
+        const ids = details.flatMap(d => d.violations ?? []).map(v => v.quotaId ?? '');
+        const delay = Number.parseFloat(details.find(d => d.retryDelay)?.retryDelay ?? '');
+        if (ids.some(id => /PerDay/i.test(id)) || delay > 300) {
+          throw new GeminiQuotaError(model, Number.isFinite(delay) ? Math.ceil(delay / 3600) : null, ids.some(id => /FreeTier/i.test(id)));
+        }
+      } catch (e) {
+        if (e instanceof GeminiQuotaError) throw e;
+      }
+    }
+    const errText = full.slice(0, 300);
     const msg = `Gemini HTTP ${res.status}: ${errText}`;
     throw [429, 500, 502, 503, 504].includes(res.status) ? new GeminiTransientError(msg) : new Error(msg);
   }
@@ -117,6 +152,18 @@ export async function queryGemini(prompt: string, options: GenerateOptions = {})
     throw err;
   }
 }
+
+/** Gemini s obrázky/videem (bez Ollama fallbacku — lokální model video nezvládne). */
+export async function queryGeminiParts(parts: GeminiPart[], options: GenerateOptions = {}): Promise<string> {
+  try {
+    return await callGemini(parts, options);
+  } catch (err) {
+    console.error(`[Gemini] ${options.model || GEMINI_MODEL}:`, err instanceof Error ? err.message : err);
+    throw err;
+  }
+}
+
+export const geminiConfigured = () => Boolean(GEMINI_API_KEY);
 
 /** Lokální Ollama (/api/generate) jako záložní engine. */
 export async function queryOllama(prompt: string, options: GenerateOptions = {}): Promise<string> {

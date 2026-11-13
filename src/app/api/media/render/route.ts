@@ -7,6 +7,7 @@ import { orderFolder, orderSlug } from '@/lib/workspace';
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
+import { pickReelHooks, type ReelHook } from '@/lib/videoAI';
 
 const execFileAsync = promisify(execFile);
 const CUTTER = 'C:\\Aurivon\\pipeline\\video_cutter.py';
@@ -110,9 +111,23 @@ export async function POST(request: NextRequest) {
     // Záznamy ze Studia: značky převedené na čas videa podle synchronizace (pípnutí/metadata).
     const recIds = reelRecordingIds(asset);
     const story = recIds.length ? await buildStoryActions(recIds) : [];
+    let hooksInfo: StoredHooks | null = null;
     if (story.length) {
+      // Fáze 2: 3 kandidáti na úvodní záběr (uložení u reelu; jiný výběr natáčení = nové hledání).
+      const key = JSON.stringify(recIds);
+      hooksInfo = storedHooks(asset.kandidati_json);
+      if (!hooksInfo || hooksInfo.natoceni !== key || body.refreshHooks === true) {
+        emit(8, 'Hledám nejlepší úvodní záběr…');
+        const picked = await pickReelHooks(recIds);
+        hooksInfo = { natoceni: key, ...picked, at: new Date().toISOString() };
+        await prisma.marketingAsset.update({ where: { id: assetId }, data: { kandidati_json: JSON.stringify(hooksInfo) } });
+      }
+      const hook = hooksInfo.hooks[Math.min(hookIndex, hooksInfo.hooks.length - 1)];
       storyFile = path.join(os.tmpdir(), `aurivon_story_${assetId}_${Date.now()}.json`);
-      await fs.writeFile(storyFile, JSON.stringify({ actions: story }), 'utf-8');
+      await fs.writeFile(storyFile, JSON.stringify({
+        actions: story,
+        ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec, label: hook.text || hook.co || hook.reason } } : {}),
+      }), 'utf-8');
       console.log(`[Video Cutter] Příběh ze Studia: ${story.length} značek`);
     }
 
@@ -147,7 +162,8 @@ export async function POST(request: NextRequest) {
         video_cesta: cutter.video_path,
         thumbnail_cesta: cutter.thumbnail_path ?? null,
         hook_index: hookIndex,
-        kandidati_json: Array.isArray(cutter.hooks) ? JSON.stringify(cutter.hooks) : asset.kandidati_json,
+        // Hooky z fáze 2 zůstávají (střihač jen vrací ten použitý); starý režim bez Studia bere jeho kandidáty.
+        kandidati_json: hooksInfo ? JSON.stringify(hooksInfo) : Array.isArray(cutter.hooks) ? JSON.stringify(cutter.hooks) : asset.kandidati_json,
         meta_media_id: null, // nové video = nový Meta kontejner
         stav: 'READY_FOR_REVIEW',
       },
@@ -169,6 +185,15 @@ export async function POST(request: NextRequest) {
   } finally {
     if (storyFile) await fs.rm(storyFile, { force: true }).catch(() => {});
   }
+}
+
+type StoredHooks = { natoceni: string; hooks: ReelHook[]; source: 'gemini' | 'local'; note: string | null; at: string };
+
+function storedHooks(json: string | null): StoredHooks | null {
+  try {
+    const v = json ? JSON.parse(json) : null;
+    return v && !Array.isArray(v) && Array.isArray(v.hooks) && typeof v.natoceni === 'string' ? v : null;
+  } catch { return null; }
 }
 
 /** Natáčení, ze kterých se reel stříhá (víc → natoceni_json, starší podklady → zaznam_id). */

@@ -96,6 +96,14 @@ async function processNext(): Promise<boolean> {
   return true;
 }
 
+async function processAnalysis(): Promise<boolean> {
+  const { nextSessionToAnalyze, analyzeSession } = await import('@/lib/videoAI');
+  const next = await nextSessionToAnalyze();
+  if (!next) return false;
+  await analyzeSession(next.id, { onlyGemini: next.onlyGemini });
+  return true;
+}
+
 /** Spustí zpracování fronty, pokud už neběží (jinak si poznamená, že má projít frontu znovu). */
 export function kickIngest() {
   const state = (g.__aurivonIngest ??= { running: false, again: false });
@@ -106,6 +114,8 @@ export function kickIngest() {
       do {
         state.again = false;
         while (await processNext()) { /* další soubor */ }
+        // Až je všechno připravené: hledání hooků (fáze 2) — lokálně, případně popis od Gemini.
+        while (!state.again && await processAnalysis()) { /* další natáčení */ }
       } while (state.again);
     } catch (err) {
       console.error('[INGEST] Fronta:', err);
@@ -119,6 +129,7 @@ export function kickIngest() {
 export async function startIngest() {
   const reset = await prisma.zaznamSoubor.updateMany({ where: { stav: 'PROCESSING' }, data: { stav: 'UPLOADED' } });
   if (reset.count) console.log(`[INGEST] ${reset.count} přerušených příprav vráceno do fronty.`);
+  await prisma.zaznam.updateMany({ where: { analyza_stav: 'RUNNING' }, data: { analyza_stav: null } });
   await cleanupStaleUploads().catch(err => console.error('[INGEST] úklid:', err));
   await adoptLegacyMarkers().catch(err => console.error('[INGEST] převod starých značek:', err));
   kickIngest();

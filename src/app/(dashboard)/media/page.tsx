@@ -8,15 +8,8 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { NewAssetModal } from '@/components/media/NewAssetModal';
+import { HookPicker } from '@/components/media/HookPicker';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
-
-interface HookCandidate {
-  index: number;
-  time_start: number;
-  duration: number;
-  score: number;
-  label: string;
-}
 
 interface MarketingAsset {
   natoceni?: string | null;
@@ -120,7 +113,7 @@ export default function MediaPage() {
     setTimeout(() => setCopiedCaptionId(null), 2000);
   };
 
-  const handleRenderVideo = async (assetId: number, hookIndex: number = 0) => {
+  const handleRenderVideo = async (assetId: number, hookIndex: number = 0, refreshHooks = false) => {
     try {
       setRenderingAssetId(assetId);
       setFeedbackMsg({ type: 'info', text: 'Střihač videí (FFmpeg + ASMR mastering) stříhá a renderuje Reel 9:16...' });
@@ -128,7 +121,7 @@ export default function MediaPage() {
       const res = await fetch('/api/media/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assetId, hookIndex })
+        body: JSON.stringify({ assetId, hookIndex, refreshHooks })
       });
 
       const data = await res.json();
@@ -462,11 +455,6 @@ export default function MediaPage() {
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
               {reelsAssets.map(asset => {
-                let candidates: HookCandidate[] = [];
-                try {
-                  if (asset.kandidati_json) candidates = JSON.parse(asset.kandidati_json);
-                } catch {}
-
                 const currentCaption = captionEdits[asset.id] !== undefined ? captionEdits[asset.id] : (asset.titulek || '');
 
                 return (
@@ -567,7 +555,7 @@ export default function MediaPage() {
                         <div>
                           <div className="flex items-center justify-between mb-2">
                             <label className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                              Výběr úvodního Hooku (První 2 sekundy):
+                              Úvodní záběr (první 2 sekundy):
                             </label>
                             <button
                               type="button"
@@ -579,31 +567,23 @@ export default function MediaPage() {
                               <RefreshCw className={`w-3 h-3 ${renderingAssetId === asset.id ? 'animate-spin' : ''}`} />
                               {renderingAssetId === asset.id ? 'Stříhám...' : 'Přestříhat'}
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRenderVideo(asset.id, 0, true)}
+                              disabled={renderingAssetId === asset.id}
+                              className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-main)] font-bold transition-colors"
+                              title="Znovu najde 3 hooky (např. po zapnutí AI v Nastavení) a přestříhá s nejlepším"
+                            >
+                              Najít hooky znovu
+                            </button>
                           </div>
                           
-                          <div className="space-y-1.5">
-                            {candidates.length === 0 && (
-                              <p className="text-[10.5px] text-[var(--text-faint)] p-2.5 border border-dashed border-[var(--border-color)]">
-                                Kandidáti na úvodní hook vzniknou po prvním střihu videa.
-                              </p>
-                            )}
-                            {candidates.slice(0, 5).map((c, idx) => (
-                              <button
-                                key={idx}
-                                type="button"
-                                disabled={renderingAssetId === asset.id}
-                                onClick={() => handleRenderVideo(asset.id, idx)}
-                                className={`w-full p-2.5 text-left border text-xs transition-colors flex items-center justify-between ${
-                                  idx === asset.hook_index 
-                                    ? 'bg-pink-500/10 border-pink-500/50 text-pink-300 font-semibold' 
-                                    : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                                }`}
-                              >
-                                <span className="truncate pr-2">{c.label}</span>
-                                <span className="font-mono text-[10px] text-zinc-400 flex-shrink-0">{c.score}%</span>
-                              </button>
-                            ))}
-                          </div>
+                          <HookPicker
+                            json={asset.kandidati_json}
+                            selected={asset.hook_index}
+                            disabled={renderingAssetId === asset.id}
+                            onPick={idx => handleRenderVideo(asset.id, idx)}
+                          />
                         </div>
 
                         {/* AI Instructions Box */}

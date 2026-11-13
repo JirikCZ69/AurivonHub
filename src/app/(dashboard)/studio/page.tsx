@@ -1019,18 +1019,16 @@ export default function StudioPage() {
               {/* Super Hook Selection */}
               <div className="space-y-1.5">
                 <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
-                  Super Hook na začátek (0:00):
+                  Úvodní záběr (hook) — náhledy všech 3 jsou v IG Návrzích:
                 </label>
                 <select
                   value={selectedHookIndex}
                   onChange={(e) => setSelectedHookIndex(Number(e.target.value))}
                   className="w-full h-8 sm:h-9 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[var(--text-main)] px-3 text-xs tracking-wide rounded-sm focus:outline-none focus:border-blue-500 transition-colors"
                 >
-                  <option value={0}>Hook #01 (Doporučeno — Nejvyšší skóre)</option>
-                  <option value={1}>Hook #02 (Alternativní montážní vrchol)</option>
-                  <option value={2}>Hook #03 (Zkouška chodu / Setrvačka)</option>
-                  <option value={3}>Hook #04 (Usazení můstku)</option>
-                  <option value={4}>Hook #05 (Finální inspekce)</option>
+                  <option value={0}>Hook #1 — nejlepší podle analýzy</option>
+                  <option value={1}>Hook #2</option>
+                  <option value={2}>Hook #3</option>
                 </select>
               </div>
 

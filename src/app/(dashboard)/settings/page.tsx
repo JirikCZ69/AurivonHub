@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Settings, Camera, KeyRound, Check, AlertTriangle, Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { AiVideoSettings } from '@/components/settings/AiVideoSettings';
 
 type IgSettings = {
   status: {
@@ -111,6 +112,8 @@ export default function SettingsPage() {
         <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400" aria-hidden />
         <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.2em] uppercase text-[var(--text-main)]">Nastavení</h1>
       </div>
+
+      <AiVideoSettings />
 
       {/* INSTAGRAM */}
       <Card className="p-4 sm:p-5 space-y-4">

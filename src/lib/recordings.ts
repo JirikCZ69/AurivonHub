@@ -288,7 +288,8 @@ export async function finalizeRecordingIfDone(zaznamId: number) {
   const allFailed = ready.length === 0;
   await prisma.zaznam.update({
     where: { id: zaznamId },
-    data: { stav: allFailed ? 'FAILED' : 'READY', dokonceno: new Date(), chyba: allFailed ? 'Žádný soubor se nepodařilo připravit.' : null },
+    // Nové / jiné video = nová analýza hooků (fáze 2).
+    data: { stav: allFailed ? 'FAILED' : 'READY', dokonceno: new Date(), chyba: allFailed ? 'Žádný soubor se nepodařilo připravit.' : null, analyza_stav: null },
   });
   await recordOrderEvent(zaznam.zakazka_id, allFailed ? 'RECORDING_FAILED' : 'RECORDING_READY', null, null, {
     recordingId: zaznamId, files: ready.length, markers: filesOut.reduce((n, f) => n + f.markers.length, 0),
@@ -299,6 +300,18 @@ export async function finalizeRecordingIfDone(zaznamId: number) {
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /* ---------- Přehled pro UI ---------- */
+
+/** Stav hledání hooků (fáze 2) pro panel natáčení. */
+function analysisSummary(stav: string | null, json: string | null, chyba: string | null) {
+  let kandidatu = 0, useku = 0, gemini: 'off' | 'ok' | 'failed' = 'off';
+  try {
+    const a = json ? JSON.parse(json) : null;
+    kandidatu = a?.candidates?.length ?? 0;
+    useku = a?.timeline?.length ?? 0;
+    gemini = a?.gemini?.tried ? (a.gemini.ok ? 'ok' : 'failed') : 'off';
+  } catch { /* poškozené */ }
+  return { stav, kandidatu, useku, gemini, chyba };
+}
 
 export async function recordingSummaries(orderId: number) {
   const zaznamy = await prisma.zaznam.findMany({
@@ -317,6 +330,7 @@ export async function recordingSummaries(orderId: number) {
       id: z.id, nazev: z.nazev, label: recordingLabel(z), stav: z.stav, chyba: z.chyba,
       vytvoreno: z.vytvoreno, dokonceno: z.dokonceno, zacatek: z.zacatek, konec: z.konec,
       znacek: z._count.znacky, reel: z.reels[0] ?? null,
+      analyza: analysisSummary(z.analyza_stav, z.analyza_json, z.analyza_chyba),
       totalSec: z.soubory.reduce((s, f) => s + (f.trvani_s ?? 0), 0),
       soubory: z.soubory.map(f => ({
         id: f.id, nazev: f.nazev, stav: f.stav, chyba: f.chyba, velikost: f.velikost, prijato: f.prijato,
