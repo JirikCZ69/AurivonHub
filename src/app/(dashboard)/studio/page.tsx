@@ -97,6 +97,7 @@ export default function StudioPage() {
   const [material, setMaterial] = useState<'steel' | 'gold' | 'titanium'>('steel');
   const [targetSeconds, setTargetSeconds] = useState<number>(60);
   const [template, setTemplate] = useState<'servis' | 'asmr'>('servis');
+  const [ending, setEnding] = useState<'card' | 'loop'>('card');
   const [selectedHookIndex, setSelectedHookIndex] = useState<number>(0);
   const [isRendering, setIsRendering] = useState(false);
   const [renderProgress, setRenderProgress] = useState<string>('');
@@ -450,6 +451,7 @@ export default function StudioPage() {
           orderId: selectedOrder.id,
           recordingIds: cutRecordingIds.length ? cutRecordingIds : undefined,
           template,
+          ending,
           slug: selectedOrder.slug,
           material,
           targetSeconds,
@@ -971,6 +973,24 @@ export default function StudioPage() {
                       type="button"
                       onClick={() => setTemplate(id)}
                       className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${template === id ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}
+                    >
+                      <div className="text-[11px] sm:text-xs uppercase tracking-wider">{label}</div>
+                      <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Konec reelu */}
+              <div className="space-y-1.5">
+                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">Konec videa:</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {([['card', 'Závěrečná karta', 'Emblém, Aurivon a hodinky'], ['loop', 'Plynulá smyčka', 'Konec navazuje na začátek']] as const).map(([id, label, desc]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setEnding(id)}
+                      className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${ending === id ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}
                     >
                       <div className="text-[11px] sm:text-xs uppercase tracking-wider">{label}</div>
                       <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{desc}</div>

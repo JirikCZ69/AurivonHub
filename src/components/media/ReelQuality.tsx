@@ -11,12 +11,14 @@ const parse = (json: string | null | undefined): Qc | null => {
 
 const KIND: Record<string, string> = { hook: 'Úvod', caption: 'Popisek', card: 'Závěr' };
 
-/** Šablona reelu (Servis / ASMR), automatická kontrola kvality a texty, které jsou ve videu. */
-export function ReelQuality({ kontrola, sablona, disabled, onTemplate }: {
-  kontrola: string | null | undefined; sablona: string | null | undefined; disabled: boolean; onTemplate: (t: 'servis' | 'asmr') => void;
+/** Šablona reelu (Servis / ASMR), konec (karta / smyčka), automatická kontrola kvality a texty ve videu. */
+export function ReelQuality({ kontrola, sablona, zakonceni, disabled, onTemplate, onEnding }: {
+  kontrola: string | null | undefined; sablona: string | null | undefined; zakonceni?: string | null; disabled: boolean;
+  onTemplate: (t: 'servis' | 'asmr') => void; onEnding?: (e: 'card' | 'loop') => void;
 }) {
   const qc = parse(kontrola);
   const current = sablona === 'asmr' ? 'asmr' : sablona === 'servis' ? 'servis' : null;
+  const end = current ? (zakonceni === 'loop' ? 'loop' : 'card') : null;
   return (
     <div className="space-y-2.5">
       <div className="flex items-center gap-2">
@@ -34,6 +36,23 @@ export function ReelQuality({ kontrola, sablona, disabled, onTemplate }: {
           </button>
         ))}
       </div>
+      {onEnding && current && (
+        <div className="flex items-center gap-2">
+          <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Konec:</span>
+          {([['card', 'Karta', 'závěrečná karta s emblémem a hodinkami'], ['loop', 'Smyčka', 'konec plynule navazuje na začátek']] as const).map(([id, label, desc]) => (
+            <button
+              key={id}
+              type="button"
+              disabled={disabled || end === id}
+              onClick={() => onEnding(id)}
+              title={end === id ? 'Aktuální konec videa' : `Přestříhat: ${desc}`}
+              className={`px-2 py-1 text-[10px] border rounded-sm ${end === id ? 'border-pink-500 bg-pink-500/10 text-pink-300' : 'border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:opacity-50'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {qc && (
         <div className="border border-[var(--border-color)] p-2 space-y-1">

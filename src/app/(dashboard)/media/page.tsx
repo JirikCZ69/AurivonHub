@@ -15,6 +15,7 @@ import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 interface MarketingAsset {
   natoceni?: string | null;
   sablona?: string | null;
+  zakonceni?: string | null;
   kontrola_json?: string | null;
   id: number;
   zakazka_id: number;
@@ -116,7 +117,7 @@ export default function MediaPage() {
     setTimeout(() => setCopiedCaptionId(null), 2000);
   };
 
-  const handleRenderVideo = async (assetId: number, hookIndex: number = 0, refreshHooks = false, template?: 'servis' | 'asmr') => {
+  const handleRenderVideo = async (assetId: number, hookIndex: number = 0, refreshHooks = false, template?: 'servis' | 'asmr', ending?: 'card' | 'loop') => {
     try {
       setRenderingAssetId(assetId);
       setFeedbackMsg({ type: 'info', text: 'Střihač videí (FFmpeg + ASMR mastering) stříhá a renderuje Reel 9:16...' });
@@ -124,7 +125,7 @@ export default function MediaPage() {
       const res = await fetch('/api/media/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assetId, hookIndex, refreshHooks, template })
+        body: JSON.stringify({ assetId, hookIndex, refreshHooks, template, ending })
       });
 
       const data = await res.json();
@@ -591,8 +592,10 @@ export default function MediaPage() {
                             <ReelQuality
                               kontrola={asset.kontrola_json}
                               sablona={asset.sablona}
+                              zakonceni={asset.zakonceni}
                               disabled={renderingAssetId === asset.id}
                               onTemplate={t => handleRenderVideo(asset.id, asset.hook_index, false, t)}
+                              onEnding={e => handleRenderVideo(asset.id, asset.hook_index, false, undefined, e)}
                             />
                           </div>
                         </div>

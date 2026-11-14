@@ -16,7 +16,8 @@ type ExecError = Error & { stdout?: string; stderr?: string; killed?: boolean };
 
 /**
  * Spustí Python střihač (video_cutter.py) pro podklad nebo zakázku.
- * Body: { assetId? , orderId?, recordingIds?: number[], hookIndex = 0, targetSeconds = 60, material? }
+ * Body: { assetId? , orderId?, recordingIds?: number[], hookIndex = 0, targetSeconds = 60, material?, template?, ending? }
+ * ending = konec reelu: 'card' (závěrečná karta) | 'loop' (konec plynule navazuje na začátek).
  * recordingIds = která natáčení se stříhají (jedno = reel z demontáže, víc = demontáž + čištění…,
  * všechna = celý servis). Bez nich: natáčení podkladu, jinak nejnovější připravené.
  * Výběr jiného hooku = nový render s --hook-index (žádné předstírané „rehook za 0,05 s").
@@ -28,6 +29,9 @@ export async function POST(request: NextRequest) {
   const hookIndex = Number(body.hookIndex ?? 0);
   if (body.template !== undefined && !['servis', 'asmr'].includes(body.template)) {
     return NextResponse.json({ error: 'Šablona musí být servis nebo asmr' }, { status: 400 });
+  }
+  if (body.ending !== undefined && !['card', 'loop'].includes(body.ending)) {
+    return NextResponse.json({ error: 'Konec musí být card nebo loop' }, { status: 400 });
   }
   const targetSeconds = Number(body.targetSeconds ?? 60);
   if (!Number.isInteger(hookIndex) || hookIndex < 0 || hookIndex > 4) {
@@ -103,6 +107,7 @@ export async function POST(request: NextRequest) {
   // Bez volby (tlačítka v Návrzích) se drží materiál posledního střihu, ne údaj ze zakázky.
   const material = String(body.material || asset.material || z.material_pouzdra || 'ocel');
   const template: 'servis' | 'asmr' = body.template ?? (asset.sablona === 'asmr' ? 'asmr' : 'servis');
+  const ending: 'card' | 'loop' = body.ending ?? (asset.zakonceni === 'loop' ? 'loop' : 'card');
   const slug = orderSlug(z.znacka, z.model);
 
   const emit = (progress: number, message: string) =>
@@ -132,6 +137,7 @@ export async function POST(request: NextRequest) {
       await fs.writeFile(storyFile, JSON.stringify({
         actions: story,
         template,
+        ending,
         watch: [z.znacka, z.model].filter(Boolean).join(' ') || null,
         // text: jen návrh od Gemini (lokální důvod typu „ostrý obraz" do videa nepatří)
         ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec, text: hook.source === 'gemini' ? hook.text : null, label: hook.text || hook.co || hook.reason } } : {}),
@@ -174,6 +180,8 @@ export async function POST(request: NextRequest) {
         kandidati_json: hooksInfo ? JSON.stringify(hooksInfo) : Array.isArray(cutter.hooks) ? JSON.stringify(cutter.hooks) : asset.kandidati_json,
         meta_media_id: null, // nové video = nový Meta kontejner
         sablona: story.length ? template : null,
+        // co střihač skutečně udělal (smyčka se při nedostatku záznamu před úvodem vrátí na kartu)
+        zakonceni: story.length ? (cutter.ending === 'loop' ? 'loop' : 'card') : null,
         material,
         kontrola_json: cutter.qc ? JSON.stringify(cutter.qc) : null,
         stav: 'READY_FOR_REVIEW',
