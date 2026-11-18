@@ -1,11 +1,10 @@
 /**
  * Popisek příspěvku na Instagram — jen pravdivá tvrzení.
  *
- * Kód skládá strukturu sám, AI dodá jen „lidský" úvod a závěrečnou otázku:
- *   1. úvodní řádek + 1–2 věty (AI, z fakt zakázky a z toho, co je ve videu),
- *   2. „Provedený servis:" — odrážky PŘESNĚ z diagnostiky / dílů zakázky (žádné → sekce chybí),
- *   3. „Ve videu:" — kapitoly servisu, které reel skutečně ukazuje,
- *   4. otázka (AI), řádek s odkazem v biu, hashtagy.
+ * AI napíše krátký příběh v 1. osobě (uživatel 2026-11-18: „Ruské hodinky Pobeda z pochromované mosazi,
+ * udělal jsem na nich…"): jaké hodinky to jsou a co jsem na nich udělal — výhradně z fakt zakázky,
+ * z názvů natáčení (hodinář je pojmenoval podle práce: „Olejování", „Regulace"…) a z kapitol, které reel ukazuje.
+ * Pak otázka, řádek s odkazem v biu, hashtagy. Bez AI: věcné bloky „Provedený servis:" / „Ve videu:".
  * Věty od AI, které zmiňují práci nebo údaj bez opory ve faktech (ultrazvuk, mazání, seřízení, rok…),
  * se vyřadí (checkClaims). Raději kratší text než nepravdivý.
  */
@@ -69,51 +68,59 @@ export interface CaptionResult { caption: string; hashtags: string; note: string
  */
 export async function generatePostCaption(
   order: Zakazka & Parameters<typeof factsFromOrder>[0],
-  opts: { type: 'REEL' | 'CAROUSEL'; phases?: string[]; prompt?: string },
+  opts: { type: 'REEL' | 'CAROUSEL'; phases?: string[]; sessions?: string[]; prompt?: string },
 ): Promise<CaptionResult> {
   // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
   const facts: WatchFacts = { ...factsFromOrder(order), price: null };
   const phases = opts.phases ?? [];
+  // Natáčení pojmenovaná hodinářem = práce, které na hodinkách skutečně dělal (i když je reel neukazuje).
+  const sessions = [...new Set((opts.sessions ?? []).map(s => s.trim()).filter(Boolean))];
   const watch = [order.znacka, order.model].filter(Boolean).map(v => v!.charAt(0).toUpperCase() + v!.slice(1)).join(' ');
-  const factsText = `${formatWatchFacts(facts)}\n${phases.join(', ')}`;
+  const factsText = `${formatWatchFacts(facts)}\n${phases.join(', ')}\n${sessions.join(', ')}`;
 
-  const prompt = `Napiš úvod a závěr popisku k Instagram ${opts.type === 'REEL' ? 'Reelu (video z mého ponku)' : 'karuselu fotek'} v češtině.
+  const prompt = `Napiš popisek k Instagram ${opts.type === 'REEL' ? 'Reelu (video z mého ponku)' : 'karuselu fotek'} v češtině.
 Fakta o hodinkách (jediný zdroj — nic dalšího netvrď):
 ${formatWatchFacts(facts)}
+${sessions.length ? `Natáčení, která jsem při servisu pojmenoval (= práce, které jsem dělal): ${sessions.join(', ')}.` : ''}
 ${phases.length ? `Ve videu je vidět: ${phases.map(lowerFirst).join(', ')}.` : ''}
 ${opts.prompt ? `Pokyn hodináře: "${opts.prompt}"` : ''}
 
-Vrať POUZE JSON: {"uvod": "1. řádek: ${watch || 'značka a model'} + krátký lákavý obrat (bez emoji nebo nejvýš jedno)", "text": "1–2 věty v 1. osobě", "otazka": "jedna otázka pro čtenáře (vykání)"}
-Pravidla:
-- Nepiš, jaké práce jsem provedl (čištění, mazání, seřízení, výměny, opravy…) — to doplním sám přesně podle zápisu.
-- Nevymýšlej rok výroby, stáří, původ, stav ani příběh hodinek, pokud nejsou ve faktech.
-- Můžeš psát o tom, co je ve videu vidět, a o značce/kalibru obecně jen tím, co je ve faktech.
-- Žádná klišé („skvělá příležitost", „jedinečný skvost"), žádná cena.`;
+Vrať POUZE JSON: {"pribeh": "2–4 věty v 1. osobě", "otazka": "jedna otázka pro čtenáře (vykání)"}
+Příběh piš přirozeně, jako hodinář, který vypráví, co dělal, např.:
+„Sovětské hodinky Pobeda z pochromované mosazi. Udělal jsem na nich kompletní servis: rozebral jsem strojek, vyčistil…"
+Pravidla (mají přednost před obecnou šablonou Instagramu):
+- První věta: jaké hodinky to jsou — značka${watch ? ` (${watch})` : ''}, materiál pouzdra správně skloňovaný, kalibr jen když je ve faktech. Model nevymýšlej.
+- Zemi původu značky (sovětské, švýcarské…) uveď jen tehdy, když ji znáš s jistotou; jinak ji vynech.
+- Pak co jsem na hodinkách udělal — POUZE práce z fakt, z názvů natáčení a z toho, co je ve videu. Nic nepřidávej (výměny, měření, leštění jen když jsou ve faktech).
+- Práce piš obyčejnými slovesy, každou jen jednou a v pořadí servisu: rozebral (ručičky, ciferník, strojek) → vyčistil → naolejoval → složil → seřídil. Nepřepisuj názvy kapitol jako podstatná jména („provedl čištění", „pustil se do montáže") a nepiš „opět".
+- Spisovná čeština, krátké věty; každé sloveso musí dávat smysl (strojek se rozebírá, ne „rozchází").
+- Nevymýšlej rok výroby, stáří, stav, odkud hodinky jsou ani příběh majitele.
+- Bez odrážek a hashtagů, bez emoji nebo nejvýš jedno. Žádná klišé („skvělá příležitost", „jedinečný skvost"), žádná cena.`;
 
   const worksBlock = facts.works?.length ? `Provedený servis:\n${facts.works.map(w => `• ${w.charAt(0).toUpperCase()}${w.slice(1)}`).join('\n')}` : '';
   const videoBlock = opts.type === 'REEL' && phases.length ? `Ve videu: ${phases.map(lowerFirst).join(' → ')}.` : '';
   const tags = [hashtag(order.znacka), hashtag(order.model ? `${order.znacka}${order.model}` : null), '#Aurivon', '#hodinar', '#watchmaker']
     .filter((t, i, a): t is string => !!t && a.indexOf(t) === i).slice(0, 5).join(' ');
 
-  let intro = watch;
-  let body = '';
+  let story = '';
   let question = '';
   let note: string | null = null;
   let removed: string[] = [];
   try {
     const { text } = await queryLLM(prompt, { systemPrompt: AURIVON_SYSTEM_RULES, temperature: 0.6, timeoutMs: 20000, jsonFormat: true });
     const m = text.match(/\{[\s\S]*\}/);
-    const parsed = m ? JSON.parse(m[0]) as { uvod?: string; text?: string; otazka?: string } : {};
-    const checked = checkClaims([parsed.uvod, parsed.text, parsed.otazka].map(v => String(v ?? '').trim()).join('\n'), factsText);
+    const parsed = m ? JSON.parse(m[0]) as { pribeh?: string; otazka?: string } : {};
+    const checked = checkClaims([parsed.pribeh, parsed.otazka].map(v => String(v ?? '').replace(/\s*\n+\s*/g, ' ').trim()).join('\n'), factsText);
     removed = checked.removed;
-    [intro, body, question] = checked.text.split('\n').concat(['', '', '']);
-    intro = intro || watch;
+    [story, question] = checked.text.split('\n').concat(['', '']);
     if (removed.length) note = `Vyřazeno tvrzení bez opory v zakázce (${removed.map(r => r.split(':')[0]).join(', ')}).`;
   } catch (err) {
     note = 'AI není dostupná — popisek je jen z údajů zakázky, doplňte ho ručně.';
     console.warn('[CAPTION]', err instanceof Error ? err.message : err);
   }
 
-  const caption = [intro, body, worksBlock, videoBlock, question, BIO_LINE].map(s => s.trim()).filter(Boolean).join('\n\n');
+  // Příběh od AI práci už vypráví; bez něj (AI nedostupná / vše vyřazeno) věcné bloky z dat zakázky.
+  const parts = story.trim() ? [story, question] : [watch, worksBlock, videoBlock, question];
+  const caption = [...parts, BIO_LINE].map(s => (s || '').trim()).filter(Boolean).join('\n\n');
   return { caption, hashtags: tags, note, removed };
 }

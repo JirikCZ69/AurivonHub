@@ -21,7 +21,13 @@ export async function POST(request: NextRequest) {
   }
   try {
     const type = asset.typ === 'CAROUSEL' ? 'CAROUSEL' : 'REEL';
-    const result = await generatePostCaption(asset.zakazka, { type, phases: type === 'REEL' ? phasesShown(asset) : [], prompt });
+    // Názvy natáčení v podkladu — hodinář je pojmenoval podle práce („Olejování", „Regulace"…).
+    let ids: number[] = [];
+    try { ids = (JSON.parse(asset.natoceni_json || '[]') as unknown[]).map(Number).filter(Number.isInteger); } catch { /* bez natáčení */ }
+    const sessions = ids.length
+      ? (await prisma.zaznam.findMany({ where: { id: { in: ids } }, select: { nazev: true } })).map(z => z.nazev || '').filter(Boolean)
+      : [];
+    const result = await generatePostCaption(asset.zakazka, { type, phases: type === 'REEL' ? phasesShown(asset) : [], sessions, prompt });
     await prisma.marketingAsset.update({ where: { id: asset.id }, data: { titulek: result.caption, hashtagy: result.hashtags } });
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
