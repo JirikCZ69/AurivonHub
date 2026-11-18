@@ -167,7 +167,7 @@ export async function refreshToken(token: string): Promise<{ token: string; expi
 
 /* ---------- Podepsané veřejné odkazy na média (pro stažení Metou) ---------- */
 
-export type MediaKind = 'media' | 'photo';
+export type MediaKind = 'media' | 'photo' | 'cover';
 
 function mediaSig(kind: MediaKind, id: number, exp: number): string {
   const secret = process.env.AUTH_SECRET || '';
@@ -177,7 +177,7 @@ function mediaSig(kind: MediaKind, id: number, exp: number): string {
 function signedUrl(kind: MediaKind, id: number): string {
   const base = process.env.PUBLIC_MEDIA_BASE_URL!.replace(/\/$/, '');
   const exp = Math.floor(Date.now() / 1000) + MEDIA_LINK_TTL_S;
-  const path = kind === 'media' ? `${id}` : `photo/${id}`;
+  const path = kind === 'media' ? `${id}` : `${kind}/${id}`;
   return `${base}/api/media/public/${path}?exp=${exp}&sig=${mediaSig(kind, id, exp)}`;
 }
 
@@ -185,6 +185,8 @@ function signedUrl(kind: MediaKind, id: number): string {
 export const signedMediaUrl = (assetId: number) => signedUrl('media', assetId);
 /** Podepsaný odkaz na fotku zakázky (carousel). */
 export const signedPhotoUrl = (photoId: number) => signedUrl('photo', photoId);
+/** Podepsaný odkaz na obálku reelu (snímek vybraný střihačem). */
+export const signedCoverUrl = (assetId: number) => signedUrl('cover', assetId);
 
 export function verifyMediaSignature(id: number, exp: number, sig: string, kind: MediaKind = 'media'): boolean {
   if (!process.env.AUTH_SECRET || !Number.isFinite(exp) || exp < Date.now() / 1000) return false;
@@ -288,8 +290,10 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
         if (!asset.video_cesta) throw new PublishBlockedError('Reel ještě nemá vyrenderované video.');
         const problems = await preflightReel(asset.video_cesta);
         if (problems.length) throw new PublishBlockedError(`Video neprošlo kontrolou pro Instagram: ${problems.join(' ')}`);
+        // Obálka: snímek vybraný střihačem (hotové hodinky / nejostřejší záběr bez titulku); bez ní IG vezme 1. snímek.
+        const cover: Record<string, string> = asset.thumbnail_cesta && fs.existsSync(asset.thumbnail_cesta) ? { cover_url: signedCoverUrl(asset.id) } : {};
         ({ id: containerId } = await graph('POST', `${igUser}/media`, {
-          media_type: 'REELS', video_url: signedMediaUrl(asset.id), caption: finalCaption, share_to_feed: 'true',
+          media_type: 'REELS', video_url: signedMediaUrl(asset.id), caption: finalCaption, share_to_feed: 'true', ...cover,
         }, token));
       } else if (asset.typ === 'CAROUSEL') {
         // Výběr fotek pro carousel: kandidati_json = { photoIds: [...] } v daném pořadí; jinak všechny fotky zakázky.

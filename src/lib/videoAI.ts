@@ -16,6 +16,7 @@ import prisma from '@/lib/prisma';
 import { orderFolder } from '@/lib/workspace';
 import { GeminiQuotaError, geminiConfigured, queryGeminiParts, type GeminiPart } from '@/lib/llm';
 import { getSetting, SETTINGS } from '@/lib/settings';
+import { normalizePhase, PHASE_PROMPT_LIST } from '@/lib/servicePhases';
 
 const PIPELINE_DIR = ['C:', 'Aurivon', 'pipeline'].join(path.sep);
 const SCOUT = path.join(PIPELINE_DIR, 'cv', 'hook_scout.py');
@@ -33,7 +34,7 @@ export interface HookCandidate {
   score_local: number; reason_local: string; features: Record<string, number>; clip: string | null;
   zaznam_id?: number;
 }
-export interface TimelineSegment { file_id: number; start_sec: number; end_sec: number; co: string; zajimavost: number; problem: string | null }
+export interface TimelineSegment { file_id: number; start_sec: number; end_sec: number; co: string; zajimavost: number; problem: string | null; faze?: string | null }
 export interface SessionAnalysis {
   version: 1;
   candidates: HookCandidate[];
@@ -166,8 +167,9 @@ Popiš chronologicky, co se ve videu děje. Rozděl ho na úseky dlouhé 3–40 
 - "co": krátce česky, co hodinář dělá a s jakým dílem (např. „vyjímá strojek z pouzdra", „sundává ciferník", „povoluje šroubek můstku"). Piš JEN to, co je ve videu opravdu vidět. Když si nejsi jistý dílem, napiš obecně („vyjímá malý díl").
 - "zajimavost": 0–10, jak moc by tenhle moment zastavil diváka Instagramu v prvních 2 vteřinách. Vysoko: odhalení strojku, sundání ciferníku/ručiček, rozkmit setrvačky, díl vyjíždí ven, detail rubínů. Nízko: hledání nářadí, přesouvání, ruka zakrývá záběr, nic se neděje.
 - "problem": null, nebo krátce „rozmazané", „ruka zakrývá", „tma", „mimo záběr".
+- "faze": fáze servisu, do které úsek patří — PŘESNĚ jedna z: ${PHASE_PROMPT_LIST}. Když úsek do žádné jasně nepatří (hledání nářadí, přesouvání, ukazování), dej null.
 
-Odpověz POUZE JSON polem objektů s klíči start, konec, co, zajimavost, problem.${offsetSec ? ` (Toto je část videa, časy počítej od začátku této části.)` : ''}`;
+Odpověz POUZE JSON polem objektů s klíči start, konec, co, zajimavost, problem, faze.${offsetSec ? ` (Toto je část videa, časy počítej od začátku této části.)` : ''}`;
 
 async function makeOverview(src: string, startSec: number, durSec: number, out: string) {
   await run(FFMPEG, ['-v', 'error', '-y', '-ss', String(startSec), '-t', String(durSec), '-i', src,
@@ -201,6 +203,7 @@ export async function geminiTimeline(files: { id: number; proxy_cesta: string | 
             file_id: f.id, start_sec: +(off + a).toFixed(2), end_sec: +Math.min(total, off + b).toFixed(2),
             co: String(s.co ?? '').slice(0, 160), zajimavost: Math.max(0, Math.min(10, Number(s.zajimavost) || 0)),
             problem: s.problem ? String(s.problem).slice(0, 60) : null,
+            faze: normalizePhase(s.faze),
           });
         }
       } finally {
@@ -214,7 +217,8 @@ export async function geminiTimeline(files: { id: number; proxy_cesta: string | 
 
 /* ---------- analýza natáčení (fronta po přípravě videa) ---------- */
 
-const watchName = (z: { znacka: string | null; model: string | null }) => [z.znacka, z.model].filter(Boolean).join(' ') || 'neznámé značky';
+const cap = (v: string) => v.replace(/(^|\s)(\p{L})/gu, (_, sp: string, ch: string) => sp + ch.toUpperCase());
+const watchName = (z: { znacka: string | null; model: string | null }) => cap([z.znacka, z.model].filter(Boolean).join(' ')) || 'neznámé značky';
 
 /**
  * Analýza jednoho natáčení: lokální kandidáti vždy, popis videa od Gemini jen když je zapnuté.
@@ -279,8 +283,15 @@ Ohodnoť každý klip 0–100 podle:
 4. zvuk (výrazné cvaknutí pomáhá),
 5. trest: ruka/prst přes záběr, rozmazání, tma, nic se neděje.
 
-Odpověz POUZE JSON: {"hodnoceni":[{"klip":1,"skore":0-100,"proc":"1 krátká věta česky","text":"text na úvod videa, max 6 slov česky"}]}
-Text piš jen podle toho, co je v klipu opravdu vidět — žádné vymyšlené značky, ceny, roky ani díly, které nejsou vidět.`;
+Odpověz POUZE JSON: {"hodnoceni":[{"klip":1,"skore":0-100,"proc":"1 krátká věta česky","text":"háček na úvod videa"}]}
+
+"text" = háček (hook), který diváka udrží, NE popis toho, co je v záběru:
+- česky, 3–6 slov, bez emoji, bez hashtagů, bez vykřičníků, nejvýš jedna otázka,
+- vyvolá zvědavost nebo slíbí odměnu (co uvidí, když zůstane), např. „Co skrývá tenhle strojek?",
+  „Takhle se rozebírá ${watch}", „Uvnitř jsou desítky dílů", „Pod ciferníkem je tohle",
+- ŠPATNĚ (jen popisuje): „Detail strojku", „Hodinář pracuje pinzetou", „Otevírání pouzdra",
+- jen pravdivé věci: žádné vymyšlené roky, ceny, počty dílů ani tvrzení o stavu, které z klipu nejsou jisté
+  (počet dílů jen obecně „desítky dílů", když jsou vidět).`;
 
 export async function geminiRank(cands: HookCandidate[], watch: string) {
   const parts: GeminiPart[] = [];

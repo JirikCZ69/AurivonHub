@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { LLMUnavailableError, refineCaptionWithAI } from '@/lib/llm';
+import { formatWatchFacts, LLMUnavailableError, refineCaptionWithAI } from '@/lib/llm';
+import { checkClaims, phasesShown } from '@/lib/postCaption';
 import { factsFromOrder } from '@/lib/orderFacts';
 
 export async function POST(request: NextRequest) {
@@ -21,19 +22,24 @@ export async function POST(request: NextRequest) {
       : null;
     if (assetId && !asset) return NextResponse.json({ error: 'Podklad nenalezen' }, { status: 404 });
 
-    const refinedCaption = await refineCaptionWithAI(
-      currentCaption || asset?.titulek || '',
-      instruction,
-      // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
-      asset?.zakazka ? { ...factsFromOrder(asset.zakazka), price: null } : undefined,
-    );
+    // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
+    const facts = asset?.zakazka ? { ...factsFromOrder(asset.zakazka), price: null } : undefined;
+    const raw = await refineCaptionWithAI(currentCaption || asset?.titulek || '', instruction, facts);
+    // Věty s tvrzením bez opory v zakázce (nebo v tom, co ukazuje video) se vyřadí — i když o ně hodinář požádal;
+    // patří nejdřív zapsat do zakázky.
+    const factsText = `${facts ? formatWatchFacts(facts) : ''}
+${asset ? phasesShown(asset).join(', ') : ''}`;
+    const { text: refinedCaption, removed } = checkClaims(raw, factsText);
 
     // Uloží se jen skutečný výstup AI — při výpadku zůstává původní text netknutý.
     if (asset) {
       await prisma.marketingAsset.update({ where: { id: asset.id }, data: { titulek: refinedCaption } });
     }
 
-    return NextResponse.json({ success: true, refinedCaption });
+    return NextResponse.json({
+      success: true, refinedCaption,
+      note: removed.length ? `Vyřazeno tvrzení bez opory v zakázce: ${removed.map(r => r.split(':')[0]).join(', ')}. Doplňte ho do zakázky.` : null,
+    });
   } catch (error) {
     if (error instanceof LLMUnavailableError) {
       return NextResponse.json({ error: 'AI teď není dostupná, popisek zůstal beze změny.' }, { status: 503 });

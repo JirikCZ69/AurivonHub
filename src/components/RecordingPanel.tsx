@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, Clapperboard, Loader2, Pencil, Scissors, Trash2, UploadCloud } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { DEFAULT_REEL_SECONDS } from '@/lib/servicePhases';
 
 interface FileRow {
   id: number; nazev: string; stav: string; chyba: string | null; velikost: number; prijato: number;
@@ -277,7 +278,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
               <button
                 type="button"
                 disabled={busy !== null || rendering !== null || ready.length === 0 || rec.znacek === 0}
-                onClick={() => render(rec.id, [rec.id], 60)}
+                onClick={() => render(rec.id, [rec.id], DEFAULT_REEL_SECONDS)}
                 title={ready.length === 0 ? 'Nejdřív musí být video připravené' : rec.znacek === 0 ? 'Natáčení nemá značky ze Studia' : undefined}
                 className={`${btn} border-blue-500/40 text-blue-400 hover:bg-blue-500/10`}
               >

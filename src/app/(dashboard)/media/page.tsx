@@ -224,7 +224,7 @@ export default function MediaPage() {
       if (res.ok && data.refinedCaption) {
         setCaptionEdits(prev => ({ ...prev, [asset.id]: data.refinedCaption }));
         setCustomPrompts(prev => ({ ...prev, [asset.id]: '' }));
-        setFeedbackMsg({ type: 'success', text: 'Popisek byl přeformulován a uložen.' });
+        setFeedbackMsg({ type: data.note ? 'info' : 'success', text: data.note || 'Popisek byl přeformulován a uložen.' });
         fetchAssets();
       } else {
         setFeedbackMsg({ type: 'error', text: data.error || 'Úprava selhala.' });
@@ -233,6 +233,26 @@ export default function MediaPage() {
       setFeedbackMsg({ type: 'error', text: 'Chyba při komunikaci s AI.' });
     } finally {
       setTimeout(() => setFeedbackMsg(null), 4000);
+    }
+  };
+
+  /** Nový popisek z fakt zakázky + kapitol, které reel ukazuje (tvrzení bez opory AI nesmí napsat). */
+  const handleNewCaption = async (asset: MarketingAsset) => {
+    try {
+      setFeedbackMsg({ type: 'info', text: 'Píšu nový popisek z údajů zakázky…' });
+      const res = await fetch('/api/social/caption', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assetId: asset.id, prompt: customPrompts[asset.id]?.trim() || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Popisek se nepodařilo vytvořit.');
+      setCaptionEdits(prev => { const n = { ...prev }; delete n[asset.id]; return n; });
+      setFeedbackMsg({ type: data.note ? 'info' : 'success', text: data.note || 'Nový popisek je uložený.' });
+      fetchAssets();
+    } catch (err) {
+      setFeedbackMsg({ type: 'error', text: err instanceof Error ? err.message : 'Popisek se nepodařilo vytvořit.' });
+    } finally {
+      setTimeout(() => setFeedbackMsg(null), 6000);
     }
   };
 
@@ -632,6 +652,16 @@ export default function MediaPage() {
                         <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
                           Popisek pro Instagram:
                         </label>
+                        <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleNewCaption(asset)}
+                          title="Napíše popisek znovu jen z údajů zakázky a z toho, co ukazuje video"
+                          className="text-[9.5px] uppercase font-mono tracking-wider font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Nový popisek</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleCopyCaption(asset.id, currentCaption)}
@@ -640,13 +670,14 @@ export default function MediaPage() {
                           {copiedCaptionId === asset.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                           <span>{copiedCaptionId === asset.id ? 'Zkopírováno' : 'Kopírovat popisek'}</span>
                         </button>
+                        </div>
                       </div>
                       <textarea
                         value={currentCaption}
                         onChange={e => setCaptionEdits({ ...captionEdits, [asset.id]: e.target.value })}
                         onBlur={() => persistCaption(asset)}
                         aria-label="Popisek pro Instagram"
-                        rows={3}
+                        rows={7}
                         className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 font-sans resize-none leading-relaxed rounded-sm"
                       />
                     </div>
@@ -787,6 +818,16 @@ export default function MediaPage() {
                         <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
                           Popisek karuselu:
                         </label>
+                        <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleNewCaption(asset)}
+                          title="Napíše popisek znovu jen z údajů zakázky a z toho, co ukazuje video"
+                          className="text-[9.5px] uppercase font-mono tracking-wider font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>Nový popisek</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleCopyCaption(asset.id, currentCaption)}
@@ -795,6 +836,7 @@ export default function MediaPage() {
                           {copiedCaptionId === asset.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                           <span>{copiedCaptionId === asset.id ? 'Zkopírováno' : 'Kopírovat popisek'}</span>
                         </button>
+                        </div>
                       </div>
                       <textarea
                         value={currentCaption}

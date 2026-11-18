@@ -7,7 +7,8 @@ import { orderFolder, orderSlug } from '@/lib/workspace';
 import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
-import { pickReelHooks, type ReelHook } from '@/lib/videoAI';
+import { geminiVideoEnabled, pickReelHooks, type ReelHook, type TimelineSegment } from '@/lib/videoAI';
+import { DEFAULT_REEL_SECONDS, normalizePhase, phaseFromText, phaseInSession } from '@/lib/servicePhases';
 
 const execFileAsync = promisify(execFile);
 const CUTTER = 'C:\\Aurivon\\pipeline\\video_cutter.py';
@@ -16,7 +17,8 @@ type ExecError = Error & { stdout?: string; stderr?: string; killed?: boolean };
 
 /**
  * Spustí Python střihač (video_cutter.py) pro podklad nebo zakázku.
- * Body: { assetId? , orderId?, recordingIds?: number[], hookIndex = 0, targetSeconds = 60, material?, template?, ending? }
+ * Body: { assetId? , orderId?, recordingIds?: number[], hookIndex = 0, targetSeconds = 55, material?, template?, ending? }
+ * targetSeconds = délka příběhu bez úvodního záběru a závěrečné karty (55 s → reel ~60 s).
  * ending = konec reelu: 'card' (závěrečná karta) | 'loop' (konec plynule navazuje na začátek).
  * recordingIds = která natáčení se stříhají (jedno = reel z demontáže, víc = demontáž + čištění…,
  * všechna = celý servis). Bez nich: natáčení podkladu, jinak nejnovější připravené.
@@ -33,7 +35,7 @@ export async function POST(request: NextRequest) {
   if (body.ending !== undefined && !['card', 'loop'].includes(body.ending)) {
     return NextResponse.json({ error: 'Konec musí být card nebo loop' }, { status: 400 });
   }
-  const targetSeconds = Number(body.targetSeconds ?? 60);
+  const targetSeconds = Number(body.targetSeconds ?? DEFAULT_REEL_SECONDS);
   if (!Number.isInteger(hookIndex) || hookIndex < 0 || hookIndex > 4) {
     return NextResponse.json({ error: 'hookIndex musí být 0–4' }, { status: 400 });
   }
@@ -139,6 +141,8 @@ export async function POST(request: NextRequest) {
         template,
         ending,
         watch: [z.znacka, z.model].filter(Boolean).join(' ') || null,
+        // Kapitoly ověřit podle snímků vybraných záběrů (Gemini) — jen se zapnutým přepínačem v Nastavení.
+        verify_phases: await geminiVideoEnabled(),
         // text: jen návrh od Gemini (lokální důvod typu „ostrý obraz" do videa nepatří)
         ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec, text: hook.source === 'gemini' ? hook.text : null, label: hook.text || hook.co || hook.reason } } : {}),
       }), 'utf-8');
@@ -194,8 +198,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, asset: updated, cutter, videoUrl: `/api/media/video?assetId=${assetId}` });
   } catch (error) {
     const e = error as ExecError;
-    const tail = (e.stderr || '').trim().split('\n').slice(-6).join('\n');
-    const message = e.killed ? 'Render překročil 15 minut a byl ukončen.' : `${e.message}${tail ? `\n${tail}` : ''}`.slice(0, 1500);
+    // e.message = „Command failed: <příkaz>" + celé stderr → dlouhé logy střihače by traceback na konci uřízly.
+    // Ukládá se první řádek a KONEC stderr (tam je příčina).
+    const tail = (e.stderr || '').trim().slice(-1300);
+    const message = e.killed ? 'Render překročil 15 minut a byl ukončen.' : `${e.message.split('\n')[0].slice(0, 200)}${tail ? `\n…${tail}` : ''}`;
     console.error('[Render Error]', message);
     await prisma.marketingAsset.update({ where: { id: assetId }, data: { stav: 'FAILED', chyba_zprava: `Render selhal: ${message}` } });
     await recordOrderEvent(z.id, 'RENDER_FAILED', null, null, { assetId, error: message.slice(0, 500) });
@@ -238,9 +244,11 @@ async function defaultRecording(orderId: number) {
  * (t0_ms = čas PC v první snímek videa); značka patří do souboru, do jehož délky spadá její začátek.
  */
 async function buildStoryActions(zaznamIds: number[]) {
-  // Popis videa od Gemini (fáze 2) → popisky akcí, ale jen zajímavé úseky bez problému v obraze.
-  const analyses = await prisma.zaznam.findMany({ where: { id: { in: zaznamIds } }, select: { analyza_json: true } });
-  const timeline: { file_id: number; start_sec: number; end_sec: number; co: string; zajimavost: number; problem: string | null }[] =
+  // Popis videa od Gemini (fáze 2) → kapitola servisu (krátký titulek) a problémy v obraze u každé akce.
+  const analyses = await prisma.zaznam.findMany({ where: { id: { in: zaznamIds } }, select: { id: true, nazev: true, analyza_json: true } });
+  // Bez popisu od Gemini: kapitola z názvu natáčení, který zadal hodinář („Olejování", „Montáž", „Regulace").
+  const namePhase = new Map(analyses.map(a => [a.id, normalizePhase(a.nazev) ?? phaseFromText(a.nazev)]));
+  const timeline: TimelineSegment[] =
     analyses.flatMap(a => { try { return JSON.parse(a.analyza_json || '{}').timeline ?? []; } catch { return []; } });
   const [files, marks] = await Promise.all([
     prisma.zaznamSoubor.findMany({
@@ -250,17 +258,49 @@ async function buildStoryActions(zaznamIds: number[]) {
     // Čas značek = hodiny PC → seřazení napříč natáčeními je skutečný postup práce.
     prisma.studioZnacka.findMany({ where: { zaznam_id: { in: zaznamIds } }, orderBy: { start_ms: 'asc' } }),
   ]);
-  const actions: { video: string; proxy: string | null; start_sec: number; end_sec: number; note: string | null; t_abs: number; ai_caption: string | null }[] = [];
+  const actions: {
+    video: string; proxy: string | null; start_sec: number; end_sec: number; note: string | null; t_abs: number;
+    phase: string | null; ai_problem: string | null; ai_interest: number | null; session: string | null;
+  }[] = [];
+  const sessionName = new Map(analyses.map(a => [a.id, a.nazev?.trim() || null]));
   for (const m of marks) {
     // Značka patří jen k videu svého natáčení.
     const f = files.find(f => f.zaznam_id === m.zaznam_id && m.start_ms >= f.t0_ms! && m.start_ms < f.t0_ms! + f.trvani_s! * 1000);
     if (!f) continue;
     const start = (m.start_ms - f.t0_ms!) / 1000;
     const end = Math.min(f.trvani_s!, ((m.konec_ms ?? m.start_ms) - f.t0_ms!) / 1000);
-    actions.push({ video: f.cesta, proxy: f.proxy_cesta, start_sec: +start.toFixed(3), end_sec: +end.toFixed(3), note: m.poznamka, t_abs: m.start_ms,
-      ai_caption: timeline
-        .filter(s => s.file_id === f.id && s.start_sec < end && s.end_sec > start && s.zajimavost >= 7 && !s.problem)
-        .sort((a, b) => b.zajimavost - a.zajimavost)[0]?.co ?? null });
+    // Úsek popisu, který akci překrývá nejvíc (ne nejzajímavější — fáze má odpovídat tomu, co je v záběru).
+    const overlap = (s: TimelineSegment) => Math.min(Math.max(end, start + 0.5), s.end_sec) - Math.max(start, s.start_sec);
+    const seg = timeline.filter(s => s.file_id === f.id && overlap(s) > 0).sort((a, b) => overlap(b) - overlap(a))[0];
+    actions.push({
+      video: f.cesta, proxy: f.proxy_cesta, start_sec: +start.toFixed(3), end_sec: +end.toFixed(3), note: m.poznamka, t_abs: m.start_ms,
+      phase: phaseInSession(seg ? (normalizePhase(seg.faze) ?? phaseFromText(seg.co)) : null, namePhase.get(f.zaznam_id) ?? null),
+      ai_problem: seg?.problem ?? null,
+      ai_interest: seg ? seg.zajimavost : null,
+      session: sessionName.get(f.zaznam_id) ?? null,
+    });
   }
-  return actions;
+
+  // Krátký klip bez jediné značky (záběr hotových hodinek natočený po práci, detail…) → celý jako akce.
+  // Dlouhé video bez značek se nebere — bez značky nevíme, kde je akce.
+  const lastMark = marks.length ? marks[marks.length - 1].start_ms : -Infinity;
+  for (const f of files) {
+    if (f.trvani_s! > SHORT_CLIP_SEC) continue;
+    const t0 = f.t0_ms!, t1 = f.t0_ms! + f.trvani_s! * 1000;
+    if (marks.some(m => m.zaznam_id === f.zaznam_id && m.start_ms >= t0 && m.start_ms < t1)) continue;
+    const seg = timeline.filter(s => s.file_id === f.id).sort((a, b) => (b.end_sec - b.start_sec) - (a.end_sec - a.start_sec))[0];
+    // Poslední záběr po celé práci = hotové hodinky (tak se natáčí); popis od Gemini má přednost.
+    const phase = seg ? (normalizePhase(seg.faze) ?? phaseFromText(seg.co)) : null;
+    actions.push({
+      video: f.cesta, proxy: f.proxy_cesta, start_sec: 0, end_sec: +f.trvani_s!.toFixed(3), note: null, t_abs: t0,
+      phase: phase ?? (t0 > lastMark ? 'Hotové hodinky' : null),
+      ai_problem: seg?.problem ?? null,
+      ai_interest: seg ? seg.zajimavost : null,
+      session: sessionName.get(f.zaznam_id) ?? null,
+    });
+  }
+  return actions.sort((a, b) => a.t_abs - b.t_abs);
 }
+
+/** Klip bez značky do takové délky se vezme celý (delší video bez značek do příběhu nepatří). */
+const SHORT_CLIP_SEC = 15;

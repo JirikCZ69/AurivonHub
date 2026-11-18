@@ -14,6 +14,7 @@ import {
   Film
 } from 'lucide-react';
 import { playSyncChirp, unlockSyncAudio } from '@/lib/syncChirp';
+import { DEFAULT_REEL_SECONDS } from '@/lib/servicePhases';
 
 interface OrderItem {
   id: number;
@@ -95,7 +96,7 @@ export default function StudioPage() {
 
   // Cutter / Render State
   const [material, setMaterial] = useState<'steel' | 'gold' | 'titanium'>('steel');
-  const [targetSeconds, setTargetSeconds] = useState<number>(60);
+  const [targetSeconds, setTargetSeconds] = useState<number>(DEFAULT_REEL_SECONDS);
   const [template, setTemplate] = useState<'servis' | 'asmr'>('servis');
   const [ending, setEnding] = useState<'card' | 'loop'>('card');
   const [selectedHookIndex, setSelectedHookIndex] = useState<number>(0);
@@ -1033,11 +1034,12 @@ export default function StudioPage() {
                   Cílová délka Reelu:
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {/* sec = délka příběhu; hotový reel má navíc úvodní záběr a kartu (~5 s) */}
                   {[
-                    { sec: 30, label: '30s', desc: 'Dynamický' },
-                    { sec: 45, label: '45s', desc: 'Vyvážený' },
-                    { sec: 60, label: '60s', desc: 'Příběh' },
-                    { sec: 90, label: '90s', desc: 'Celý servis' }
+                    { sec: 25, label: '30s', desc: 'Krátký' },
+                    { sec: 35, label: '40s', desc: 'Střední' },
+                    { sec: DEFAULT_REEL_SECONDS, label: '60s', desc: 'Doporučeno' },
+                    { sec: 75, label: '80s', desc: 'Celý servis' }
                   ].map((d) => (
                     <button
                       key={d.sec}

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { reelSourceLabel } from '@/lib/recordings';
-import { AURIVON_SYSTEM_RULES, formatWatchFacts, LLMUnavailableError, queryLLM } from '@/lib/llm';
-import { factsFromOrder } from '@/lib/orderFacts';
+import { generatePostCaption } from '@/lib/postCaption';
 
 const EDITABLE_STATES = new Set(['PENDING', 'READY_FOR_REVIEW', 'REJECTED']);
 
@@ -77,29 +76,9 @@ export async function POST(request: NextRequest) {
       selectionJson = sel.json;
     }
 
-    // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
-    const facts = { ...factsFromOrder(order), price: null };
-    const llmPrompt = `${type === 'REEL'
-      ? 'Napiš krátký popisek k Instagram Reelu (video z ponku) v češtině.'
-      : 'Napiš popisek k Instagram karuselu fotek v češtině.'}
-Fakta (nic jiného nepoužívej):
-${formatWatchFacts(facts)}
-${prompt ? `Pokyn hodináře: "${prompt}"` : ''}
-Nikdy neuváděj cenu ani částky v Kč. Naměřené hodnoty shrň do jedné věty (rozsah odchylky a amplitudy), nevypisuj tabulku poloh.
-Před hashtagy dej řádek: „Víc na webu Aurivon, odkaz najdete v biu."
-Na konec 3-5 hashtagů včetně #Aurivon.`;
+    // Popisek jen z fakt zakázky: práce přesně podle zápisu, tvrzení AI bez opory se vyřadí (lib/postCaption).
+    const { caption, hashtags, note } = await generatePostCaption(order, { type, prompt });
 
-    let caption: string;
-    let note: string | null = null;
-    try {
-      ({ text: caption } = await queryLLM(llmPrompt, { systemPrompt: AURIVON_SYSTEM_RULES, temperature: 0.6, timeoutMs: 20000 }));
-    } catch (e) {
-      if (!(e instanceof LLMUnavailableError)) throw e;
-      caption = `${order.znacka} ${order.model || ''}`.trim();
-      note = 'AI není dostupná — popisek obsahuje jen název hodinek, doplňte ho ručně.';
-    }
-
-    const brandTag = `#${order.znacka.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()}`;
     const newAsset = await prisma.marketingAsset.create({
       data: {
         zakazka_id: order.id,
@@ -109,7 +88,7 @@ Na konec 3-5 hashtagů včetně #Aurivon.`;
         hook_index: 0,
         kandidati_json: selectionJson,
         titulek: caption,
-        hashtagy: `${brandTag} #aurivon #watchmaker`,
+        hashtagy: hashtags,
         chyba_zprava: note,
       },
       include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
