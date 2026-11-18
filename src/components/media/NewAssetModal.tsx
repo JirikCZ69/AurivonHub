@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Film, Image as ImageIcon, Loader2, Sparkles, X } from 'lucide-react';
+import { Loader2, Sparkles, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { PhotoPicker, isJpeg, type PickerPhoto } from './PhotoPicker';
 
@@ -19,7 +19,7 @@ interface OrderPhoto extends PickerPhoto {
 }
 
 /**
- * Nový návrh: hodinář vybere zakázku, typ (Post / Reel) a u postu fotky v pořadí.
+ * Nový post (karusel): hodinář vybere zakázku a fotky v pořadí. Reely vznikají v NewReelModal.
  * Popisek napíše AI jen z faktů zakázky; nic se nepublikuje — návrh jde ke schválení.
  */
 export function NewAssetModal({
@@ -29,7 +29,7 @@ export function NewAssetModal({
   onClose: () => void;
   onCreated: (asset: unknown, note: string | null) => void;
 }) {
-  const [type, setType] = useState<'REEL' | 'CAROUSEL'>(initialType);
+  const type = initialType;
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const [orderQuery, setOrderQuery] = useState('');
   const [orderId, setOrderId] = useState<number | null>(null);
@@ -102,7 +102,7 @@ export function NewAssetModal({
         <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-blue-400" aria-hidden />
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-[var(--text-main)]">Nový návrh</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-[var(--text-main)]">Nový post</h3>
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Zavřít"
             className="h-6 w-6 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]">
@@ -111,18 +111,6 @@ export function NewAssetModal({
         </div>
 
         <div className="overflow-y-auto space-y-3 pr-0.5">
-          {/* Typ */}
-          <div className="grid grid-cols-2 gap-2">
-            {([['CAROUSEL', 'Post / karusel', ImageIcon], ['REEL', 'Reel 9:16', Film]] as const).map(([t, label, Icon]) => (
-              <button key={t} type="button" onClick={() => setType(t)} aria-pressed={type === t}
-                className={`h-9 flex items-center justify-center gap-2 border text-[10.5px] uppercase tracking-widest transition-colors ${
-                  type === t ? 'border-blue-400 bg-blue-500/10 text-[var(--text-main)]' : 'border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
-                }`}>
-                <Icon className="w-3.5 h-3.5" aria-hidden /> {label}
-              </button>
-            ))}
-          </div>
-
           {/* Zakázka */}
           <div>
             <label htmlFor="newAssetOrderQuery" className={labelCls}>Zakázka</label>
@@ -159,12 +147,6 @@ export function NewAssetModal({
               )}
               {photos && photos.length > 0 && <PhotoPicker photos={photos} selected={selected} onChange={setSelected} />}
             </div>
-          )}
-
-          {type === 'REEL' && orderId && (
-            <p className="text-[11px] text-[var(--text-faint)] p-2.5 border border-[var(--border-color)]">
-              Vznikne návrh Reelu s popiskem. Video se doplní střihem ze záznamu zakázky.
-            </p>
           )}
 
           {/* Pokyn pro AI */}

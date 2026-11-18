@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Play, 
@@ -14,7 +16,6 @@ import {
   Film
 } from 'lucide-react';
 import { playSyncChirp, unlockSyncAudio } from '@/lib/syncChirp';
-import { DEFAULT_REEL_SECONDS } from '@/lib/servicePhases';
 
 interface OrderItem {
   id: number;
@@ -95,15 +96,6 @@ export default function StudioPage() {
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   // Cutter / Render State
-  const [material, setMaterial] = useState<'steel' | 'gold' | 'titanium'>('steel');
-  const [targetSeconds, setTargetSeconds] = useState<number>(DEFAULT_REEL_SECONDS);
-  const [template, setTemplate] = useState<'servis' | 'asmr'>('servis');
-  const [ending, setEnding] = useState<'card' | 'loop'>('card');
-  const [selectedHookIndex, setSelectedHookIndex] = useState<number>(0);
-  const [isRendering, setIsRendering] = useState(false);
-  const [renderProgress, setRenderProgress] = useState<string>('');
-  const [renderResult, setRenderResult] = useState<any>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const sessionStartRef = useRef<number>(0);
@@ -118,7 +110,6 @@ export default function StudioPage() {
   const recordingIdRef = useRef<number | null>(null);
   const [discardArmed, setDiscardArmed] = useState(false);
   const [recordings, setRecordings] = useState<RecordingOption[]>([]);
-  const [cutRecordingIds, setCutRecordingIds] = useState<number[]>([]);
 
   // Load orders from Studio API
   const loadOrders = useCallback(async () => {
@@ -131,10 +122,6 @@ export default function StudioPage() {
           if (prev !== null) return prev;
           if (data.orders.length > 0) {
             const first = data.orders[0];
-            const mat = first.material_pouzdra?.toLowerCase() || '';
-            if (mat.includes('zlat') || mat.includes('gold')) setMaterial('gold');
-            else if (mat.includes('titan')) setMaterial('titanium');
-            else setMaterial('steel');
             return first.id;
           }
           return null;
@@ -167,13 +154,6 @@ export default function StudioPage() {
         id: z.id, label: z.label, stav: z.stav, znacek: z.znacek, ready: z.soubory.some(f => f.stav === 'READY'),
       }));
       setRecordings(list);
-      // Výběr zůstane (bez smazaných); prázdný → nejnovější připravené natáčení.
-      setCutRecordingIds(prev => {
-        const kept = prev.filter(id => list.some(z => z.id === id && z.ready));
-        if (kept.length) return kept;
-        const first = list.find(z => z.ready);
-        return first ? [first.id] : [];
-      });
     } catch { /* offline — výběr zůstane */ }
   }, []);
   useEffect(() => {
@@ -435,46 +415,6 @@ export default function StudioPage() {
     loadRecordings(selectedOrderId);
   };
 
-  // Trigger Reel Cut & Master Render
-  const handleRenderReel = async () => {
-    if (!selectedOrder) return;
-    setIsRendering(true);
-    setRenderError(null);
-    setRenderResult(null);
-    setRenderProgress('Inicializuji video pipeline...');
-
-    try {
-      setRenderProgress('Spouštím optický tok, 3D LUT grading a ASMR mastering...');
-      const res = await fetch('/api/media/render', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: selectedOrder.id,
-          recordingIds: cutRecordingIds.length ? cutRecordingIds : undefined,
-          template,
-          ending,
-          slug: selectedOrder.slug,
-          material,
-          targetSeconds,
-          hookIndex: selectedHookIndex
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Renderování selhalo');
-      }
-
-      setRenderResult(data);
-      await loadOrders();
-    } catch (err: any) {
-      setRenderError(err.message || 'Nastala chyba při zpracování');
-    } finally {
-      setIsRendering(false);
-      setRenderProgress('');
-    }
-  };
-
   return (
     <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 md:space-y-8 short:space-y-3">
       {/* Top Header - Unified luxury atelier styling */}
@@ -482,10 +422,10 @@ export default function StudioPage() {
         <div className="flex items-center gap-2.5 min-w-0">
           <Video className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
-            Studio & Reels
+            Studio
           </h1>
           <span className="hidden sm:inline-block text-[10px] text-[var(--text-faint)] uppercase tracking-wider font-mono">
-            • Autonomní střižna & Záznamník
+            • Záznamník dílny — reely se stříhají v IG Návrzích
           </span>
         </div>
 
@@ -501,34 +441,6 @@ export default function StudioPage() {
         </div>
       </div>
 
-      {/* Tabs Navigation - Perfectly Centered Swiss Atelier Bar */}
-      <div className="flex items-stretch border-b border-[var(--border-color)]">
-        <button
-          type="button"
-          onClick={() => setActiveTab('recorder')}
-          className={`flex-1 py-2.5 sm:py-3 text-[11px] sm:text-xs uppercase tracking-[0.14em] font-semibold transition-all border-b-2 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
-            activeTab === 'recorder'
-              ? 'border-blue-500 text-blue-400 bg-blue-500/5'
-              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>1. Záznamník dílny</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('cutter')}
-          className={`flex-1 py-2.5 sm:py-3 text-[11px] sm:text-xs uppercase tracking-[0.14em] font-semibold transition-all border-b-2 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
-            activeTab === 'cutter'
-              ? 'border-blue-500 text-blue-400 bg-blue-500/5'
-              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]'
-          }`}
-        >
-          <Scissors className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>2. Střižna & Reels</span>
-        </button>
-      </div>
-
       {/* Order Selector Bar */}
       <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-4 rounded-sm shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
@@ -540,13 +452,6 @@ export default function StudioPage() {
             onChange={(e) => {
               const val = Number(e.target.value);
               setSelectedOrderId(val);
-              const found = orders.find(o => o.id === val);
-              if (found) {
-                const mat = found.material_pouzdra?.toLowerCase() || '';
-                if (mat.includes('zlat') || mat.includes('gold')) setMaterial('gold');
-                else if (mat.includes('titan')) setMaterial('titanium');
-                else setMaterial('steel');
-              }
             }}
             disabled={recorderState === 'RECORDING' || recorderState === 'COUNTDOWN'}
             className="w-full sm:flex-1 h-8 sm:h-9 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[var(--text-main)] px-3 text-xs tracking-wide rounded-sm focus:outline-none focus:border-blue-500 transition-colors"
@@ -834,13 +739,13 @@ export default function StudioPage() {
                 )}
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                  <button
-                    onClick={() => setActiveTab('cutter')}
+                  <Link
+                    href={`/media?novy=reel&orderId=${selectedOrderId}`}
                     className="w-full sm:w-auto h-9 sm:h-10 px-5 sm:px-6 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] tracking-[0.15em] uppercase font-medium rounded-sm shadow-sm flex items-center justify-center gap-2 touch-manipulation"
                   >
                     <Scissors className="w-3.5 h-3.5" />
-                    <span>Přejít do střižny a vytvořit Reel</span>
-                  </button>
+                    <span>Vytvořit reel v IG Návrzích</span>
+                  </Link>
 
                   <button
                     onClick={resetSession}
@@ -898,320 +803,6 @@ export default function StudioPage() {
         </div>
       )}
 
-      {/* TAB 2: AUTONOMOUS CUTTER & REELS */}
-      {activeTab === 'cutter' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
-          {/* Settings Column */}
-          <div className="lg:col-span-5 space-y-4 sm:space-y-6">
-            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-6 rounded-sm shadow-sm space-y-5">
-              <div className="border-b border-[var(--border-color)] pb-3">
-                <span className="text-[10px] uppercase tracking-widest text-blue-400 font-mono">
-                  Parametry střihu
-                </span>
-                <h3 className="text-xs sm:text-sm font-semibold tracking-wider text-[var(--text-main)] uppercase mt-0.5">
-                  Autonomní konfigurace
-                </h3>
-              </div>
-
-              {/* Které natáčení */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
-                    Natáčení do reelu:
-                  </span>
-                  {recordings.filter(z => z.ready).length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setCutRecordingIds(recordings.filter(z => z.ready).map(z => z.id))}
-                      className="text-[9.5px] uppercase tracking-widest text-blue-400 hover:underline touch-manipulation"
-                    >
-                      Celý servis
-                    </button>
-                  )}
-                </div>
-                {recordings.length === 0 ? (
-                  <p className="text-[11px] text-[var(--text-faint)]">Zakázka zatím nemá žádné natáčení.</p>
-                ) : (
-                  <div className="border border-[var(--border-color)] divide-y divide-[var(--border-color)] rounded-sm">
-                    {/* Od nejstaršího: pořadí, ve kterém se v reelu objeví (podle času natáčení). */}
-                    {[...recordings].reverse().map(z => {
-                      const checked = cutRecordingIds.includes(z.id);
-                      return (
-                        <label
-                          key={z.id}
-                          className={`flex items-center gap-2.5 px-2.5 py-2 text-xs touch-manipulation ${z.ready ? 'cursor-pointer hover:bg-[var(--bg-hover)]' : 'opacity-50'}`}
-                        >
-                          <input
-                            type="checkbox"
-                            disabled={!z.ready}
-                            checked={checked}
-                            onChange={() => setCutRecordingIds(prev => (checked ? prev.filter(id => id !== z.id) : [...prev, z.id]))}
-                            className="accent-blue-500 w-4 h-4 flex-shrink-0"
-                          />
-                          <span className="min-w-0 flex-1 truncate text-[var(--text-main)]">{z.label}</span>
-                          <span className="text-[10px] text-[var(--text-faint)] flex-shrink-0">
-                            {z.ready ? `${z.znacek} značek` : z.stav === 'CEKA_NA_VIDEO' ? 'čeká na video' : 'připravuje se'}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-                {cutRecordingIds.length > 1 && (
-                  <p className="text-[10px] text-[var(--text-faint)]">
-                    Akce ze všech vybraných natáčení půjdou v reelu za sebou podle času. Při víc natáčeních zvolte delší reel, ať se vejde víc záběrů.
-                  </p>
-                )}
-              </div>
-
-              {/* Šablona (fáze 3) */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">Šablona:</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {([['servis', 'Servis', 'Dynamický příběh, popisky'], ['asmr', 'ASMR', 'Delší klidné záběry, zvuk vede']] as const).map(([id, label, desc]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setTemplate(id)}
-                      className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${template === id ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}
-                    >
-                      <div className="text-[11px] sm:text-xs uppercase tracking-wider">{label}</div>
-                      <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Konec reelu */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">Konec videa:</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {([['card', 'Závěrečná karta', 'Emblém, Aurivon a hodinky'], ['loop', 'Plynulá smyčka', 'Konec navazuje na začátek']] as const).map(([id, label, desc]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setEnding(id)}
-                      className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${ending === id ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm' : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}
-                    >
-                      <div className="text-[11px] sm:text-xs uppercase tracking-wider">{label}</div>
-                      <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Material LUT Selection */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
-                  3D LUT Grading (Materiál):
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'steel', label: 'Ocel', desc: 'Steel & Ruby' },
-                    { id: 'gold', label: '18K Zlato', desc: 'Warm Amber' },
-                    { id: 'titanium', label: 'Titan', desc: 'Matte Stealth' }
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMaterial(m.id as any)}
-                      className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${
-                        material === m.id
-                          ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm'
-                          : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
-                      }`}
-                    >
-                      <div className="text-[11px] sm:text-xs uppercase tracking-wider">{m.label}</div>
-                      <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{m.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Target Duration */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
-                  Cílová délka Reelu:
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {/* sec = délka příběhu; hotový reel má navíc úvodní záběr a kartu (~5 s) */}
-                  {[
-                    { sec: 25, label: '30s', desc: 'Krátký' },
-                    { sec: 35, label: '40s', desc: 'Střední' },
-                    { sec: DEFAULT_REEL_SECONDS, label: '60s', desc: 'Doporučeno' },
-                    { sec: 75, label: '80s', desc: 'Celý servis' }
-                  ].map((d) => (
-                    <button
-                      key={d.sec}
-                      type="button"
-                      onClick={() => setTargetSeconds(d.sec)}
-                      className={`p-2.5 sm:p-3 text-left border rounded-sm transition-colors touch-manipulation ${
-                        targetSeconds === d.sec
-                          ? 'border-blue-500 bg-blue-500/10 text-[var(--text-main)] font-semibold shadow-sm'
-                          : 'border-[var(--border-color)] bg-[var(--bg-main)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
-                      }`}
-                    >
-                      <div className="text-[11px] sm:text-xs uppercase tracking-wider">{d.label}</div>
-                      <div className="text-[9px] text-[var(--text-faint)] mt-0.5 truncate">{d.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Super Hook Selection */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
-                  Úvodní záběr (hook) — náhledy všech 3 jsou v IG Návrzích:
-                </label>
-                <select
-                  value={selectedHookIndex}
-                  onChange={(e) => setSelectedHookIndex(Number(e.target.value))}
-                  className="w-full h-8 sm:h-9 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[var(--text-main)] px-3 text-xs tracking-wide rounded-sm focus:outline-none focus:border-blue-500 transition-colors"
-                >
-                  <option value={0}>Hook #1 — nejlepší podle analýzy</option>
-                  <option value={1}>Hook #2</option>
-                  <option value={2}>Hook #3</option>
-                </select>
-              </div>
-
-              {/* Audio & Master Specs Box */}
-              <div className="p-3.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm space-y-2 text-[10px] font-mono text-[var(--text-muted)]">
-                <div className="flex items-center justify-between">
-                  <span>HLASITOST:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{template === 'asmr' ? '−16' : '−14'} LUFS (Instagram)</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>TEXTY:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">hook + popisky v bezpečné zóně</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>KONTROLA PO STŘIHU:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">synchron, hlasitost, černé snímky</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>FORMÁT VÝSTUPU:</span>
-                  <span className="text-[var(--text-main)] font-semibold">1080x1920 (9:16) 30 FPS</span>
-                </div>
-              </div>
-
-              {/* Render Button */}
-              <button
-                type="button"
-                onClick={handleRenderReel}
-                disabled={isRendering || !selectedOrder || (recordings.length > 0 && cutRecordingIds.length === 0)}
-                className="w-full h-10 sm:h-11 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium text-[10px] sm:text-[11px] tracking-[0.15em] uppercase rounded-sm shadow-sm transition-transform active:scale-95 flex items-center justify-center gap-2.5 touch-manipulation"
-              >
-                {isRendering ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Zpracovávám Reel...</span>
-                  </>
-                ) : (
-                  <>
-                    <Scissors className="w-3.5 h-3.5" />
-                    <span>Sestříhat a vyrenderovat Reel</span>
-                  </>
-                )}
-              </button>
-
-              {renderProgress && (
-                <div className="text-[11px] font-mono text-blue-500 dark:text-blue-400 animate-pulse text-center">
-                  {renderProgress}
-                </div>
-              )}
-
-              {renderError && (
-                <div className="p-3 bg-red-500/10 border border-red-500/40 text-red-500 dark:text-red-400 text-xs rounded-sm">
-                  {renderError}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Video Preview Column */}
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
-            <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-6 rounded-sm shadow-sm flex flex-col items-center justify-center min-h-[360px] sm:min-h-[440px]">
-              {renderResult?.videoUrl || selectedOrder?.lastRender ? (
-                <div className="w-full max-w-[280px] sm:max-w-[320px] flex flex-col items-center space-y-3 sm:space-y-4">
-                  <div className="w-full aspect-[9/16] bg-black rounded-sm overflow-hidden border border-[var(--border-color)] shadow-xl relative">
-                    <video
-                      controls
-                      autoPlay
-                      playsInline
-                      className="w-full h-full object-cover"
-                      src={
-                        renderResult?.videoUrl ||
-                        `/api/media/video?path=${encodeURIComponent(selectedOrder?.lastRender || '')}`
-                      }
-                    />
-                  </div>
-
-                  <div className="w-full flex items-center justify-between gap-2 pt-1">
-                    <a
-                      href={
-                        renderResult?.videoUrl ||
-                        `/api/media/video?path=${encodeURIComponent(selectedOrder?.lastRender || '')}`
-                      }
-                      download={`reel_${selectedOrder?.slug || 'master'}.mp4`}
-                      className="flex-1 h-8 sm:h-9 bg-[var(--bg-main)] border border-[var(--border-color)] hover:border-blue-500 text-[var(--text-main)] text-[10px] sm:text-[11px] uppercase tracking-wider rounded-sm text-center flex items-center justify-center gap-2 transition-colors touch-manipulation"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Stáhnout MP4</span>
-                    </a>
-
-                    <a
-                      href="/media"
-                      className="flex-1 h-8 sm:h-9 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] uppercase tracking-wider rounded-sm text-center font-medium flex items-center justify-center gap-1.5 transition-colors touch-manipulation"
-                    >
-                      <span>IG Návrhy</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-12 sm:py-16 px-4">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-[var(--border-color)] bg-[var(--bg-main)] flex items-center justify-center text-[var(--text-faint)] mx-auto mb-4">
-                    <Film className="w-6 h-6 sm:w-7 sm:h-7" />
-                  </div>
-                  <h4 className="text-xs uppercase tracking-[0.18em] text-[var(--text-main)] font-semibold mb-1">
-                    Náhled vyrenderovaného Reelu
-                  </h4>
-                  <p className="text-[11px] text-[var(--text-muted)] max-w-sm mx-auto">
-                    Po kliknutí na „Sestříhat a vyrenderovat Reel“ se zde zobrazí vertikální 9:16 video připravené pro Instagram.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Render Details Card */}
-            {renderResult?.cutter && (
-              <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 rounded-sm shadow-sm space-y-3 font-mono text-xs">
-                <div className="text-[10px] uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-sans font-semibold">
-                  Výsledek renderování
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-[11px]">
-                  <div className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
-                    <div className="text-[9px] text-[var(--text-muted)] uppercase">Délka</div>
-                    <div className="text-xs sm:text-sm font-semibold text-[var(--text-main)]">{renderResult.cutter.duration_sec}s</div>
-                  </div>
-                  <div className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
-                    <div className="text-[9px] text-[var(--text-muted)] uppercase">Počet střihů</div>
-                    <div className="text-xs sm:text-sm font-semibold text-[var(--text-main)]">{renderResult.cutter.cuts_count}</div>
-                  </div>
-                  <div className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
-                    <div className="text-[9px] text-[var(--text-muted)] uppercase">Doba renderu</div>
-                    <div className="text-xs sm:text-sm font-semibold text-[var(--text-main)]">{renderResult.cutter.render_time_sec}s</div>
-                  </div>
-                  <div className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
-                    <div className="text-[9px] text-[var(--text-muted)] uppercase">3D LUT</div>
-                    <div className="text-xs sm:text-sm font-semibold text-amber-500 capitalize">{renderResult.cutter.material}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

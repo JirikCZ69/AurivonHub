@@ -1,4 +1,5 @@
 'use client';
+import { CASE_MATERIALS } from '@/lib/caseMaterials';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -236,22 +237,7 @@ export default function NewOrderPage() {
                 className="w-full px-3 py-2 sm:py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] cursor-pointer"
               >
                 <option value="">Vyberte materiál...</option>
-                <option value="Ocel 316L">Ocel 316L</option>
-                <option value="Ocel 904L">Ocel 904L</option>
-                <option value="Žluté zlato 18K">Žluté zlato 18K</option>
-                <option value="Bílé zlato 18K">Bílé zlato 18K</option>
-                <option value="Růžové zlato 18K">Růžové zlato 18K</option>
-                <option value="Platina 950">Platina 950</option>
-                <option value="Bi-color (Ocel / Zlato)">Bi-color • Ocel a zlato</option>
-                <option value="Titan Grade 5">Titan Grade 5</option>
-                <option value="Titan Grade 2">Titan Grade 2</option>
-                <option value="Keramika (Zirkonoxid)">Keramika</option>
-                <option value="Karbon / Forged Carbon">Karbon</option>
-                <option value="Bronz (CuSn8)">Bronz</option>
-                <option value="Stříbro 925">Stříbro 925</option>
-                <option value="Zlaceno / PVD">Zlaceno / PVD</option>
-                <option value="Tantal">Tantal</option>
-                <option value="Mosaz">Mosaz</option>
+                {CASE_MATERIALS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                 <option value="Jiny">Vlastní materiál...</option>
               </select>
               {isCustomMaterial && (

@@ -85,6 +85,18 @@ const STAGE: Record<ServicePhase, 'rozebirani' | 'cisteni' | 'olejovani' | 'mont
   'Hotové hodinky': 'hotovo',
 };
 
+/** Etapa servisu jako jedna obecná fáze (rozebírání / čištění / olejování / skládání) — pro popisek dřív,
+ *  než střih ověří jednotlivé kroky. Etapa z popisu videa je spolehlivá, jednotlivé kroky ne (zakázka 20). */
+const STAGE_AS_PHASE: Partial<Record<(typeof STAGE)[ServicePhase], ServicePhase>> = {
+  rozebirani: 'Rozebírání strojku', cisteni: 'Čištění', olejovani: 'Olejování', montaz: 'Skládání strojku',
+};
+
+export function stagePhases(phases: (ServicePhase | null)[]): ServicePhase[] {
+  const order = ['rozebirani', 'cisteni', 'olejovani', 'montaz'] as const;
+  const seen = new Set(phases.filter((p): p is ServicePhase => !!p).map(p => STAGE[p]));
+  return order.filter(s => seen.has(s)).map(s => STAGE_AS_PHASE[s]!);
+}
+
 /**
  * Fáze úseku v natáčení, které hodinář pojmenoval („Montáž", „Regulace"…). Název natáčení je spolehlivější
  * než směr práce podle AI (lite model plete skládání s rozebíráním): v montáži nikdy „Rozebírání…".

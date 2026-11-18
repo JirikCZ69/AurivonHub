@@ -8,8 +8,8 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { NewAssetModal } from '@/components/media/NewAssetModal';
-import { HookPicker } from '@/components/media/HookPicker';
-import { ReelQuality } from '@/components/media/ReelQuality';
+import { NewReelModal } from '@/components/media/NewReelModal';
+import { ReelEditor, type ReelRenderOptions } from '@/components/media/ReelEditor';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 
 interface MarketingAsset {
@@ -17,6 +17,8 @@ interface MarketingAsset {
   sablona?: string | null;
   zakonceni?: string | null;
   kontrola_json?: string | null;
+  texty_json?: string | null;
+  delka_s?: number | null;
   id: number;
   zakazka_id: number;
   faze: string;
@@ -48,6 +50,7 @@ export default function MediaPage() {
   const [assets, setAssets] = useState<MarketingAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [newAssetType, setNewAssetType] = useState<'REEL' | 'CAROUSEL' | null>(null);
+  const [newReel, setNewReel] = useState<{ orderId: number | null } | null>(null);
   const [selectionEdits, setSelectionEdits] = useState<Record<number, number[]>>({});
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
@@ -117,34 +120,48 @@ export default function MediaPage() {
     setTimeout(() => setCopiedCaptionId(null), 2000);
   };
 
-  const handleRenderVideo = async (assetId: number, hookIndex: number = 0, refreshHooks = false, template?: 'servis' | 'asmr', ending?: 'card' | 'loop') => {
+  /**
+   * Jediná cesta ke střihu reelu: existující reel (assetId + volby z editoru) nebo nový z natáčení zakázky.
+   * Nový reel bez popisku dostane po střihu popisek z fakt zakázky a z kapitol ve videu.
+   */
+  const runRender = async (body: Record<string, unknown>, assetId: number | null) => {
     try {
-      setRenderingAssetId(assetId);
-      setFeedbackMsg({ type: 'info', text: 'Střihač videí (FFmpeg + ASMR mastering) stříhá a renderuje Reel 9:16...' });
-      
+      if (assetId) setRenderingAssetId(assetId);
+      setFeedbackMsg({ type: 'info', text: 'Stříhám reel — trvá asi 5–10 minut. Stránku můžete zavřít, střih doběhne.' });
+      // Nový reel: karta se stavem „zpracovává se" se objeví hned, ne až po střihu.
+      if (!assetId) setTimeout(() => { void fetchAssets(); }, 2500);
       const res = await fetch('/api/media/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assetId, hookIndex, refreshHooks, template, ending })
+        body: JSON.stringify(body),
       });
-
       const data = await res.json();
       if (res.ok && data.asset) {
+        if (!data.asset.titulek) {
+          await fetch('/api/social/caption', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetId: data.asset.id }),
+          }).catch(() => null);
+        }
         const secs = Number(data.cutter?.render_time_sec);
-        setFeedbackMsg({
-          type: 'success',
-          text: Number.isFinite(secs) ? `Reel vyrenderován za ${Math.round(secs)} s.` : 'Reel vyrenderován.'
-        });
-        fetchAssets();
+        setFeedbackMsg({ type: 'success', text: Number.isFinite(secs) ? `Reel je sestříhaný (${Math.round(secs / 60)} min).` : 'Reel je sestříhaný.' });
       } else {
-        setFeedbackMsg({ type: 'error', text: data.error || 'Renderování videa selhalo.' });
+        setFeedbackMsg({ type: 'error', text: data.error || 'Střih videa selhal.' });
       }
     } catch {
       setFeedbackMsg({ type: 'error', text: 'Chyba při komunikaci se střihačem videí.' });
     } finally {
       setRenderingAssetId(null);
-      setTimeout(() => setFeedbackMsg(null), 5000);
+      void fetchAssets();
+      setTimeout(() => setFeedbackMsg(null), 8000);
     }
+  };
+
+  const handleRenderVideo = (assetId: number, opts: ReelRenderOptions) => runRender({ assetId, ...opts }, assetId);
+
+  const handleCreateReel = (orderId: number, recordingIds: number[], caption: string, hashtags: string) => {
+    setNewReel(null);
+    setActiveTab('reels');
+    void runRender({ orderId, recordingIds, ...(caption ? { caption, hashtags } : {}) }, null);
   };
 
   const fetchAssets = async () => {
@@ -165,7 +182,22 @@ export default function MediaPage() {
 
   useEffect(() => {
     fetchAssets();
+    // Odkaz „Vytvořit reel" ze zakázky / Studia: /media?novy=reel&orderId=20 → otevře nový reel s předvybranou zakázkou.
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('novy') === 'reel') {
+      const id = Number(q.get('orderId'));
+      setNewReel({ orderId: Number.isInteger(id) && id > 0 ? id : null });
+      window.history.replaceState(null, '', '/media');
+    }
   }, []);
+
+  // Střih běží na serveru i po zavření stránky — dokud se něco stříhá, stav se obnovuje sám.
+  const anyProcessing = assets.some(a => a.stav === 'PROCESSING');
+  useEffect(() => {
+    if (!anyProcessing) return;
+    const t = setInterval(() => { void fetchAssets(); }, 20_000);
+    return () => clearInterval(t);
+  }, [anyProcessing]);
 
   const handleAssetCreated = (asset: unknown, note: string | null) => {
     const a = asset as MarketingAsset;
@@ -380,11 +412,11 @@ export default function MediaPage() {
 
             <button
               type="button"
-              onClick={() => setNewAssetType(activeTab === 'posts' ? 'CAROUSEL' : 'REEL')}
+              onClick={() => (activeTab === 'posts' ? setNewAssetType('CAROUSEL') : setNewReel({ orderId: null }))}
               className="h-8 px-2.5 sm:px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[9.5px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-all disabled:opacity-50 whitespace-nowrap flex-shrink-0"
             >
               <Sparkles className="w-3.5 h-3.5 text-blue-200" />
-              <span>{activeTab === 'posts' ? 'Nový Post' : 'Nový Reel'}</span>
+              <span>{activeTab === 'posts' ? 'Nový post' : 'Nový reel'}</span>
             </button>
           </div>
         </div>
@@ -471,248 +503,150 @@ export default function MediaPage() {
           {reelsAssets.length === 0 ? (
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <Film className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
-              <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné Reels ke schválení</h3>
+              <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné reely ke schválení</h3>
               <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Všechny Reels byly naplánovány nebo publikovány. Nový Reel vznikne automaticky po nahrání videa přes iPhone Drop nebo tlačítkem „Nový Reel“.
+                Reel vytvoříte tlačítkem „Nový reel“ nahoře — vyberete zakázku a natáčení a zkontrolujete popisek.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
               {reelsAssets.map(asset => {
                 const currentCaption = captionEdits[asset.id] !== undefined ? captionEdits[asset.id] : (asset.titulek || '');
+                const busy = asset.stav === 'PROCESSING' || renderingAssetId === asset.id;
+                const sectionTitle = 'text-[10px] uppercase tracking-[0.2em] text-[var(--text-main)] font-semibold';
 
                 return (
-                  <Card key={asset.id} className="p-6 space-y-6 border-[var(--border-strong)] flex flex-col justify-between">
-                    {/* Header */}
-                    <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-4">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 bg-pink-500/10 text-pink-400 border border-pink-500/30 text-[9px] font-bold uppercase tracking-wider">
-                            Reel 9:16
-                          </span>
-                          <span className="text-[11px] font-bold text-[var(--text-main)] uppercase tracking-wider">
-                            {asset.zakazka?.znacka} {asset.zakazka?.model || 'Vintage'}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-[var(--text-faint)] mt-1">
-                          Zakázka #{asset.zakazka_id} • {asset.natoceni ? `Natáčení: ${asset.natoceni}` : `Fáze: ${asset.faze}`}
+                  <Card key={asset.id} className="!p-0 border-[var(--border-strong)] overflow-hidden min-w-0 flex flex-col">
+                    {/* Hlavička: hodinky, zakázka, z čeho je reel, stav */}
+                    <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[var(--border-color)] bg-[var(--bg-main)]/40">
+                      <div className="min-w-0">
+                        <p className="text-sm text-[var(--text-main)] tracking-wide truncate">
+                          {[asset.zakazka?.znacka, asset.zakazka?.model].filter(Boolean).join(' ') || `Zakázka #${asset.zakazka_id}`}
+                        </p>
+                        <p className="text-[10px] text-[var(--text-faint)] truncate">
+                          Reel #{asset.id} · zakázka #{asset.zakazka_id}{asset.natoceni ? ` · ${asset.natoceni}` : ''}
                         </p>
                       </div>
-
                       <AssetStateBadge asset={asset} />
                     </div>
 
-                    {asset.chyba_zprava && (
-                      <p role="alert" className="text-[11px] leading-relaxed p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
+                    {asset.chyba_zprava && !busy && (
+                      <p role="alert" className="mx-4 sm:mx-5 mt-4 text-[11px] leading-relaxed p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300 whitespace-pre-line line-clamp-4">
+                        {asset.chyba_zprava}
+                      </p>
                     )}
 
-                    {/* Preview Box & Hook Candidate Selector */}
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
-                      {/* Real Reel Video Preview */}
-                      <div className="sm:col-span-2 aspect-[9/16] bg-zinc-950 border border-[var(--border-strong)] relative flex flex-col items-center justify-center overflow-hidden rounded group shadow-inner">
-                        {asset.video_cesta ? (
-                          <div className="relative w-full h-full">
-                            <video
-                              key={`${asset.id}-${asset.hook_index}`}
-                              src={`/api/media/video?assetId=${asset.id}`}
-                              controls
-                              playsInline
-                              preload="metadata"
-                              className="w-full h-full object-cover"
-                            />
-                            {/* Top Hook Badge */}
-                            <div className="absolute top-2 left-2 z-10 pointer-events-none">
-                              <span className="px-2 py-0.5 bg-black/75 backdrop-blur rounded text-[9px] font-mono text-pink-400 font-bold border border-pink-500/30">
-                                9:16 ASMR Master
-                              </span>
+                    {/* Video — největší prvek karty */}
+                    <div className="bg-zinc-950 border-b border-[var(--border-color)] py-4 px-4 flex justify-center">
+                      <div className="w-full max-w-[340px]">
+                        <div className="aspect-[9/16] w-full bg-black border border-white/10 relative overflow-hidden">
+                          {asset.video_cesta && (
+                            <video key={`${asset.id}-${asset.video_cesta}-${asset.kontrola_json?.length ?? 0}`}
+                              src={`/api/media/video?assetId=${asset.id}`} controls playsInline preload="metadata"
+                              className="w-full h-full object-cover" />
+                          )}
+                          {asset.video_cesta && !busy && (
+                            <button type="button" onClick={() => setShowSafeZone(prev => ({ ...prev, [asset.id]: !prev[asset.id] }))}
+                              className={`absolute top-2 right-2 z-10 px-1.5 py-0.5 text-[8.5px] uppercase tracking-wider border transition-colors ${showSafeZone[asset.id] ? 'bg-blue-600 text-white border-blue-400' : 'bg-black/70 text-zinc-300 border-white/20'}`}
+                              title="Ukázat, co na Instagramu zakryje rozhraní">
+                              Zóny IG
+                            </button>
+                          )}
+                          {showSafeZone[asset.id] && asset.video_cesta && (
+                            <div className="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between">
+                              <div className="h-[9%] bg-blue-500/20 border-b border-dashed border-blue-300/60" />
+                              <div className="self-end w-[16%] h-[34%] mb-[6%] bg-blue-500/20 border-l border-dashed border-blue-300/60" />
+                              <div className="h-[18%] bg-blue-500/20 border-t border-dashed border-blue-300/60" />
                             </div>
-
-                            {/* Safe Zone Toggle Button */}
-                            <button
-                              type="button"
-                              onClick={() => setShowSafeZone(prev => ({ ...prev, [asset.id]: !prev[asset.id] }))}
-                              className={`absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded text-[8.5px] font-mono uppercase tracking-wider border transition-colors ${
-                                showSafeZone[asset.id]
-                                  ? 'bg-blue-600 text-white border-blue-400 shadow'
-                                  : 'bg-black/75 text-zinc-300 border-white/20 hover:bg-black/90'
-                              }`}
-                              title="Zobrazit Instagram Safe Zone"
-                            >
-                              Safe Zone
-                            </button>
-
-                            {/* Instagram Safe Zone Visual Overlay */}
-                            {showSafeZone[asset.id] && (
-                              <div className="absolute inset-0 pointer-events-none z-10 border border-blue-400/40 flex flex-col justify-between p-2">
-                                <div className="h-10 border-b border-dashed border-blue-400/50 flex items-center justify-center">
-                                  <span className="text-[8px] font-mono uppercase tracking-wider text-blue-300 bg-black/70 px-1 rounded">Horní UI (Profil / Hledat)</span>
-                                </div>
-                                <div className="self-end w-10 h-28 border border-dashed border-blue-400/50 flex items-center justify-center mb-10 mr-1">
-                                  <span className="text-[7.5px] font-mono text-blue-300 -rotate-90">Ikony (Like)</span>
-                                </div>
-                                <div className="h-16 border-t border-dashed border-blue-400/50 flex items-center justify-center">
-                                  <span className="text-[8px] font-mono uppercase tracking-wider text-blue-300 bg-black/70 px-1 rounded">Spodní UI (Titulek / Audio)</span>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="p-4 text-center space-y-2">
-                            <Film className="w-8 h-8 text-pink-500/60 mx-auto" />
-                            <span className="text-[11px] uppercase font-bold text-zinc-300 block">Záběry z dílny</span>
-                            <p className="text-[9px] text-[var(--text-faint)]">Video zatím není vyrenderované. Střih trvá 2–4 minuty.</p>
-                            <button
-                              type="button"
-                              onClick={() => handleRenderVideo(asset.id, asset.hook_index)}
-                              disabled={renderingAssetId === asset.id}
-                              className="px-3 py-1.5 bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white text-[10px] font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 rounded shadow mt-2"
-                            >
-                              <Film className={`w-3.5 h-3.5 ${renderingAssetId === asset.id ? 'animate-spin' : ''}`} />
-                              {renderingAssetId === asset.id ? 'Stříhám video…' : 'Sestříhat video'}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Hook Options & Specs */}
-                      <div className="sm:col-span-3 space-y-3 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between mb-2">
-                            <label className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                              Úvodní záběr (první 2 sekundy):
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => handleRenderVideo(asset.id, asset.hook_index)}
-                              disabled={renderingAssetId === asset.id}
-                              className="text-[9px] uppercase tracking-wider text-pink-400 hover:text-pink-300 font-bold flex items-center gap-1 transition-colors"
-                              title="Znovu sestříhá video"
-                            >
-                              <RefreshCw className={`w-3 h-3 ${renderingAssetId === asset.id ? 'animate-spin' : ''}`} />
-                              {renderingAssetId === asset.id ? 'Stříhám...' : 'Přestříhat'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRenderVideo(asset.id, 0, true)}
-                              disabled={renderingAssetId === asset.id}
-                              className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-main)] font-bold transition-colors"
-                              title="Znovu najde 3 hooky (např. po zapnutí AI v Nastavení) a přestříhá s nejlepším"
-                            >
-                              Najít hooky znovu
-                            </button>
-                          </div>
-                          
-                          <HookPicker
-                            json={asset.kandidati_json}
-                            selected={asset.hook_index}
-                            disabled={renderingAssetId === asset.id}
-                            onPick={idx => handleRenderVideo(asset.id, idx)}
-                          />
-                          <div className="mt-3">
-                            <ReelQuality
-                              kontrola={asset.kontrola_json}
-                              sablona={asset.sablona}
-                              zakonceni={asset.zakonceni}
-                              disabled={renderingAssetId === asset.id}
-                              onTemplate={t => handleRenderVideo(asset.id, asset.hook_index, false, t)}
-                              onEnding={e => handleRenderVideo(asset.id, asset.hook_index, false, undefined, e)}
-                            />
-                          </div>
+                          )}
+                          {(busy || !asset.video_cesta) && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center bg-black/70">
+                              {busy ? <RefreshCw className="w-6 h-6 text-pink-400 animate-spin" /> : <Film className="w-7 h-7 text-pink-500/60" />}
+                              <p className="text-[11px] text-zinc-200">{busy ? 'Stříhám video…' : 'Video zatím není sestříhané'}</p>
+                              <p className="text-[9.5px] text-zinc-400">{busy ? 'Asi 5–10 minut. Stránku můžete zavřít.' : 'Tlačítko „Sestříhat video“ níže.'}</p>
+                            </div>
+                          )}
                         </div>
+                      </div>
+                    </div>
 
-                        {/* AI Instructions Box */}
-                        <div className="space-y-2 pt-2 border-t border-[var(--border-color)]">
-                          <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-amber-400" /> Příkaz pro AI (Úprava textu):
-                          </label>
+                    {/* Nastavení videa + popisek */}
+                    <div className="flex-1 p-4 sm:p-5 space-y-6">
+                        <section className="space-y-3">
+                          <h4 className={sectionTitle}>Video</h4>
+                          <ReelEditor
+                            key={`${asset.id}-${asset.video_cesta ?? ''}-${asset.kontrola_json?.length ?? 0}`}
+                            asset={asset}
+                            busy={busy}
+                            onRender={opts => handleRenderVideo(asset.id, opts)}
+                          />
+                        </section>
+
+                        <section className="space-y-2 pt-5 border-t border-[var(--border-color)]">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className={sectionTitle}>Popisek pro Instagram</h4>
+                            <div className="flex items-center gap-3">
+                              <button type="button" onClick={() => handleNewCaption(asset)}
+                                title="Napíše popisek znovu z údajů zakázky a z kapitol, které video ukazuje"
+                                className="text-[9.5px] uppercase tracking-wider text-amber-500 hover:underline flex items-center gap-1">
+                                <Sparkles className="w-3 h-3" /> Napsat znovu
+                              </button>
+                              <button type="button" onClick={() => handleCopyCaption(asset.id, currentCaption)}
+                                className="text-[9.5px] uppercase tracking-wider text-blue-400 hover:underline flex items-center gap-1">
+                                {copiedCaptionId === asset.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                                {copiedCaptionId === asset.id ? 'Zkopírováno' : 'Kopírovat'}
+                              </button>
+                            </div>
+                          </div>
+                          <textarea
+                            value={currentCaption}
+                            onChange={e => setCaptionEdits({ ...captionEdits, [asset.id]: e.target.value })}
+                            onBlur={() => persistCaption(asset)}
+                            aria-label="Popisek pro Instagram"
+                            rows={7}
+                            placeholder={busy ? 'Popisek se napíše po střihu…' : 'Popisek pro Instagram'}
+                            className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 resize-none leading-relaxed"
+                          />
+                          {asset.hashtagy && <p className="text-[10.5px] text-blue-400 font-mono break-words">{asset.hashtagy}</p>}
                           <div className="flex gap-2">
                             <input
                               type="text"
                               value={customPrompts[asset.id] || ''}
                               onChange={e => setCustomPrompts({ ...customPrompts, [asset.id]: e.target.value })}
                               onKeyDown={e => { if (e.key === 'Enter') handleRefineWithAI(asset); }}
-                              placeholder="Např. zkrať text na 2 věty, zdůrazni výměnu perovníku…"
-                              className="flex-1 px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 rounded-sm"
+                              placeholder="Pokyn pro AI, např. zkrať na 2 věty…"
+                              aria-label="Pokyn pro AI k popisku"
+                              className="flex-1 min-w-0 h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500"
                             />
-                            <button
-                              type="button"
-                              onClick={() => handleRefineWithAI(asset)}
-                              className="px-3 py-1.5 bg-[var(--bg-main)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-main)] text-[10px] font-bold uppercase transition-colors rounded-sm"
-                            >
-                              Upravit
+                            <button type="button" onClick={() => handleRefineWithAI(asset)}
+                              className="h-8 px-3 border border-[var(--border-strong)] text-[var(--text-main)] hover:bg-[var(--bg-hover)] text-[10px] uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0">
+                              <Sparkles className="w-3 h-3 text-amber-400" /> Upravit
                             </button>
                           </div>
-                        </div>
-                      </div>
+                        </section>
                     </div>
 
-                    {/* Editable Caption */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                          Popisek pro Instagram:
-                        </label>
-                        <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => handleNewCaption(asset)}
-                          title="Napíše popisek znovu jen z údajů zakázky a z toho, co ukazuje video"
-                          className="text-[9.5px] uppercase font-mono tracking-wider font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          <span>Nový popisek</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCaption(asset.id, currentCaption)}
-                          className="text-[9.5px] uppercase font-mono tracking-wider font-semibold text-blue-500 dark:text-blue-400 hover:underline flex items-center gap-1"
-                        >
-                          {copiedCaptionId === asset.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                          <span>{copiedCaptionId === asset.id ? 'Zkopírováno' : 'Kopírovat popisek'}</span>
-                        </button>
-                        </div>
-                      </div>
-                      <textarea
-                        value={currentCaption}
-                        onChange={e => setCaptionEdits({ ...captionEdits, [asset.id]: e.target.value })}
-                        onBlur={() => persistCaption(asset)}
-                        aria-label="Popisek pro Instagram"
-                        rows={7}
-                        className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 font-sans resize-none leading-relaxed rounded-sm"
-                      />
-                    </div>
-
-                    {/* Review Decision Bar (Single row: #n on far left, buttons together on right) */}
-                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--border-color)]">
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <span className="text-[11px] font-mono font-bold text-[var(--text-faint)]">
-                          #{asset.id}
-                        </span>
-
-                      </div>
-
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleReject(asset.id)}
-                          disabled={rejectingId === asset.id}
-                          className="h-8 px-3 bg-[var(--bg-card)] hover:bg-red-500/10 border border-[var(--border-color)] hover:border-red-500/40 text-[var(--text-muted)] hover:text-red-400 text-[10.5px] sm:text-[11px] font-medium tracking-[0.15em] uppercase rounded-sm transition-colors flex items-center gap-1.5 touch-manipulation disabled:opacity-50"
-                          title="Odmítnout a smazat tento návrh"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>{rejectingId === asset.id ? 'Mazání...' : 'Odmítnout'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => openScheduleModal(asset)}
-                          className="h-8 px-3.5 sm:px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] sm:text-[11px] font-medium tracking-[0.15em] uppercase rounded-sm shadow-sm flex items-center gap-1.5 transition-colors touch-manipulation"
-                          title="Schválit a naplánovat čas publikace na Instagram"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Schválit</span>
-                        </button>
-                      </div>
+                    {/* Rozhodnutí */}
+                    <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-[var(--border-color)] bg-[var(--bg-main)]/40">
+                      <button
+                        type="button"
+                        onClick={() => handleReject(asset.id)}
+                        disabled={rejectingId === asset.id || busy}
+                        className="h-9 px-3 text-[var(--text-muted)] hover:text-red-400 text-[10.5px] tracking-[0.15em] uppercase flex items-center gap-1.5 touch-manipulation disabled:opacity-40"
+                        title="Smazat tento reel"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        {rejectingId === asset.id ? 'Mažu…' : 'Smazat'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openScheduleModal(asset)}
+                        disabled={busy || !asset.video_cesta}
+                        className="h-9 px-5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-[10.5px] font-semibold tracking-[0.15em] uppercase flex items-center gap-1.5 touch-manipulation"
+                        title={!asset.video_cesta ? 'Nejdřív sestříhejte video' : 'Schválit a naplánovat na Instagram'}
+                      >
+                        <Check className="w-4 h-4" /> Schválit
+                      </button>
                     </div>
                   </Card>
                 );
@@ -968,6 +902,9 @@ export default function MediaPage() {
 
       {newAssetType && (
         <NewAssetModal initialType={newAssetType} onClose={() => setNewAssetType(null)} onCreated={handleAssetCreated} />
+      )}
+      {newReel && (
+        <NewReelModal initialOrderId={newReel.orderId} onClose={() => setNewReel(null)} onCreate={handleCreateReel} />
       )}
 
       {/* SCHEDULE MODAL */}

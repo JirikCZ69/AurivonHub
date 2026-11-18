@@ -2,9 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Clapperboard, Loader2, Pencil, Scissors, Trash2, UploadCloud } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clapperboard, Loader2, Pencil, Trash2, UploadCloud } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-import { DEFAULT_REEL_SECONDS } from '@/lib/servicePhases';
 
 interface FileRow {
   id: number; nazev: string; stav: string; chyba: string | null; velikost: number; prijato: number;
@@ -38,15 +37,13 @@ const dur = (s: number) => {
 
 const btn = 'h-7 px-2 border text-[9.5px] uppercase tracking-widest rounded-sm flex items-center gap-1 touch-manipulation disabled:opacity-50';
 
-/** Natáčení zakázky (každé spuštění Studia zvlášť): videa, příprava, spárování, mazání, střih reelu. */
+/** Natáčení zakázky (každé spuštění Studia zvlášť): videa, příprava, spárování, mazání. Reely jen v IG Návrzích. */
 export function RecordingPanel({ orderId }: { orderId: number }) {
   const [data, setData] = useState<{ markerCount: number; recordings: Recording[] } | null>(null);
   const [armed, setArmed] = useState<string | null>(null);      // „rec:5" / „file:10" — druhý klik maže
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; value: string } | null>(null);
-  const [rendering, setRendering] = useState<number | null>(null);
-  const [renderMsg, setRenderMsg] = useState<{ id: number; ok: boolean; text: string } | null>(null);
 
   const load = useCallback(() => {
     fetch(`/api/recordings?orderId=${orderId}`).then(r => (r.ok ? r.json() : null)).then(d => d && setData(d)).catch(() => {});
@@ -94,21 +91,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
     setRenaming(null);
   };
 
-  /** id = natáčení (jeden reel) nebo 0 = celý servis ze všech připravených natáčení. */
-  const render = async (id: number, recordingIds: number[], targetSeconds: number) => {
-    setRendering(id);
-    setRenderMsg(null);
-    const d = await call(`render:${id}`, '/api/media/render', {
-      method: 'POST', body: JSON.stringify({ orderId, recordingIds, targetSeconds }),
-    });
-    setRendering(null);
-    setRenderMsg(d
-      ? { id, ok: true, text: `Reel hotový (${d.cutter?.duration_sec ?? '?'} s) — čeká v IG Návrzích na schválení.` }
-      : { id, ok: false, text: 'Střih selhal — důvod je výš.' });
-  };
-
   const recs = data?.recordings ?? [];
-  const cuttable = recs.filter(r => r.znacek > 0 && r.soubory.some(f => f.stav === 'READY'));
 
   return (
     <Card className="space-y-3 p-4 sm:p-5">
@@ -122,29 +105,6 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
       </div>
 
       {error && <p className="text-[11px] text-red-400 break-words">{error}</p>}
-
-      {cuttable.length > 1 && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-blue-500/30 bg-blue-500/5 p-2.5">
-          <p className="text-[10.5px] text-[var(--text-muted)]">
-            Celý servis: {[...cuttable].reverse().map(r => r.nazev ?? r.label).join(' → ')} v jednom reelu (90 s).
-            Jiný výběr natáčení se nastaví ve střižně Studia.
-          </p>
-          <button
-            type="button"
-            disabled={busy !== null || rendering !== null}
-            onClick={() => render(0, cuttable.map(r => r.id), 90)}
-            className={`${btn} self-start sm:self-auto flex-shrink-0 border-blue-500/40 text-blue-400 hover:bg-blue-500/10`}
-          >
-            {rendering === 0 ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <Scissors className="w-3 h-3" aria-hidden />}
-            {rendering === 0 ? 'Stříhám…' : 'Sestříhat celý servis'}
-          </button>
-        </div>
-      )}
-      {renderMsg?.id === 0 && (
-        <p className={`text-[10.5px] ${renderMsg.ok ? 'text-emerald-500' : 'text-red-400'}`}>
-          {renderMsg.text} {renderMsg.ok && <Link href="/media" className="text-blue-400 hover:underline">Otevřít Návrhy →</Link>}
-        </p>
-      )}
 
       {recs.length === 0 && (
         <p className="text-[11px] text-[var(--text-faint)]">
@@ -277,17 +237,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                disabled={busy !== null || rendering !== null || ready.length === 0 || rec.znacek === 0}
-                onClick={() => render(rec.id, [rec.id], DEFAULT_REEL_SECONDS)}
-                title={ready.length === 0 ? 'Nejdřív musí být video připravené' : rec.znacek === 0 ? 'Natáčení nemá značky ze Studia' : undefined}
-                className={`${btn} border-blue-500/40 text-blue-400 hover:bg-blue-500/10`}
-              >
-                {rendering === rec.id ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <Scissors className="w-3 h-3" aria-hidden />}
-                {rendering === rec.id ? 'Stříhám… (2–4 min)' : rec.reel ? 'Přestříhat reel' : 'Sestříhat reel'}
-              </button>
-              <button
-                type="button"
-                disabled={busy !== null || rendering === rec.id}
+                disabled={busy !== null}
                 onClick={() => remove(recKey, `/api/recordings/${rec.id}`)}
                 className={`${btn} ${armed === recKey ? 'border-red-500 bg-red-500/15 text-red-400' : 'border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400'}`}
               >
@@ -297,11 +247,6 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
                   : 'Smazat natáčení'}
               </button>
             </div>
-            {renderMsg?.id === rec.id && (
-              <p className={`text-[10.5px] ${renderMsg.ok ? 'text-emerald-500' : 'text-red-400'}`}>
-                {renderMsg.text} {renderMsg.ok && <Link href="/media" className="text-blue-400 hover:underline">Otevřít Návrhy →</Link>}
-              </p>
-            )}
           </section>
         );
       })}

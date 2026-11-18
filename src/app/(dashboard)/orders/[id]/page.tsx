@@ -1,4 +1,5 @@
 'use client';
+import { CASE_MATERIALS } from '@/lib/caseMaterials';
 import { rememberRecentProtocol } from '@/lib/recentProtocol';
 import { useEffect, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
@@ -555,9 +556,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="text" 
                     value={material} 
                     onChange={e => setMaterial(e.target.value)} 
-                    placeholder="Nerezová ocel, zlato..." 
+                    list="case-materials"
+                    placeholder="Pochromovaná mosaz, ocel…" 
                     className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)]"
                   />
+                  <datalist id="case-materials">
+                    {CASE_MATERIALS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Sériové číslo</label>

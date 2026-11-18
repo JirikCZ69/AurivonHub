@@ -281,7 +281,7 @@ function DropContent() {
                   <Film className="w-4 h-4 flex-shrink-0" />
                   <div className="min-w-0 flex-1">
                     <span className="block text-xs uppercase font-bold truncate">Video</span>
-                    <span className="block text-[9px] text-[var(--text-faint)] truncate">Střižna</span>
+                    <span className="block text-[9px] text-[var(--text-faint)] truncate">Natáčení ze Studia</span>
                   </div>
                 </button>
               </div>

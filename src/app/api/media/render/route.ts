@@ -35,13 +35,16 @@ export async function POST(request: NextRequest) {
   if (body.ending !== undefined && !['card', 'loop'].includes(body.ending)) {
     return NextResponse.json({ error: 'Konec musí být card nebo loop' }, { status: 400 });
   }
-  const targetSeconds = Number(body.targetSeconds ?? DEFAULT_REEL_SECONDS);
+  // Bez délky v požadavku se drží délka posledního střihu (asset.delka_s), jinak výchozí ~60 s.
+  const requestedSeconds = body.targetSeconds !== undefined ? Number(body.targetSeconds) : null;
   if (!Number.isInteger(hookIndex) || hookIndex < 0 || hookIndex > 4) {
     return NextResponse.json({ error: 'hookIndex musí být 0–4' }, { status: 400 });
   }
-  if (!Number.isFinite(targetSeconds) || targetSeconds < 10 || targetSeconds > 180) {
+  if (requestedSeconds !== null && (!Number.isFinite(requestedSeconds) || requestedSeconds < 10 || requestedSeconds > 180)) {
     return NextResponse.json({ error: 'targetSeconds musí být 10–180' }, { status: 400 });
   }
+  const texts = body.texts !== undefined ? parseReelTexts(body.texts) : undefined;
+  if (texts === null) return NextResponse.json({ error: 'Neplatné texty ve videu' }, { status: 400 });
 
   let assetId: number;
   try {
@@ -77,11 +80,20 @@ export async function POST(request: NextRequest) {
       const key = ids.length ? JSON.stringify(ids) : null;
       // Jeden rozpracovaný reel na každou kombinaci natáčení: nový render ho přepíše, jiný výběr = jiný reel.
       const candidates = await prisma.marketingAsset.findMany({
-        where: { zakazka_id: orderId, typ: 'REEL', stav: { notIn: ['PUBLISHED', 'PUBLISHING'] } },
+        where: { zakazka_id: orderId, typ: 'REEL', stav: { notIn: ['PUBLISHED', 'PUBLISHING', 'SCHEDULED'] } },
         orderBy: { id: 'desc' },
       });
       const existing = candidates.find(a => (a.natoceni_json ?? (a.zaznam_id ? JSON.stringify([a.zaznam_id]) : null)) === key);
-      const data = { zaznam_id: ids.length === 1 ? ids[0] : null, natoceni_json: key };
+      if (existing?.stav === 'PROCESSING') {
+        return NextResponse.json({ error: `Reel #${existing.id} z tohoto výběru se právě stříhá.` }, { status: 409 });
+      }
+      // Popisek schválený v okně „Vytvořit reel" jde k reelu hned (karta ho ukáže už během střihu).
+      const caption = typeof body.caption === 'string' && body.caption.trim() ? body.caption.trim().slice(0, 2200) : null;
+      const hashtags = typeof body.hashtags === 'string' ? body.hashtags.trim().slice(0, 500) : null;
+      const data = {
+        zaznam_id: ids.length === 1 ? ids[0] : null, natoceni_json: key,
+        ...(caption ? { titulek: caption, ...(hashtags !== null ? { hashtagy: hashtags } : {}) } : {}),
+      };
       assetId = existing
         ? (await prisma.marketingAsset.update({ where: { id: existing.id }, data })).id
         : (await prisma.marketingAsset.create({
@@ -96,12 +108,13 @@ export async function POST(request: NextRequest) {
   }
 
   // Zámek: jeden render na podklad. Podmíněný update je atomický i při dvojkliku.
+  // Texty ve videu z editoru v Návrzích se ukládají spolu se zámkem (jedno tlačítko = uložit a přestříhat).
   const lock = await prisma.marketingAsset.updateMany({
-    where: { id: assetId, stav: { notIn: ['PROCESSING', 'PUBLISHING', 'PUBLISHED'] } },
-    data: { stav: 'PROCESSING', chyba_zprava: null },
+    where: { id: assetId, stav: { notIn: ['PROCESSING', 'PUBLISHING', 'PUBLISHED', 'SCHEDULED'] } },
+    data: { stav: 'PROCESSING', chyba_zprava: null, ...(texts !== undefined ? { texty_json: JSON.stringify(texts) } : {}) },
   });
   if (lock.count === 0) {
-    return NextResponse.json({ error: 'Pro tento podklad už render běží, nebo je publikovaný.' }, { status: 409 });
+    return NextResponse.json({ error: 'Reel se právě stříhá, nebo je naplánovaný či publikovaný — ten už se nepřestříhává.' }, { status: 409 });
   }
 
   const asset = (await prisma.marketingAsset.findUnique({ where: { id: assetId }, include: { zakazka: true, zaznam: true } }))!;
@@ -110,6 +123,8 @@ export async function POST(request: NextRequest) {
   const material = String(body.material || asset.material || z.material_pouzdra || 'ocel');
   const template: 'servis' | 'asmr' = body.template ?? (asset.sablona === 'asmr' ? 'asmr' : 'servis');
   const ending: 'card' | 'loop' = body.ending ?? (asset.zakonceni === 'loop' ? 'loop' : 'card');
+  const targetSeconds = requestedSeconds ?? asset.delka_s ?? DEFAULT_REEL_SECONDS;
+  const reelTexts = parseReelTexts(asset.texty_json ? safeJson(asset.texty_json) : {}) ?? {};
   const slug = orderSlug(z.znacka, z.model);
 
   const emit = (progress: number, message: string) =>
@@ -140,11 +155,15 @@ export async function POST(request: NextRequest) {
         actions: story,
         template,
         ending,
-        watch: [z.znacka, z.model].filter(Boolean).join(' ') || null,
+        // Upravené texty od hodináře mají přednost; prázdný text = bez textu.
+        watch: reelTexts.watch !== undefined ? (reelTexts.watch || null) : ([z.znacka, z.model].filter(Boolean).join(' ') || null),
+        caption_overrides: reelTexts.captions ?? {},
         // Kapitoly ověřit podle snímků vybraných záběrů (Gemini) — jen se zapnutým přepínačem v Nastavení.
         verify_phases: await geminiVideoEnabled(),
         // text: jen návrh od Gemini (lokální důvod typu „ostrý obraz" do videa nepatří)
-        ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec, text: hook.source === 'gemini' ? hook.text : null, label: hook.text || hook.co || hook.reason } } : {}),
+        ...(hook ? { hook: { video: hook.video, start_sec: hook.start_sec, end_sec: hook.end_sec,
+          text: reelTexts.hook !== undefined ? (reelTexts.hook || null) : hook.source === 'gemini' ? hook.text : null,
+          label: hook.text || hook.co || hook.reason } } : {}),
       }), 'utf-8');
       console.log(`[Video Cutter] Příběh ze Studia: ${story.length} značek`);
     }
@@ -187,6 +206,7 @@ export async function POST(request: NextRequest) {
         // co střihač skutečně udělal (smyčka se při nedostatku záznamu před úvodem vrátí na kartu)
         zakonceni: story.length ? (cutter.ending === 'loop' ? 'loop' : 'card') : null,
         material,
+        delka_s: Math.round(targetSeconds),
         kontrola_json: cutter.qc ? JSON.stringify(cutter.qc) : null,
         stav: 'READY_FOR_REVIEW',
       },
@@ -210,6 +230,34 @@ export async function POST(request: NextRequest) {
   } finally {
     if (storyFile) await fs.rm(storyFile, { force: true }).catch(() => {});
   }
+}
+
+/** Texty ve videu upravené hodinářem (viz MarketingAsset.texty_json). null = neplatný vstup. */
+type ReelTexts = { hook?: string; watch?: string; captions?: Record<string, string> };
+
+function parseReelTexts(v: unknown): ReelTexts | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v === undefined ? {} : null;
+  const o = v as Record<string, unknown>;
+  const out: ReelTexts = {};
+  const short = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : undefined);
+  if (o.hook !== undefined) { const s = short(o.hook, 40); if (s === undefined) return null; out.hook = s; }
+  if (o.watch !== undefined) { const s = short(o.watch, 40); if (s === undefined) return null; out.watch = s; }
+  if (o.captions !== undefined) {
+    if (!o.captions || typeof o.captions !== 'object' || Array.isArray(o.captions)) return null;
+    const entries = Object.entries(o.captions as Record<string, unknown>).slice(0, 40);
+    const caps: Record<string, string> = {};
+    for (const [k, val] of entries) {
+      const key = short(k, 200), s = short(val, 60);
+      if (!key || s === undefined) return null;
+      caps[key] = s;
+    }
+    out.captions = caps;
+  }
+  return out;
+}
+
+function safeJson(s: string): unknown {
+  try { return JSON.parse(s); } catch { return {}; }
 }
 
 type StoredHooks = { natoceni: string; hooks: ReelHook[]; source: 'gemini' | 'local'; note: string | null; at: string };

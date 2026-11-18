@@ -31,7 +31,7 @@ export function Sidebar() {
     { name: 'Zakázky', href: '/orders', icon: Watch },
     { name: 'Inventář', href: '/inventory', icon: Boxes },
     { name: 'iPhone Drop', href: '/drop', icon: Smartphone, mobileOnly: true },
-    { name: 'Studio & Reels', href: '/studio', icon: Video },
+    { name: 'Studio', href: '/studio', icon: Video },
     { name: 'IG Návrhy', href: '/media', icon: Film },
     { name: 'Profit AI', href: '/market', icon: TrendingUp },
   ];
