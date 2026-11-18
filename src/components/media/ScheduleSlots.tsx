@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Settings2 } from 'lucide-react';
 
 type Busy = Record<string, { id: number; typ: string; at: string }[]>;
-type Queue = { slots: { days: number[]; time: string }; next: string[]; busy: Busy };
+type Analysis = { computed_at: string; posts: number; summary: string; error?: string };
+type Queue = { slots: { days: number[]; time: string }; next: string[]; busy: Busy; auto: boolean; analysis: Analysis | null };
 
 const DAY_SHORT = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // pondělí první
@@ -52,7 +53,6 @@ export function ScheduleSlots({ assetId, value, onPick }: { assetId: number; val
     if (prefill && data.next[0]) onPick(toLocalInput(new Date(data.next[0])));
   };
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : 'Frontu se nepodařilo načíst');
-  const load = (prefill: boolean) => fetchQueue(assetId).then(d => apply(d, prefill)).catch(fail);
 
   useEffect(() => {
     let alive = true;
@@ -63,17 +63,20 @@ export function ScheduleSlots({ assetId, value, onPick }: { assetId: number; val
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetId]);
 
-  const saveSlots = async () => {
+  /** Uloží změnu slotů (ruční dny/čas, zapnutí/vypnutí automatu, přepočet) a načte frontu znovu. */
+  const send = async (method: 'PUT' | 'POST', body?: object, closeEditor = false) => {
     setSaving(true);
     try {
       const res = await fetch('/api/social/queue', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ days: draftDays, time: draftTime }),
+        method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Sloty se nepodařilo uložit');
-      setEditing(false);
-      await load(true);
+      if (closeEditor) setEditing(false);
+      const fresh = await fetchQueue(assetId);
+      apply(fresh, true);
+      setDraftDays(fresh.slots.days); setDraftTime(fresh.slots.time);
+      if (data.analysis?.error) setError(data.analysis.error);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sloty se nepodařilo uložit');
     } finally {
@@ -88,7 +91,7 @@ export function ScheduleSlots({ assetId, value, onPick }: { assetId: number; val
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
         <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold truncate">
-          Volné sloty{queue ? ` · ${describeSlots(queue.slots)}` : ''}
+          Volné sloty{queue ? ` · ${describeSlots(queue.slots)}${queue.auto ? ' · auto' : ''}` : ''}
         </label>
         {queue && (
           <button
@@ -104,6 +107,32 @@ export function ScheduleSlots({ assetId, value, onPick }: { assetId: number; val
 
       {editing && queue ? (
         <div className="p-1.5 border border-[var(--border-color)] bg-[var(--bg-main)] space-y-1.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <button
+              type="button"
+              onClick={() => send('PUT', { auto: !queue.auto })}
+              disabled={saving}
+              className={`flex-1 min-w-0 h-6 px-1.5 text-[9px] font-semibold border text-left truncate touch-manipulation disabled:opacity-50 ${queue.auto ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500' : 'border-[var(--border-color)] text-[var(--text-muted)]'}`}
+              title="Hub jednou týdně přepočítá nejlepší dny a čas z dosahu vašich příspěvků"
+            >
+              {queue.auto ? '✓ Automaticky podle statistik' : 'Nastavovat podle statistik'}
+            </button>
+            <button
+              type="button"
+              onClick={() => send('POST')}
+              disabled={saving}
+              className="h-6 px-2 text-[9px] uppercase tracking-wider border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:opacity-50 touch-manipulation flex-shrink-0"
+            >
+              {saving ? '…' : 'Přepočítat'}
+            </button>
+          </div>
+          {queue.analysis && !queue.analysis.error && (
+            <p className="text-[8.5px] text-[var(--text-muted)] leading-snug">
+              {queue.analysis.summary}{' '}
+              <span className="text-[var(--text-faint)]">({new Date(queue.analysis.computed_at).toLocaleDateString('cs-CZ')})</span>
+            </p>
+          )}
+          {queue.auto && <p className="text-[8.5px] text-[var(--text-faint)] leading-snug">Ruční uložení dnů a času automat vypne.</p>}
           <div className="grid grid-cols-7 gap-0.5">
             {WEEK.map(d => {
               const on = draftDays.includes(d);
@@ -128,7 +157,7 @@ export function ScheduleSlots({ assetId, value, onPick }: { assetId: number; val
             />
             <button
               type="button"
-              onClick={saveSlots}
+              onClick={() => send('PUT', { days: draftDays, time: draftTime }, true)}
               disabled={saving || !draftDays.length || !/^\d{2}:\d{2}$/.test(draftTime)}
               className="h-6 px-2 text-[9px] uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 touch-manipulation"
             >

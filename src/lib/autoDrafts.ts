@@ -20,6 +20,7 @@ import { normalizeOrderState } from '@/lib/orderStates';
 import { generatePostCaption } from '@/lib/postCaption';
 import { renderCarousel } from '@/lib/carousel';
 import { reelCaptionPreview, usableRecordingIds } from '@/lib/reelSources';
+import { maybeRefreshBestTimes } from '@/lib/bestTimes';
 
 const WAIT_FOR_UPLOADS_MS = 2 * 3600_000;
 const RENDER_TIMEOUT_MS = 16 * 60_000;
@@ -132,7 +133,9 @@ export function startAutoDrafts() {
   const tick = async () => {
     if (state.busy) return;
     state.busy = true;
-    try { await processOne(); } catch (err) { console.error('[AUTO] Chyba:', err); } finally { state.busy = false; }
+    try { await processOne(); } catch (err) { console.error('[AUTO] Chyba:', err); }
+    // Nejlepší časy slotů ze statistik — jednou týdně (síť, ne DB), proto tady a ne v plánovači publikací.
+    try { await maybeRefreshBestTimes(); } catch (err) { console.error('[SLOTY] Chyba:', err); } finally { state.busy = false; }
   };
   setTimeout(tick, 60_000).unref?.();
   setInterval(tick, 2 * 60_000).unref?.();
