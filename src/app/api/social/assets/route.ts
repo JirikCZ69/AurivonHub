@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { reelSourceLabel } from '@/lib/recordings';
 import { generatePostCaption } from '@/lib/postCaption';
+import { parseCarouselJson } from '@/lib/carousel';
 
 const EDITABLE_STATES = new Set(['PENDING', 'READY_FOR_REVIEW', 'REJECTED']);
 
@@ -119,13 +120,15 @@ export async function PATCH(request: NextRequest) {
       data.hook_index = h;
     }
     if (body.photoIds !== undefined) {
-      const current = await prisma.marketingAsset.findUnique({ where: { id }, select: { zakazka_id: true, typ: true, stav: true } });
+      const current = await prisma.marketingAsset.findUnique({ where: { id }, select: { zakazka_id: true, typ: true, stav: true, kandidati_json: true } });
       if (!current) return NextResponse.json({ error: 'Podklad nenalezen' }, { status: 404 });
       if (current.typ !== 'CAROUSEL') return NextResponse.json({ error: 'Výběr fotek má jen karusel' }, { status: 400 });
       if (!EDITABLE_STATES.has(current.stav)) return NextResponse.json({ error: 'Naplánovaný nebo publikovaný post už nejde měnit' }, { status: 409 });
       const sel = await validatePhotoSelection(current.zakazka_id, body.photoIds);
       if ('error' in sel) return NextResponse.json({ error: sel.error }, { status: 400 });
-      data.kandidati_json = sel.json;
+      // Nový výběr = staré slidy neplatí (vyrobí se znovu); nastavení textu a závěru zůstává.
+      const prevOptions = parseCarouselJson(current.kandidati_json).options;
+      data.kandidati_json = JSON.stringify({ ...JSON.parse(sel.json), ...(prevOptions ? { options: prevOptions } : {}) });
     }
     // Stav se ručně mění jen mezi „pracovními" stavy; PUBLISHED/SCHEDULED řídí publish API.
     if (body.stav !== undefined) {

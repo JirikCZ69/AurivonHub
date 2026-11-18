@@ -12,6 +12,7 @@ import { NewReelModal } from '@/components/media/NewReelModal';
 import { ReelEditor, type ReelRenderOptions } from '@/components/media/ReelEditor';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 import { PostStats } from '@/components/media/PostStats';
+import { CarouselSlides } from '@/components/media/CarouselSlides';
 
 interface MarketingAsset {
   natoceni?: string | null;
@@ -746,6 +747,11 @@ export default function MediaPage() {
                       );
                     })()}
 
+                    {(asset.zakazka?.fotky?.length ?? 0) >= 2 && (
+                      <CarouselSlides asset={asset} editable
+                        onUpdated={u => setAssets(prev => prev.map(x => (x.id === asset.id ? (u as MarketingAsset) : x)))} />
+                    )}
+
                     {/* Custom Prompt */}
                     <div className="space-y-2 pt-2 border-t border-[var(--border-color)]">
                       <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold flex items-center gap-1">
@@ -884,6 +890,11 @@ export default function MediaPage() {
 
                   {asset.chyba_zprava && (
                     <p className="text-[10.5px] text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
+                  )}
+
+                  {asset.typ === 'CAROUSEL' && (
+                    <CarouselSlides asset={asset} editable
+                      onUpdated={u => setAssets(prev => prev.map(x => (x.id === asset.id ? (u as MarketingAsset) : x)))} />
                   )}
 
                   {/* Caption preview */}

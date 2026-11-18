@@ -15,6 +15,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
+import { currentSlides, parseCarouselJson, renderCarousel } from '@/lib/carousel';
 
 const execFileAsync = promisify(execFile);
 const API_VERSION = process.env.IG_API_VERSION || 'v27.0';
@@ -167,7 +168,7 @@ export async function refreshToken(token: string): Promise<{ token: string; expi
 
 /* ---------- Podepsané veřejné odkazy na média (pro stažení Metou) ---------- */
 
-export type MediaKind = 'media' | 'photo' | 'cover';
+export type MediaKind = 'media' | 'photo' | 'cover' | 'slide';
 
 function mediaSig(kind: MediaKind, id: number, exp: number): string {
   const secret = process.env.AUTH_SECRET || '';
@@ -187,6 +188,8 @@ export const signedMediaUrl = (assetId: number) => signedUrl('media', assetId);
 export const signedPhotoUrl = (photoId: number) => signedUrl('photo', photoId);
 /** Podepsaný odkaz na obálku reelu (snímek vybraný střihačem). */
 export const signedCoverUrl = (assetId: number) => signedUrl('cover', assetId);
+/** Slide carouselu: id = assetId × 100 + pořadí slidu (0–99). */
+export const signedSlideUrl = (assetId: number, index: number) => signedUrl('slide', assetId * 100 + index);
 
 export function verifyMediaSignature(id: number, exp: number, sig: string, kind: MediaKind = 'media'): boolean {
   if (!process.env.AUTH_SECRET || !Number.isFinite(exp) || exp < Date.now() / 1000) return false;
@@ -296,20 +299,17 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
           media_type: 'REELS', video_url: signedMediaUrl(asset.id), caption: finalCaption, share_to_feed: 'true', ...cover,
         }, token));
       } else if (asset.typ === 'CAROUSEL') {
-        // Výběr fotek pro carousel: kandidati_json = { photoIds: [...] } v daném pořadí; jinak všechny fotky zakázky.
-        let picked = asset.zakazka.fotky;
-        try {
-          const ids: unknown = asset.kandidati_json ? JSON.parse(asset.kandidati_json).photoIds : null;
-          if (Array.isArray(ids) && ids.length) {
-            picked = ids.map(id => asset.zakazka.fotky.find(f => f.id === id)).filter((f): f is NonNullable<typeof f> => !!f);
-          }
-        } catch { /* neplatný JSON → všechny fotky */ }
-        const photos = picked.filter(f => /\.(jpe?g)$/i.test(f.url_cesta)).slice(0, 10);
-        if (photos.length < 2) throw new PublishBlockedError('Carousel potřebuje alespoň 2 fotky JPEG u zakázky (max. 10).');
+        // Slidy z náhledu v Hubu (ořez na hodinky, barvy, text, závěr) — co hodinář viděl, to jde ven.
+        // Bez platných slidů (starý post / změněný výběr) se vyrobí teď se stejným nastavením jako náhled.
+        let cj = parseCarouselJson(asset.kandidati_json);
+        const ids = cj.photoIds?.length ? cj.photoIds : asset.zakazka.fotky.filter(f => /\.jpe?g$/i.test(f.url_cesta)).slice(0, 10).map(f => f.id);
+        if (!currentSlides(cj, ids)) cj = parseCarouselJson((await renderCarousel(asset.id)).kandidati_json);
+        const slides = currentSlides(cj, cj.photoIds ?? []);
+        if (!slides || slides.length < 2) throw new PublishBlockedError('Carousel potřebuje alespoň 2 fotky JPEG u zakázky (max. 10).');
         const children: string[] = [];
-        for (const f of photos) {
+        for (let i = 0; i < Math.min(slides.length, 10); i++) {
           const { id } = await graph('POST', `${igUser}/media`, {
-            image_url: signedPhotoUrl(f.id), is_carousel_item: 'true',
+            image_url: signedSlideUrl(asset.id, i), is_carousel_item: 'true',
           }, token);
           children.push(id);
         }
