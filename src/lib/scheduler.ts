@@ -1,12 +1,14 @@
 /**
  * Plánovač na pozadí (běží v procesu Next.js serveru, startuje z instrumentation.ts).
  *  - každou minutu: publikace podkladů ve stavu SCHEDULED, jejichž čas nastal,
+ *  - každou minutu: statistiky publikovaných příspěvků po 24 h / 3 dnech / 7 dnech (insights.ts),
  *  - jednou za 24 h: kontrola / obnova Instagram tokenu (PRD §6.4).
  * Dílna na plánovači nikdy nezávisí — chyby se jen zalogují a zapíší k podkladu.
  */
 import prisma from '@/lib/prisma';
 import { getInstagramStatus, publishAsset } from '@/lib/instagram';
 import { checkAndRefreshToken } from '@/lib/metaTokenDaemon';
+import { collectDueInsights } from '@/lib/insights';
 
 const g = globalThis as unknown as { __aurivonScheduler?: { started: boolean; busy: boolean } };
 
@@ -51,6 +53,11 @@ export function startScheduler() {
       await publishDue();
     } catch (err) {
       console.error('[SCHEDULER] Chyba:', err);
+    }
+    try {
+      await collectDueInsights();
+    } catch (err) {
+      console.error('[SCHEDULER] Statistiky:', err);
     } finally {
       state.busy = false;
     }
