@@ -24,22 +24,54 @@ export function parseCarouselJson(json: string | null | undefined): CarouselJson
   try { const v = json ? JSON.parse(json) : null; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
 }
 
-type OrderInfo = { znacka: string; model?: string | null; material_pouzdra?: string | null };
+type OrderInfo = {
+  znacka: string; model?: string | null; material_pouzdra?: string | null;
+  kalibr?: string | null; timegrapher_out?: string | null;
+};
 
-export function defaultOptions(order: OrderInfo, faze: string): CarouselOptions {
-  const title = [order.znacka, order.model].filter(Boolean).join(' ').trim();
+/** Denní odchylka po servisu z vibrografu (poloha ciferníkem nahoru, jinak první změřená), např. „+13". */
+export function measuredRate(timegrapherOut: string | null | undefined): string | null {
+  try {
+    const t = JSON.parse(timegrapherOut || '{}') as Record<string, { d?: string }>;
+    const raw = [t.DU?.d, ...Object.values(t).map(p => p?.d)].find(d => typeof d === 'string' && d.trim() !== '');
+    const n = raw === undefined ? NaN : Number(String(raw).replace(',', '.').replace(/\s/g, ''));
+    if (!Number.isFinite(n)) return null;
+    return n === 0 ? '±0' : `${n > 0 ? '+' : '−'}${Math.abs(n).toLocaleString('cs-CZ')}`;
+  } catch { return null; }
+}
+
+/**
+ * Druhý řádek na první fotce = to nejpodstatnější, co je o servisu doložené:
+ * naměřená přesnost po servisu → jinak kalibr → jinak jen „Po servisu". Nic nevymyšleného.
+ */
+export function defaultSubtitle(order: OrderInfo): string {
+  const rate = measuredRate(order.timegrapher_out);
+  if (rate) return `Po servisu · přesnost ${rate} s/den`;
+  const kalibr = order.kalibr?.trim();
+  if (kalibr) return `Po servisu · kalibr ${kalibr.replace(/^kalibr\s+/i, '').replace(/^\p{Ll}/u, c => c.toUpperCase())}`;
+  return 'Po servisu';
+}
+
+/** Dřívější výchozí řádek („Servis · pochromovaná mosaz") — u starších postů se nahradí novým. */
+function legacySubtitle(order: OrderInfo, faze: string): string {
   const what = faze === 'FLIP' ? 'Po servisu' : 'Servis';
   const material = order.material_pouzdra?.trim().toLowerCase();
-  return { cover: true, title, subtitle: material ? `${what} · ${material}` : what, end: true };
+  return material ? `${what} · ${material}` : what;
+}
+
+export function defaultOptions(order: OrderInfo): CarouselOptions {
+  const title = [order.znacka, order.model].filter(Boolean).join(' ').trim();
+  return { cover: true, title, subtitle: defaultSubtitle(order), end: true };
 }
 
 export function effectiveOptions(cj: CarouselJson, order: OrderInfo, faze: string): CarouselOptions {
-  const d = defaultOptions(order, faze);
+  const d = defaultOptions(order);
   const o = cj.options ?? {};
+  const customSubtitle = typeof o.subtitle === 'string' && o.subtitle !== legacySubtitle(order, faze);
   return {
     cover: typeof o.cover === 'boolean' ? o.cover : d.cover,
     title: typeof o.title === 'string' ? o.title.slice(0, 40) : d.title,
-    subtitle: typeof o.subtitle === 'string' ? o.subtitle.slice(0, 60) : d.subtitle,
+    subtitle: customSubtitle ? o.subtitle!.slice(0, 60) : d.subtitle,
     end: typeof o.end === 'boolean' ? o.end : d.end,
   };
 }
