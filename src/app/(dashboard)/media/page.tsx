@@ -9,6 +9,7 @@ import {
 import { Card } from '@/components/ui/Card';
 import { NewAssetModal } from '@/components/media/NewAssetModal';
 import { NewReelModal } from '@/components/media/NewReelModal';
+import { ScheduleSlots } from '@/components/media/ScheduleSlots';
 import { ReelEditor, type ReelRenderOptions } from '@/components/media/ReelEditor';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 import { PostStats } from '@/components/media/PostStats';
@@ -293,7 +294,7 @@ export default function MediaPage() {
 
   const openScheduleModal = (asset: MarketingAsset) => {
     setTargetAsset(asset);
-    // Default to tomorrow 18:00
+    // Výchozí zítra 18:00; jakmile se načte fronta, nahradí ho nejbližší volný slot (ScheduleSlots).
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(18, 0, 0, 0);
@@ -1034,25 +1035,8 @@ export default function MediaPage() {
 
             {/* 2-Column Ultra-Compact Body for Landscape & Desktop */}
             <div className="grid grid-cols-2 gap-3 items-start flex-shrink-0">
-              {/* Col 1: Rychlé časy (vždy 2x2 grid pro minimální výšku) */}
-              <div className="space-y-1">
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                  Doporučené časy:
-                </label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {schedulePresets().map(p => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => setScheduledDateTime(toLocalInput(p.date))}
-                      className="px-2 py-1 bg-[var(--bg-main)] hover:bg-blue-600/10 border border-[var(--border-color)] hover:border-blue-500/50 text-left transition-colors touch-manipulation flex flex-col justify-center h-9"
-                    >
-                      <span className="font-semibold block text-[10px] text-[var(--text-main)] leading-none">{p.label}</span>
-                      <span className="text-[7.5px] text-[var(--text-faint)] uppercase font-mono mt-0.5">{p.hint}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Col 1: Fronta — nejbližší volné sloty (max. 1 příspěvek denně) */}
+              <ScheduleSlots assetId={targetAsset.id} value={scheduledDateTime} onPick={setScheduledDateTime} />
 
               {/* Col 2: Přesné datum & čas + Meta Info */}
               <div className="space-y-1.5">
@@ -1142,28 +1126,4 @@ function AssetStateBadge({ asset }: { asset: MarketingAsset }) {
       <span className={`px-2 py-0.5 border text-[9px] font-mono uppercase tracking-wider ${st.cls}`}>{st.text}</span>
     </div>
   );
-}
-
-/** datetime-local hodnota v místním čase. */
-function toLocalInput(d: Date): string {
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
-/** Rychlé volby času: vždy v budoucnu a s popiskem, který odpovídá skutečnému datu. */
-function schedulePresets(): { label: string; hint: string; date: Date }[] {
-  const at = (daysAhead: number, h: number, m: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + daysAhead);
-    d.setHours(h, m, 0, 0);
-    return d;
-  };
-  const evening = at(0, 18, 0).getTime() > Date.now() + 10 * 60_000 ? at(0, 18, 0) : at(1, 18, 0);
-  const sat = new Date();
-  const toSat = (6 - sat.getDay() + 7) % 7 || 7; // příští sobota (dnes-li sobota, tak za týden)
-  return [
-    { label: evening.getDate() === new Date().getDate() ? 'Dnes 18:00' : 'Zítra 18:00', hint: 'Večerní prime', date: evening },
-    { label: 'Zítra 12:00', hint: 'Polední pauza', date: at(1, 12, 0) },
-    { label: 'Zítra 19:30', hint: 'Večerní špička', date: at(1, 19, 30) },
-    { label: `Sobota ${at(toSat, 10, 30).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })} 10:30`, hint: 'Víkendové dopoledne', date: at(toSat, 10, 30) },
-  ];
 }

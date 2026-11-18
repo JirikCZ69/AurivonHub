@@ -7,6 +7,9 @@ export async function register() {
         // Plánovač až po úklidu, aby nenarazil na podklady uvízlé z minulého běhu.
         const { startScheduler } = await import('@/lib/scheduler');
         startScheduler();
+        // Automatické IG návrhy po dokončení zakázky — vlastní smyčka, dlouhý střih neblokuje publikování.
+        const { startAutoDrafts } = await import('@/lib/autoDrafts');
+        startAutoDrafts();
         // Příprava nahraných záznamů (proxy, HDR→SDR, pípnutí) — přerušené se vrátí do fronty.
         const { startIngest } = await import('@/lib/ingestQueue');
         startIngest().catch(err => console.error('[INSTRUMENTATION] Ingest start error:', err));

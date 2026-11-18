@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { generatePostCaption, phasesShown } from '@/lib/postCaption';
-import { normalizePhase, phaseFromText, stagePhases } from '@/lib/servicePhases';
+import { reelCaptionPreview } from '@/lib/reelSources';
 
 /**
  * Nový popisek k podkladu z fakt zakázky a z kapitol, které reel skutečně ukazuje.
@@ -48,19 +48,10 @@ async function previewForNewReel(orderId: number, rawIds: unknown, prompt: strin
   if (!Number.isInteger(orderId) || orderId <= 0 || !ids.length) {
     return NextResponse.json({ error: 'Vyberte zakázku a aspoň jedno natáčení' }, { status: 400 });
   }
-  const order = await prisma.zakazka.findUnique({ where: { id: orderId }, include: { dily: { include: { dil: true } } } });
-  if (!order) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
-  const recs = await prisma.zaznam.findMany({ where: { id: { in: ids }, zakazka_id: orderId }, select: { nazev: true, analyza_json: true } });
-  const phases = recs.flatMap(r => {
-    try {
-      const tl = (JSON.parse(r.analyza_json || '{}').timeline ?? []) as { faze?: string; co?: string }[];
-      return tl.map(s => normalizePhase(s.faze) ?? phaseFromText(s.co));
-    } catch { return []; }
-  });
+  const exists = await prisma.zakazka.findUnique({ where: { id: orderId }, select: { id: true } });
+  if (!exists) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
   try {
-    const result = await generatePostCaption(order, {
-      type: 'REEL', phases: stagePhases(phases), sessions: recs.map(r => r.nazev || '').filter(Boolean), prompt,
-    });
+    const result = await reelCaptionPreview(orderId, ids, prompt);
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
     console.error('[Caption] Návrh pro nový reel selhal:', err);

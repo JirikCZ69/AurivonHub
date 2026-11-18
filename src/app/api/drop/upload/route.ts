@@ -40,16 +40,7 @@ export async function PUT(request: NextRequest) {
       const dest = path.join(dir, randomName('raw_iphone', ext));
       const size = await streamBodyToFile(request.body, dest, max);
 
-      // Surové záběry NEJSOU hotový Reel: podklad čeká na střih (bez video_cesta, bez vymyšlených hooků).
-      const existing = await prisma.marketingAsset.findFirst({
-        where: { zakazka_id: order.id, typ: 'REEL', stav: { in: ['PENDING', 'FAILED', 'READY_FOR_REVIEW'] } },
-        orderBy: { id: 'desc' },
-      });
-      if (!existing) {
-        await prisma.marketingAsset.create({
-          data: { zakazka_id: order.id, faze: 'SERVIS', typ: 'REEL', stav: 'PENDING', titulek: `${order.znacka} ${order.model || ''}`.trim() },
-        });
-      }
+      // Surové záběry nejsou reel — reel vzniká v IG Návrzích („Nový reel“) nebo automaticky po dokončení zakázky.
       await recordOrderEvent(order.id, 'VIDEO_INGESTED', null, null, { file: path.basename(dest), size });
       return NextResponse.json({ success: true, category, orderId: order.id, size, path: dest });
     }

@@ -49,7 +49,7 @@ export async function handleStateTransitionTriggers(
   orderId: number,
   previousState: string,
   newState: string,
-  orderDetails?: { znacka?: string | null; model?: string | null }
+  _orderDetails?: { znacka?: string | null; model?: string | null }
 ) {
   // Workshop-first guarantee: This function NEVER throws to caller!
   try {
@@ -60,43 +60,14 @@ export async function handleStateTransitionTriggers(
       timestamp: new Date().toISOString(),
     });
 
-    // 2. Automated Marketing Assets Queue
-    // Návrhy popisků obsahují jen fakta ze zakázky; tvrzení o kvalitě chodu apod. si hodinář
-    // doplní sám (nebo přes „Příkaz pro AI"). Každá fáze má nejvýše jeden aktivní podklad —
-    // opakované přepnutí stavu nesmí zakládat duplicitní karty.
-    const brand = orderDetails?.znacka || 'Hodinky';
-    const model = orderDetails?.model || '';
-    const title = `${brand} ${model}`.trim();
-    const tag = `#${brand.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()}`;
-
-    const ensureAsset = async (faze: string, typ: string, titulek: string, hashtagy: string) => {
-      const existing = await prisma.marketingAsset.findFirst({
-        where: { zakazka_id: orderId, faze, typ, stav: { notIn: ['REJECTED', 'FAILED'] } },
-        select: { id: true },
-      });
-      if (existing) return;
-      await prisma.marketingAsset.create({
-        data: { zakazka_id: orderId, faze, typ, stav: 'PENDING', titulek, hashtagy },
-      });
-    };
-
+    // 2. Automatické návrhy pro IG: po dokončení (Hotovo / Na prodej) připraví Hub na pozadí
+    //    reel z použitelných natáčení a carousel z fotek (lib/autoDrafts). Tady se jen zapíše požadavek —
+    //    přepnutí stavu nikdy nečeká na střih ani na AI. Dřívější prázdné „zástupné" karty se už nezakládají.
     const target = normalizeOrderState(newState);
-    try {
-      if (target === 'Opravuje se') {
-        await ensureAsset('SERVIS', 'REEL',
-          `Právě na ponku: ${title}.`,
-          `${tag} #watchmaker #horology #watchrepair #aurivon`);
-      } else if (target === 'Hotovo') {
-        await ensureAsset('HOTOVO', 'REEL',
-          `Servis dokončen: ${title}.`,
-          `${tag} #watchrestoration #watchmaker #aurivon`);
-      } else if (target === 'Na prodej') {
-        await ensureAsset('FLIP', 'CAROUSEL',
-          `Nově v nabídce ateliéru: ${title}. Odkaz na e-shop v biu.`,
-          `${tag} #watchforsale #vintagewatch #aurivon`);
-      }
-    } catch (e) {
-      console.warn('[ASSET] Non-blocking asset queue error:', e);
+    const wasDone = ['Hotovo', 'Na prodej'].includes(normalizeOrderState(previousState) ?? '');
+    // Hotovo → Na prodej je pořád stejná hotová práce — návrhy už vznikly, podruhé se nezakládají.
+    if ((target === 'Hotovo' || target === 'Na prodej') && !wasDone) {
+      await recordOrderEvent(orderId, 'AUTO_DRAFTS_REQUESTED', previousState, newState, { trigger: target });
     }
 
     if (target === 'Prodano') {

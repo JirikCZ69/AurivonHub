@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { recordingLabel } from '@/lib/recordings';
+import { recordingUsability as usability } from '@/lib/reelSources';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,23 +50,6 @@ export async function GET(request: NextRequest) {
     console.error('[ReelSetup]', err);
     return NextResponse.json({ error: 'Údaje pro reel se nepodařilo načíst' }, { status: 500 });
   }
-}
-
-type Rec = {
-  stav: string; analyza_stav: string | null; soubory: { stav: string }[]; _count: { znacky: number };
-};
-
-/** Jde z natáčení sestříhat reel? Když ne, proč — větou pro hodináře. */
-function usability(z: Rec): { usable: boolean; reason: string | null } {
-  const files = z.soubory;
-  if (!files.some(f => f.stav === 'READY')) {
-    if (files.some(f => ['UPLOADING', 'UPLOADED', 'PROCESSING'].includes(f.stav))) return { usable: false, reason: 'Video se ještě nahrává nebo připravuje.' };
-    if (files.some(f => f.stav === 'FAILED')) return { usable: false, reason: 'Příprava videa selhala — nahrajte ho znovu v detailu zakázky.' };
-    return { usable: false, reason: 'Chybí video z iPhonu — nahrajte ho přes iPhone Drop.' };
-  }
-  if (z._count.znacky === 0) return { usable: false, reason: 'Nemá značky ze Studia (pedál / tlačítko), střih neví, kde je akce.' };
-  if (z.analyza_stav === 'RUNNING') return { usable: false, reason: 'AI právě prochází video — za pár minut to půjde.' };
-  return { usable: true, reason: null };
 }
 
 async function orderList() {
