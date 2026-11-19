@@ -493,7 +493,16 @@ export async function publishToEbay(orderId: number, price: number): Promise<{ l
       await prisma.zakazka.update({ where: { id: orderId }, data: { ebay_offer_id: offerId } });
     }
 
-    const pub = await api<{ listingId: string }>('POST', `/sell/inventory/v1/offer/${encodeURIComponent(offerId)}/publish`);
+    // eBay zpracovává uložený produkt se zpožděním: publish hned po PUT občas vrátí „Product not found"
+    // nebo systémovou chybu (ověřeno 19. 11. 2026) — zkusí se znovu s rostoucí pauzou.
+    const transient = (e: unknown) => e instanceof EbayError && (e.status >= 500 || /product not found|system error|internal error/i.test(e.message));
+    let pub: { data: { listingId: string } } | null = null;
+    for (const wait of [0, 4_000, 8_000, 15_000]) {
+      if (wait) await new Promise(r => setTimeout(r, wait));
+      try { pub = await api<{ listingId: string }>('POST', `/sell/inventory/v1/offer/${encodeURIComponent(offerId)}/publish`); break; }
+      catch (e) { if (!transient(e) || wait === 15_000) throw e; }
+    }
+    if (!pub) throw new EbayError('eBay inzerát nezveřejnil', 502);
     const listingId = pub.data.listingId;
     await prisma.zakazka.update({
       where: { id: orderId },
