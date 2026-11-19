@@ -206,6 +206,7 @@ model MarketingAsset {
   kontrola_json   String?   // automatická kontrola kvality hotového videa (synchron, hlasitost, černé snímky, texty)
   texty_json      String?   // texty ve videu upravené hodinářem: { hook?, watch?, captions?: { původní: nový | "" = skrýt } }
   delka_s         Int?      // délka příběhu posledního střihu (s) — přestříhání ji zachová
+  parametry_json  String?   // parametry střihu (vstupy z Hubu + co střihač skutečně udělal) — samo-učení střihu (reelLearning.ts)
   faze            String    // "PRIJEM", "SERVIS", "HOTOVO", "FLIP"
   typ             String    // "REEL", "STORY", "CAROUSEL", "LISTING", "CERTIFICATE"
   stav            String    @default("PENDING") // "PENDING", "PROCESSING", "READY_FOR_REVIEW", "APPROVED", "REJECTED", "PUBLISHED", "FAILED"

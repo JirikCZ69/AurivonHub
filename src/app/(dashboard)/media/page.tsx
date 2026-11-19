@@ -13,6 +13,7 @@ import { ScheduleSlots } from '@/components/media/ScheduleSlots';
 import { ReelEditor, type ReelRenderOptions } from '@/components/media/ReelEditor';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 import { PostStats } from '@/components/media/PostStats';
+import { ReelLearning } from '@/components/media/ReelLearning';
 import { CarouselSlides } from '@/components/media/CarouselSlides';
 
 interface MarketingAsset {
@@ -939,6 +940,7 @@ export default function MediaPage() {
       {/* PUBLISHED VIEW — statistiky z Instagramu (fáze 5) */}
       {activeTab === 'published' && (
         <div className="space-y-4">
+          <ReelLearning />
           {publishedAssets.length === 0 ? (
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <BarChart3 className="w-10 h-10 text-[var(--text-muted)] mx-auto" />

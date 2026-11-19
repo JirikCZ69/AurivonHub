@@ -9,6 +9,7 @@ import os from 'os';
 import path from 'path';
 import { geminiVideoEnabled, pickReelHooks, type ReelHook, type TimelineSegment } from '@/lib/videoAI';
 import { DEFAULT_REEL_SECONDS, normalizePhase, phaseFromText, phaseInSession } from '@/lib/servicePhases';
+import { getReelDefaults, tuningFor } from '@/lib/reelLearning';
 
 const execFileAsync = promisify(execFile);
 const CUTTER = 'C:\\Aurivon\\pipeline\\video_cutter.py';
@@ -122,7 +123,10 @@ export async function POST(request: NextRequest) {
   // Bez volby (tlačítka v Návrzích) se drží materiál posledního střihu, ne údaj ze zakázky.
   const material = String(body.material || asset.material || z.material_pouzdra || 'ocel');
   const template: 'servis' | 'asmr' = body.template ?? (asset.sablona === 'asmr' ? 'asmr' : 'servis');
-  const ending: 'card' | 'loop' = body.ending ?? (asset.zakonceni === 'loop' ? 'loop' : 'card');
+  // Výchozí hodnoty střihu schválené v Hubu (samo-učení) — konec jen pro reel, který ho ještě nemá.
+  const learned = await getReelDefaults();
+  const tuning = template === 'servis' ? tuningFor(learned) : null;
+  const ending: 'card' | 'loop' = body.ending ?? (asset.zakonceni === 'loop' ? 'loop' : asset.zakonceni === 'card' ? 'card' : learned.ending);
   const targetSeconds = requestedSeconds ?? asset.delka_s ?? DEFAULT_REEL_SECONDS;
   const reelTexts = parseReelTexts(asset.texty_json ? safeJson(asset.texty_json) : {}) ?? {};
   const slug = orderSlug(z.znacka, z.model);
@@ -155,6 +159,7 @@ export async function POST(request: NextRequest) {
         actions: story,
         template,
         ending,
+        ...(tuning ? { tuning } : {}),
         // Upravené texty od hodináře mají přednost; prázdný text = bez textu.
         watch: reelTexts.watch !== undefined ? (reelTexts.watch || null) : ([z.znacka, z.model].filter(Boolean).join(' ') || null),
         caption_overrides: reelTexts.captions ?? {},
@@ -208,6 +213,11 @@ export async function POST(request: NextRequest) {
         material,
         delka_s: Math.round(targetSeconds),
         kontrola_json: cutter.qc ? JSON.stringify(cutter.qc) : null,
+        // Parametry střihu pro samo-učení: co střihač skutečně udělal + s jakými výchozími hodnotami.
+        parametry_json: story.length && cutter.params ? JSON.stringify({
+          ...cutter.params, target_story_sec: Math.round(targetSeconds), hook_index: hookIndex, material,
+          hook_source: hooksInfo?.source ?? null, tuning: tuning ?? null, source: 'render', at: new Date().toISOString(),
+        }) : null,
         stav: 'READY_FOR_REVIEW',
       },
       include: { zakazka: true },
