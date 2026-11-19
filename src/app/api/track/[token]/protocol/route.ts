@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { buildProtocolHtml } from '@/lib/protocol';
+import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
 import { normalizeOrderState } from '@/lib/orderStates';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 
 /** Veřejný servisní protokol pro zákazníka — přístup jen přes neuhodnutelný sledovací token. */
-export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!TOKEN_RE.test(token)) return new NextResponse('Protokol nenalezen', { status: 404 });
 
@@ -18,7 +18,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
     return new NextResponse('Protokol zatím není k dispozici', { status: 404 });
   }
 
-  return new NextResponse(buildProtocolHtml(order), {
+  const lang = parseProtocolLang(new URL(request.url).searchParams.get('lang'));
+  return new NextResponse(buildProtocolHtml(order, lang), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
   });
 }

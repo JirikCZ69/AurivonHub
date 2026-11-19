@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { buildProtocolHtml } from '@/lib/protocol';
+import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+/** ?lang=cs|en (výchozí en), ?print=1 → po načtení rovnou otevře tisk. */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const orderId = parseInt(id, 10);
   if (isNaN(orderId)) {
@@ -17,7 +18,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return new NextResponse('Zakázka nenalezena', { status: 404 });
   }
 
-  return new NextResponse(buildProtocolHtml(order), {
+  const q = new URL(request.url).searchParams;
+  return new NextResponse(buildProtocolHtml(order, parseProtocolLang(q.get('lang')), { autoPrint: q.get('print') === '1' }), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }

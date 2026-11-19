@@ -278,18 +278,25 @@ export default function DashboardPage() {
               {recentProtocol.title || `Zakázka #${recentProtocol.id}`}
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-faint)] max-w-md mb-6 font-mono">
-              Zakázka byla úspěšně dokončena. Oficiální servisní protokol s parametry chodu a provedenými úkony je připraven.
+              Zakázka je dokončená a servisní protokol je připravený. Vyberte jazyk — otevře se rovnou k tisku.
             </p>
             
+            <div className="text-[9px] font-mono uppercase tracking-[0.2em] text-[var(--text-faint)] mb-2">
+              Vytisknout v jazyce
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <button 
-                onClick={() => window.open(`/api/orders/${recentProtocol.id}/protocol`, '_blank')}
-                className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold tracking-widest uppercase transition-colors shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] flex items-center gap-2 rounded-sm"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Zobrazit / Vytisknout protokol</span>
-              </button>
-              
+              {([['cs', 'Čeština'], ['en', 'English']] as const).map(([lang, label]) => (
+                <button
+                  key={lang}
+                  onClick={() => window.open(`/api/orders/${recentProtocol.id}/protocol?lang=${lang}&print=1`, '_blank')}
+                  className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold tracking-widest uppercase transition-colors shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] flex items-center gap-2 rounded-sm touch-manipulation"
+                  title={lang === 'cs' ? 'Otevřít český protokol a tisk' : 'Open the English protocol and print'}
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>{label}</span>
+                </button>
+              ))}
+
               <button
                 onClick={() => {
                   localStorage.removeItem('recentProtocol');

@@ -376,16 +376,28 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <span>Foto</span>
           </Link>
 
-          <a
-            href={`/api/orders/${order.id}/protocol`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex-1 sm:flex-none justify-center h-8 px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 touch-manipulation min-w-[76px]"
-            title="Otevřít servisní protokol k tisku"
-          >
-            <Printer className="w-3.5 h-3.5 flex-shrink-0" /> 
-            <span>Protokol</span>
-          </a>
+          {/* Protokol k tisku — česky nebo anglicky */}
+          <div className="flex-1 sm:flex-none flex h-8 min-w-[110px] border border-[var(--border-color)] rounded-sm overflow-hidden">
+            <a
+              href={`/api/orders/${order.id}/protocol?lang=cs`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 justify-center px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors flex items-center gap-1.5 touch-manipulation"
+              title="Servisní protokol česky"
+            >
+              <Printer className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Protokol</span>
+            </a>
+            <a
+              href={`/api/orders/${order.id}/protocol?lang=en`}
+              target="_blank"
+              rel="noreferrer"
+              className="px-2 border-l border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors flex items-center touch-manipulation"
+              title="Service protocol in English"
+            >
+              EN
+            </a>
+          </div>
 
           {order.trackingToken && (
             <a

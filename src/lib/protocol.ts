@@ -1,10 +1,12 @@
 /**
- * Aurivon — oficiální servisní protokol (A4, tisk / export do PDF).
+ * Aurivon — oficiální servisní protokol (A4, tisk / export do PDF), česky nebo anglicky.
  *
  * Šablona je pevná (hlavička, pořadí bloků, typografie), obsah je modulární:
  *  - každý blok (MODULES níže) je samostatná funkce, která vrátí '' když k němu zakázka nemá data,
  *  - uvnitř bloků se vypíše jen to pole, které je vyplněné — žádné „—" ani „Not recorded",
  *  - pořadí / vypnutí bloku = úprava pole MODULES.
+ * Jazyk: všechny texty šablony jsou v TEXTS (cs / en). Údaje zakázky (diagnostika, materiál…) se
+ * vypisují tak, jak je hodinář zapsal — nic se nepřekládá ani nedomýšlí.
  * Zásady: žádná vymyšlená data, plně offline (styly inline, fonty se systémovým fallbackem), vše escapované.
  */
 import type { Dil, Zakazka, ZakazkaDil, Zakaznik } from '@prisma/client';
@@ -13,6 +15,51 @@ export type ProtocolOrder = Zakazka & {
   zakaznik?: Zakaznik | null;
   dily?: (ZakazkaDil & { dil: Dil | null })[];
 };
+
+export type ProtocolLang = 'cs' | 'en';
+export const parseProtocolLang = (v: unknown): ProtocolLang => (v === 'en' ? 'en' : v === 'cs' ? 'cs' : 'en');
+
+const TEXTS = {
+  en: {
+    htmlTitle: 'Service Protocol', atelier: 'Fine Watchmaking Atelier', document: 'Document',
+    docName: 'Official Service Protocol', place: 'Prague, Czech Republic', watchId: 'Watch Identification', reference: 'Reference',
+    client: 'Client', serial: 'Serial No.', caliber: 'Caliber', beatRate: 'Beat Rate', year: 'Year', case: 'Case',
+    service: 'Service Performed', condition: 'Condition &amp; Parts', intake: 'Intake Findings', parts: 'Replaced Parts',
+    accessories: 'Accessories', watchOnly: 'Watch only',
+    findings: { vlas: 'hairline scratches', vrypy: 'deep scratches', cifernik: 'dial damage', sklo: 'crystal damage', lumi: 'missing lume' },
+    acc: { tah: 'metal bracelet', kuze: 'leather strap', pryz: 'rubber strap', spona: 'buckle', box: 'box', papiry: 'papers' },
+    component: 'Component',
+    tg: 'Timegrapher Diagnostics', after: 'After service', intakeMeas: 'Intake measurement', compared: 'compared with intake',
+    positions: (n: number) => `${n} position${n === 1 ? '' : 's'}`,
+    avgRate: 's/day, average', avgAmp: 'amplitude, average', beatErr: 'ms, beat error', delta: 's/day, positional delta',
+    position: 'Position', rate: 'Rate s/d', amp: 'Amplitude', be: 'Beat error ms', before: 'Before', afterCol: 'After',
+    pos: { DU: 'Dial up', DD: 'Dial down', '3H': 'Crown right (3H)', '6H': 'Crown down (6H)', '9H': 'Crown left (9H)', '12H': 'Crown up (12H)' } as Record<string, string>,
+    terms: 'Terms', water: 'Water Resistance', waterText: 'Water resistance is not guaranteed unless explicitly tested. Keep away from moisture.',
+    warranty: 'Warranty', warrantyText: '12 months mechanical warranty on regulation and movement functionality.',
+    signature: 'Signature', role: 'Watchmaker, Aurivon Atelier', dateAuth: 'Date of Authorization', atelierPlace: 'Aurivon Atelier, Czech Republic',
+    footer: 'Aurivon — Service Protocol', ref: 'Ref.', ser: 'Ser.', print: 'Print / Export PDF',
+  },
+  cs: {
+    htmlTitle: 'Servisní protokol', atelier: 'Hodinářský ateliér', document: 'Dokument',
+    docName: 'Servisní protokol', place: 'Praha, Česká republika', watchId: 'Identifikace hodinek', reference: 'Číslo protokolu',
+    client: 'Zákazník', serial: 'Výrobní číslo', caliber: 'Kalibr', beatRate: 'Frekvence', year: 'Rok výroby', case: 'Pouzdro',
+    service: 'Provedený servis', condition: 'Stav a díly', intake: 'Stav při převzetí', parts: 'Vyměněné díly',
+    accessories: 'Příslušenství', watchOnly: 'Pouze hodinky',
+    findings: { vlas: 'jemné vlasové škrábance', vrypy: 'hluboké rýhy', cifernik: 'poškozený ciferník', sklo: 'poškozené sklo', lumi: 'chybějící luminiscence' },
+    acc: { tah: 'kovový tah', kuze: 'kožený řemínek', pryz: 'pryžový řemínek', spona: 'spona', box: 'krabička', papiry: 'dokumenty' },
+    component: 'Součástka',
+    tg: 'Měření na vibrografu', after: 'Po servisu', intakeMeas: 'Vstupní měření', compared: 'porovnáno se vstupem',
+    positions: (n: number) => `${n} ${n === 1 ? 'poloha' : n < 5 ? 'polohy' : 'poloh'}`,
+    avgRate: 's/den, průměr', avgAmp: 'amplituda, průměr', beatErr: 'ms, chyba úderu', delta: 's/den, rozptyl poloh',
+    position: 'Poloha', rate: 'Chod s/d', amp: 'Amplituda', be: 'Chyba úderu ms', before: 'Před', afterCol: 'Po',
+    pos: { DU: 'Ciferník nahoru', DD: 'Ciferník dolů', '3H': 'Korunka vpravo (3H)', '6H': 'Korunka dole (6H)', '9H': 'Korunka vlevo (9H)', '12H': 'Korunka nahoře (12H)' } as Record<string, string>,
+    terms: 'Podmínky', water: 'Vodotěsnost', waterText: 'Vodotěsnost není zaručena, pokud nebyla výslovně testována. Chraňte hodinky před vlhkostí.',
+    warranty: 'Záruka', warrantyText: 'Záruka 12 měsíců na seřízení a funkčnost strojku.',
+    signature: 'Podpis', role: 'Hodinář, Aurivon Atelier', dateAuth: 'Datum vystavení', atelierPlace: 'Aurivon Atelier, Česká republika',
+    footer: 'Aurivon — Servisní protokol', ref: 'Č.', ser: 'V. č.', print: 'Tisk / Uložit PDF',
+  },
+};
+type T = typeof TEXTS.en;
 
 export function escapeHtml(str: unknown): string {
   if (str === null || str === undefined) return '';
@@ -32,12 +79,13 @@ function formatDate(d: Date | string | null | undefined): string {
 }
 
 /** Frekvence kmitů jen u kalibrů, které známe s jistotou. Jinak ''. */
-function detectBeatRate(brand: string | null, kalibr: string | null, model: string | null): string {
+function detectBeatRate(brand: string | null, kalibr: string | null, model: string | null, lang: ProtocolLang): string {
   const text = `${brand || ''} ${kalibr || ''} ${model || ''}`.toLowerCase();
-  if (/36[\s,.]?000|el primero|\b4520\b|\b6159\b/.test(text)) return '36,000 bph';
-  if (/18[\s,.]?000|\b(prim|cal\.?)\s*(50|52|55|57|66|68)\b|\b68\.[34]\b|\b66\.4\b/.test(text)) return '18,000 bph';
-  if (/21[\s,.]?600|\b7s26\b|\bnh3[56]\b|\b4r3[56]\b|\b7009\b|\b6309\b/.test(text)) return '21,600 bph';
-  if (/28[\s,.]?800|\beta\s?28\d\d\b|\bsw\s?200\b/.test(text)) return '28,800 bph';
+  const out = (n: string) => (lang === 'cs' ? `${n.replace(',', ' ')} A/h` : `${n} bph`);
+  if (/36[\s,.]?000|el primero|\b4520\b|\b6159\b/.test(text)) return out('36,000');
+  if (/18[\s,.]?000|\b(prim|cal\.?)\s*(50|52|55|57|66|68)\b|\b68\.[34]\b|\b66\.4\b/.test(text)) return out('18,000');
+  if (/21[\s,.]?600|\b7s26\b|\bnh3[56]\b|\b4r3[56]\b|\b7009\b|\b6309\b/.test(text)) return out('21,600');
+  if (/28[\s,.]?800|\beta\s?28\d\d\b|\bsw\s?200\b/.test(text)) return out('28,800');
   return '';
 }
 
@@ -56,10 +104,6 @@ const POSITION_MAP: Record<string, string> = {
   CU: '12H', H12: '12H', CD: '6H', H6: '6H',
 };
 const POSITION_ORDER = ['DU', 'DD', '3H', '6H', '9H', '12H'];
-const POSITION_LABEL: Record<string, string> = {
-  // Stejné názvy jako v AurivonTG (CROWN RIGHT (3H) …), ať protokol odpovídá tomu, co hodinář měřil.
-  DU: 'Dial up', DD: 'Dial down', '3H': 'Crown right (3H)', '6H': 'Crown down (6H)', '9H': 'Crown left (9H)', '12H': 'Crown up (12H)',
-};
 
 export interface TimegrapherReading { pos: string; d: number | null; a: number | null; b: number | null }
 
@@ -103,20 +147,26 @@ function spread(values: (number | null)[]): number | null {
   return v.length >= 2 ? Math.max(...v) - Math.min(...v) : null;
 }
 
-const fmt = (n: number | null, digits: number, signed = false) =>
-  n === null ? '' : (signed && n > 0 ? '+' : '') + n.toFixed(digits);
-const fmtAmp = (n: number | null) => (n === null ? '' : `${Math.round(n)}°`);
-
 // ── Kontext a stavební kameny šablony ────────────────────────────────────────
 
 type Ctx = {
   order: ProtocolOrder;
+  lang: ProtocolLang;
+  t: T;
   refCode: string;
   watchTitle: string;
   caliber: string;
   tgIn: TimegrapherReading[];
   tgOut: TimegrapherReading[];
 };
+
+/** Čísla: v češtině desetinná čárka a pravé minus. */
+const fmtN = (lang: ProtocolLang, n: number | null, digits: number, signed = false) => {
+  if (n === null) return '';
+  const s = (signed && n > 0 ? '+' : '') + n.toFixed(digits);
+  return lang === 'cs' ? s.replace('.', ',').replace('-', '−') : s;
+};
+const fmtAmp = (n: number | null) => (n === null ? '' : `${Math.round(n)}°`);
 
 /** Řádek „popisek — hodnota"; prázdná hodnota = řádek se vůbec nevypíše. */
 const row = (label: string, value: string) =>
@@ -133,16 +183,16 @@ const list = (items: (string | false | null | undefined)[]) =>
 
 /** Identifikace hodinek — jen vyplněné údaje, mřížka se přizpůsobí počtu. */
 function moduleIdentification(c: Ctx): string {
-  const o = c.order;
+  const o = c.order, t = c.t;
   const client = o.zakaznik?.jmeno?.trim();
   const cells = [
     // Interní zákazník pro flipy / neznámý zákazník na protokol nepatří.
-    ['Client', client && !/^(neznámý|unknown)|intern/i.test(client) ? client : ''],
-    ['Serial No.', o.serial_number?.trim() || ''],
-    ['Caliber', c.caliber],
-    ['Beat Rate', detectBeatRate(o.znacka, o.kalibr, o.model)],
-    ['Year', extractProductionYear(o)],
-    ['Case', o.material_pouzdra?.trim() || ''],
+    [t.client, client && !/^(neznámý|unknown)|intern/i.test(client) ? client : ''],
+    [t.serial, o.serial_number?.trim() || ''],
+    [t.caliber, c.caliber],
+    [t.beatRate, detectBeatRate(o.znacka, o.kalibr, o.model, c.lang)],
+    [t.year, extractProductionYear(o)],
+    [t.case, o.material_pouzdra?.trim() || ''],
   ].filter(([, v]) => v);
   if (!cells.length) return '';
   const cols = Math.min(cells.length, 4);
@@ -165,90 +215,91 @@ function moduleService(c: Ctx): string {
   const from = formatDate(c.order.prijato_kdy);
   const to = formatDate(c.order.dokonceno_kdy);
   const period = from && to ? `${from} — ${to}` : to || from;
-  return section('Service Performed', body, period);
+  return section(c.t.service, body, period);
 }
 
 /** Stav při převzetí, vyměněné díly, příslušenství — jen řádky s daty. */
 function moduleCondition(c: Ctx): string {
-  const o = c.order;
+  const o = c.order, t = c.t;
   const intake = list([
-    o.audit_vlasecnice && 'hairline scratches',
-    o.audit_vrypy && 'deep scratches',
-    o.audit_cifernik && 'dial damage',
-    o.audit_sklo && 'crystal damage',
-    o.audit_lumi && 'missing lume',
+    o.audit_vlasecnice && t.findings.vlas,
+    o.audit_vrypy && t.findings.vrypy,
+    o.audit_cifernik && t.findings.cifernik,
+    o.audit_sklo && t.findings.sklo,
+    o.audit_lumi && t.findings.lumi,
     o.audit_jine,
   ]);
-  const parts = (o.dily || []).map(d => `${d.dil?.nazev || 'Component'}${d.mnozstvi > 1 ? ` (${d.mnozstvi}×)` : ''}`);
+  const parts = (o.dily || []).map(d => `${d.dil?.nazev || t.component}${d.mnozstvi > 1 ? ` (${d.mnozstvi}×)` : ''}`);
   const accessories = list([
-    o.prisl_tah && 'metal bracelet',
-    o.prisl_kuze && 'leather strap',
-    o.prisl_pryz && 'rubber strap',
-    o.prisl_spona && 'buckle',
-    o.prisl_box && 'box',
-    o.prisl_papiry && 'papers',
+    o.prisl_tah && t.acc.tah,
+    o.prisl_kuze && t.acc.kuze,
+    o.prisl_pryz && t.acc.pryz,
+    o.prisl_spona && t.acc.spona,
+    o.prisl_box && t.acc.box,
+    o.prisl_papiry && t.acc.papiry,
     o.prisl_jine,
   ]);
-  return section('Condition &amp; Parts', [
-    row('Intake Findings', escapeHtml(intake.join(', '))),
-    row('Replaced Parts', escapeHtml(parts.join(', '))),
-    row('Accessories', accessories.length ? escapeHtml(accessories.join(', ')) : o.prisl_nic ? 'Watch only' : ''),
+  return section(t.condition, [
+    row(t.intake, escapeHtml(intake.join(', '))),
+    row(t.parts, escapeHtml(parts.join(', '))),
+    row(t.accessories, accessories.length ? escapeHtml(accessories.join(', ')) : o.prisl_nic ? t.watchOnly : ''),
   ].join(''));
 }
 
 /** Vibrograf — po servisu (hlavní čísla), a pokud je i vstupní měření, srovnání před / po po polohách. */
 function moduleTimegrapher(c: Ctx): string {
+  const t = c.t, L = c.lang;
   const main = c.tgOut.length ? c.tgOut : c.tgIn;
   if (!main.length) return '';
   const compare = c.tgOut.length > 0 && c.tgIn.length > 0;
-  const label = c.tgOut.length ? 'After service' : 'Intake measurement';
+  const label = c.tgOut.length ? t.after : t.intakeMeas;
 
   const metric = (value: string, unit: string) => (value ? `<div><div class="serif big num">${value}</div><div class="label">${unit}</div></div>` : '');
   const delta = spread(main.map(r => r.d));
   const metrics = [
-    metric(fmt(avg(main.map(r => r.d)), 1, true), 's/day, average'),
-    metric(fmtAmp(avg(main.map(r => r.a))), 'amplitude, average'),
-    metric(fmt(avg(main.map(r => r.b)), 2), 'ms, beat error'),
-    metric(delta === null ? '' : fmt(delta, 1), 's/day, positional delta'),
+    metric(fmtN(L, avg(main.map(r => r.d)), 1, true), t.avgRate),
+    metric(fmtAmp(avg(main.map(r => r.a))), t.avgAmp),
+    metric(fmtN(L, avg(main.map(r => r.b)), 2), t.beatErr),
+    metric(delta === null ? '' : fmtN(L, delta, 1), t.delta),
   ].filter(Boolean);
   const metricsHtml = metrics.length ? `<div class="metrics" style="grid-template-columns:repeat(${metrics.length},1fr)">${metrics.join('')}</div>` : '';
 
   // Sloupce jen pro veličiny, které jsou opravdu naměřené.
   const has = (rs: TimegrapherReading[], k: 'd' | 'a' | 'b') => rs.some(r => r[k] !== null);
   const cols = (['d', 'a', 'b'] as const).filter(k => has(main, k) || (compare && has(c.tgIn, k)));
-  const head: Record<string, string> = { d: 'Rate s/d', a: 'Amplitude', b: 'Beat error ms' };
+  const head: Record<string, string> = { d: t.rate, a: t.amp, b: t.be };
   const cell = (r: TimegrapherReading | undefined, k: 'd' | 'a' | 'b') =>
-    !r ? '' : k === 'd' ? fmt(r.d, 1, true) : k === 'a' ? fmtAmp(r.a) : fmt(r.b, 2);
+    !r ? '' : k === 'd' ? fmtN(L, r.d, 1, true) : k === 'a' ? fmtAmp(r.a) : fmtN(L, r.b, 2);
+  const posName = (p: string) => t.pos[p] ?? escapeHtml(p);
 
   const positions = sortPositions(compare ? [...c.tgOut, ...c.tgIn.filter(i => !c.tgOut.some(o => o.pos === i.pos))] : main);
   const byPos = (rs: TimegrapherReading[], pos: string) => rs.find(r => r.pos === pos);
   const table = compare
-    ? `<table><thead><tr><th rowspan="2">Position</th>${cols.map(k => `<th colspan="2">${head[k]}</th>`).join('')}</tr>
-       <tr>${cols.map(() => '<th class="sub">Before</th><th class="sub">After</th>').join('')}</tr></thead><tbody>${
-        positions.map(p => `<tr><td class="pos">${POSITION_LABEL[p.pos] ?? escapeHtml(p.pos)}</td>${
+    ? `<table><thead><tr><th rowspan="2">${t.position}</th>${cols.map(k => `<th colspan="2">${head[k]}</th>`).join('')}</tr>
+       <tr>${cols.map(() => `<th class="sub">${t.before}</th><th class="sub">${t.afterCol}</th>`).join('')}</tr></thead><tbody>${
+        positions.map(p => `<tr><td class="pos">${posName(p.pos)}</td>${
           cols.map(k => `<td class="before">${cell(byPos(c.tgIn, p.pos), k)}</td><td>${cell(byPos(c.tgOut, p.pos), k)}</td>`).join('')}</tr>`).join('')
       }</tbody></table>`
-    : `<table><thead><tr><th>Position</th>${cols.map(k => `<th>${head[k]}</th>`).join('')}</tr></thead><tbody>${
-        positions.map(r => `<tr><td class="pos">${POSITION_LABEL[r.pos] ?? escapeHtml(r.pos)}</td>${cols.map(k => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')
+    : `<table><thead><tr><th>${t.position}</th>${cols.map(k => `<th>${head[k]}</th>`).join('')}</tr></thead><tbody>${
+        positions.map(r => `<tr><td class="pos">${posName(r.pos)}</td>${cols.map(k => `<td>${cell(r, k)}</td>`).join('')}</tr>`).join('')
       }</tbody></table>`;
 
-  const aside = `${label} · ${main.length} position${main.length === 1 ? '' : 's'}${compare ? ' · compared with intake' : ''}`;
-  return section('Timegrapher Diagnostics', metricsHtml + table, aside);
+  const aside = `${label} · ${t.positions(main.length)}${compare ? ` · ${t.compared}` : ''}`;
+  return section(t.tg, metricsHtml + table, aside);
 }
 
 /** Podmínky — pevný text šablony (nejsou to data zakázky). */
-function moduleTerms(): string {
-  return section('Terms', [
-    row('Water Resistance', 'Water resistance is not guaranteed unless explicitly tested. Keep away from moisture.'),
-    row('Warranty', '12 months mechanical warranty on regulation and movement functionality.'),
-  ].join(''), '', 'terms');
+function moduleTerms(c: Ctx): string {
+  const t = c.t;
+  return section(t.terms, [row(t.water, t.waterText), row(t.warranty, t.warrantyText)].join(''), '', 'terms');
 }
 
 function moduleSignature(c: Ctx): string {
+  const t = c.t;
   const completed = formatDate(c.order.dokonceno_kdy);
   return `<div class="sign">
-    <div><div class="line"></div><div class="label" style="margin-top:6px">Signature</div><div class="who">Jiří Podolský</div><div class="sub">Watchmaker, Aurivon Atelier</div></div>
-    <div><div class="line"></div><div class="label" style="margin-top:6px">Date of Authorization</div>${completed ? `<div class="who num">${completed}</div>` : ''}<div class="sub">Aurivon Atelier, Czech Republic</div></div>
+    <div><div class="line"></div><div class="label" style="margin-top:6px">${t.signature}</div><div class="who">Jiří Podolský</div><div class="sub">${t.role}</div></div>
+    <div><div class="line"></div><div class="label" style="margin-top:6px">${t.dateAuth}</div>${completed ? `<div class="who num">${completed}</div>` : ''}<div class="sub">${t.atelierPlace}</div></div>
   </div>`;
 }
 
@@ -262,7 +313,8 @@ const MODULES: ((c: Ctx) => string)[] = [
   moduleSignature,
 ];
 
-export function buildProtocolHtml(order: ProtocolOrder): string {
+export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en', opts: { autoPrint?: boolean } = {}): string {
+  const t = TEXTS[lang];
   const brand = (order.znacka || '').trim();
   const model = (order.model || '').trim();
   const watchTitle = brand && model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`.trim();
@@ -270,21 +322,25 @@ export function buildProtocolHtml(order: ProtocolOrder): string {
   const rawCal = order.kalibr?.trim() || '';
   const caliber = !rawCal ? '' : /^[\d.\-\s/]+$/.test(rawCal) ? `${brand} ${rawCal}`.trim() : rawCal;
   const ctx: Ctx = {
-    order, watchTitle, caliber,
+    order, lang, t, watchTitle, caliber,
     refCode: `AUR-${String(order.id).padStart(4, '0')}`,
     tgIn: parseTimegrapher(order.timegrapher_in),
     tgOut: parseTimegrapher(order.timegrapher_out),
   };
   const body = MODULES.map(m => m(ctx)).filter(Boolean).join('\n');
   const serial = order.serial_number?.trim();
+  // Tisk až po načtení písem, ať se na papír nedostane náhradní font.
+  const autoPrint = opts.autoPrint
+    ? `<script>window.addEventListener('load',function(){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){window.print()},150)})})</script>`
+    : '';
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Aurivon — Service Protocol ${ctx.refCode}</title>
+<title>Aurivon — ${t.htmlTitle} ${ctx.refCode}</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   @page { size: A4; margin: 0; }
@@ -336,21 +392,22 @@ export function buildProtocolHtml(order: ProtocolOrder): string {
 <body>
 <div class="page">
   <header>
-    <div><div class="serif brand">AURIVON</div><div class="label" style="margin-top:6px">Fine Watchmaking Atelier</div></div>
-    <div class="doc"><div class="label">Document</div><div>Official Service Protocol</div><div style="margin-top:6px">Prague, Czech Republic</div></div>
+    <div><div class="serif brand">AURIVON</div><div class="label" style="margin-top:6px">${t.atelier}</div></div>
+    <div class="doc"><div class="label">${t.document}</div><div>${t.docName}</div><div style="margin-top:6px">${t.place}</div></div>
   </header>
 
   <div class="title">
-    <div><div class="label">Watch Identification</div><h1 class="serif">${escapeHtml(ctx.watchTitle)}</h1></div>
-    <div class="seal"><div class="label" style="font-size:7.5px">Reference</div><div class="serif v num">${ctx.refCode}</div></div>
+    <div><div class="label">${t.watchId}</div><h1 class="serif">${escapeHtml(ctx.watchTitle)}</h1></div>
+    <div class="seal"><div class="label" style="font-size:7.5px">${t.reference}</div><div class="serif v num">${ctx.refCode}</div></div>
   </div>
   <div class="hair"></div>
 
   ${body}
 
-  <footer><span>Aurivon — Service Protocol</span><span class="num">Ref. ${ctx.refCode}${serial ? ` · Ser. ${escapeHtml(serial)}` : ''}</span><span>Aurivon Atelier</span></footer>
+  <footer><span>${t.footer}</span><span class="num">${t.ref} ${ctx.refCode}${serial ? ` · ${t.ser} ${escapeHtml(serial)}` : ''}</span><span>Aurivon Atelier</span></footer>
 </div>
-<button class="print no-print" onclick="window.print()">Print / Export PDF</button>
+<button class="print no-print" onclick="window.print()">${t.print}</button>
+${autoPrint}
 </body>
 </html>`;
 }
