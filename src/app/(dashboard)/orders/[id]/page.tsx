@@ -402,7 +402,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const partsCost = order?.dily?.reduce((acc: number, d: OrderPartAssignment) => acc + ((d.cena_kus_zapoctena ?? 0) * d.mnozstvi), 0) || 0;
   const nakladyNum = parseFloat(nakladyOstatni) || 0;
   const totalCost = nakladyNum + partsCost + (parseFloat(nakupniCena) || 0);
-  const prodejniCena = parseFloat(cenaOdhad) || parseFloat(cenaPrace) || 0;
+  // Zisk: po prodeji ze skutečné ceny (− poplatky, € kurzem ČNB ke dni prodeje), jinak očekávaný z inzerované ceny.
+  const soldReal = stav === 'Prodano' && prodanoZa.trim() !== '';
+  const saleRate = prodanoMena === 'EUR' ? (order?.prodano_kurz ?? null) : 1;
+  const prodejniCena = soldReal
+    ? (saleRate ? ((parseFloat(prodanoZa) || 0) - (parseFloat(poplatky) || 0)) * saleRate : 0)
+    : (parseFloat(cenaOdhad) || parseFloat(cenaPrace) || 0);
+  const profitPending = soldReal && !saleRate; // € prodej, kurz doplní server po uložení
   const netProfit = prodejniCena - totalCost;
   const profitMargin = prodejniCena > 0 ? Math.round((netProfit / prodejniCena) * 100) : 0;
 
@@ -960,125 +966,98 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       {activeTab === 'market' && (
         <div className="space-y-3.5 sm:space-y-4 animate-in fade-in duration-200">
           
-          {/* Financial Overview Card - Fully Connected & Unified */}
+          {/* FINANCE — jedna karta: náklady, cena / prodej a zisk vedle sebe */}
           <Card className="p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
               <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-emerald-500" /> Finanční bilance
+                <DollarSign className="w-4 h-4 text-emerald-500" /> Finance
               </h2>
               <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-sm border ${
-                netProfit >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30'
-              }`}>
-                Marže: {profitMargin}%
+                netProfit >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30'}`}>
+                Marže: {profitPending ? '—' : `${profitMargin}%`}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-              <div>
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  {typZakazky === 'Flip' ? 'Prodejní cena' : 'Cena pro klienta'}
-                </label>
-                <div className="relative">
-                  <input 
-                    type="number" 
-                    value={cenaOdhad} 
-                    onChange={e => setCenaOdhad(e.target.value)} 
-                    placeholder="0" 
-                    className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 rounded-sm"
-                  />
-                  <span className="absolute right-3 top-2 text-xs font-mono text-[var(--text-faint)]">Kč</span>
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_12rem] lg:grid-cols-[1fr_15rem] gap-4">
+              <div className="space-y-4 min-w-0">
+                {/* Náklady */}
+                <div>
+                  <p className={FIN.sec}>Náklady</p>
+                  <div className={`grid gap-2.5 ${typZakazky === 'Flip' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
+                    {typZakazky === 'Flip' && <MoneyInput label="Nákupní cena" value={nakupniCena} onChange={setNakupniCena} placeholder="za kolik jsem koupil" />}
+                    <div>
+                      <label className={FIN.lbl}>Díly</label>
+                      <div className="h-[34px] px-3 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex items-center justify-between">
+                        <span className="text-sm font-mono font-semibold text-[var(--text-main)]">{partsCost.toLocaleString('cs-CZ')} Kč</span>
+                        <button type="button" onClick={() => setActiveTab('workbench')} className="text-[9px] uppercase tracking-wider text-blue-500 dark:text-blue-400 hover:underline font-mono">Dílna &rarr;</button>
+                      </div>
+                    </div>
+                    <MoneyInput label="Ostatní náklady" value={nakladyOstatni} onChange={setNakladyOstatni} placeholder="doprava, služby…" />
+                  </div>
+                </div>
+
+                {/* Cena a prodej */}
+                <div>
+                  <p className={FIN.sec}>{typZakazky === 'Flip' || stav === 'Prodano' ? 'Prodej' : 'Cena'}</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    <MoneyInput label={typZakazky === 'Flip' ? 'Inzerovaná cena' : 'Cena pro klienta'} value={cenaOdhad} onChange={setCenaOdhad} accent />
+                    {(typZakazky === 'Flip' || stav === 'Prodano') && (
+                      <>
+                        <div>
+                          <label className={FIN.lbl}>Prodáno za</label>
+                          <div className="flex">
+                            <input type="number" inputMode="decimal" min={0} value={prodanoZa} onChange={e => setProdanoZa(e.target.value)} placeholder="skutečná cena"
+                              className={`${FIN.inp} rounded-r-none border-r-0 min-w-0`} />
+                            <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} title="Měna prodeje (€ se přepočte kurzem ČNB ke dni prodeje)"
+                              className="h-[34px] w-14 flex-shrink-0 px-1 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm rounded-l-none">
+                              <option value="CZK">Kč</option><option value="EUR">€</option>
+                            </select>
+                          </div>
+                        </div>
+                        <MoneyInput label="Poplatky + poštovné" value={poplatky} onChange={setPoplatky} placeholder="eBay, Aukro…" unit={prodanoMena === 'EUR' ? '€' : 'Kč'} />
+                        <div>
+                          <label className={FIN.lbl}>Kde se prodalo</label>
+                          <select value={prodanoKanal} onChange={e => setProdanoKanal(e.target.value)} className={FIN.sel}>
+                            <option value="">—</option><option value="web">Web</option><option value="ebay">eBay</option><option value="aukro">Aukro</option><option value="osobne">Osobně</option><option value="jine">Jinak</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className={FIN.lbl}>Datum prodeje</label>
+                          <input type="date" value={prodanoKdy} onChange={e => setProdanoKdy(e.target.value)} className={FIN.sel} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  {stav === 'Prodano' && prodanoZa.trim() === '' && cenaOdhad && (
+                    <button type="button" onClick={() => setProdanoZa(cenaOdhad)} className="mt-2 text-[10px] text-amber-500 hover:underline">
+                      Prodalo se za inzerovanou cenu {Number(cenaOdhad).toLocaleString('cs-CZ')} Kč? Doplnit (pak Uložit)
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  Náklady na díly
-                </label>
-                <div className="px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex items-center justify-between h-[34px]">
-                  <span className="text-sm font-mono font-semibold text-[var(--text-main)]">
-                    {partsCost.toLocaleString()} Kč
+              {/* Souhrn */}
+              <div className="p-3.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex flex-col justify-between gap-3">
+                <div>
+                  <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
+                    {soldReal ? 'Skutečný zisk' : typZakazky === 'Flip' ? 'Očekávaný zisk' : 'Čistý zisk'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('workbench')}
-                    className="text-[9px] uppercase tracking-wider text-blue-500 dark:text-blue-400 hover:underline font-mono"
-                  >
-                    Dílna &rarr;
-                  </button>
+                  <span className={`text-xl font-bold font-mono ${profitPending ? 'text-[var(--text-faint)]' : netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
+                    {profitPending ? 'po uložení' : `${netProfit < 0 ? '−' : ''}${Math.abs(Math.round(netProfit)).toLocaleString('cs-CZ')} Kč`}
+                  </span>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  Ostatní náklady
-                </label>
-                <div className="relative">
-                  <input 
-                    type="number" 
-                    value={nakladyOstatni} 
-                    onChange={e => setNakladyOstatni(e.target.value)} 
-                    placeholder="0" 
-                    className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
-                  />
-                  <span className="absolute right-3 top-2 text-xs font-mono text-[var(--text-faint)]">Kč</span>
-                </div>
-              </div>
-
-              <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex flex-col justify-center">
-                <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
-                  Čistý zisk
-                </span>
-                <span className={`text-base sm:text-lg font-bold font-mono ${netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
-                  {netProfit.toLocaleString()} Kč
-                </span>
+                <dl className="text-[11px] font-mono space-y-1 border-t border-[var(--border-color)] pt-2.5">
+                  <div className="flex justify-between gap-2"><dt className="text-[var(--text-faint)] font-sans">{soldReal ? 'Příjem' : 'Cena'}</dt><dd className="text-[var(--text-main)]">{profitPending ? '—' : `${Math.round(prodejniCena).toLocaleString('cs-CZ')} Kč`}</dd></div>
+                  <div className="flex justify-between gap-2"><dt className="text-[var(--text-faint)] font-sans">Náklady</dt><dd className="text-[var(--text-main)]">−{Math.round(totalCost).toLocaleString('cs-CZ')} Kč</dd></div>
+                </dl>
+                <p className="text-[9.5px] leading-snug text-[var(--text-faint)]">
+                  {soldReal
+                    ? (prodanoMena === 'EUR' ? 'Cena prodeje minus poplatky, € kurzem ČNB ke dni prodeje.' : 'Cena prodeje minus poplatky.')
+                    : typZakazky === 'Flip' ? 'Z inzerované ceny. Po prodeji vyplňte „Prodáno za" — Hub cenu nedomýšlí.' : 'Cena pro klienta minus díly a ostatní.'}
+                </p>
               </div>
             </div>
           </Card>
-
-          {/* Nákup a prodej (flip) — skutečná čísla pro Profit AI */}
-          {(typZakazky === 'Flip' || stav === 'Prodano') && (
-            <Card className="p-4 sm:p-5 space-y-3">
-              <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2 border-b border-[var(--border-color)] pb-3">
-                <DollarSign className="w-3.5 h-3.5 text-emerald-500" /> Nákup a prodej
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {([
-                  ['Nákupní cena (Kč)', nakupniCena, setNakupniCena, 'za kolik jsem koupil'],
-                  [`Prodáno za (${prodanoMena === 'EUR' ? '€' : 'Kč'})`, prodanoZa, setProdanoZa, 'skutečná cena'],
-                  [`Poplatky + poštovné (${prodanoMena === 'EUR' ? '€' : 'Kč'})`, poplatky, setPoplatky, 'eBay, Aukro, doprava'],
-                ] as const).map(([label, value, set, ph]) => (
-                  <div key={label}>
-                    <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">{label}</label>
-                    <input type="number" inputMode="decimal" min={0} value={value} onChange={e => set(e.target.value)} placeholder={ph}
-                      className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm placeholder:text-[var(--text-faint)] placeholder:text-[11px] placeholder:font-sans" />
-                  </div>
-                ))}
-                <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Měna prodeje</label>
-                  <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} className="w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm">
-                    <option value="CZK">Kč</option><option value="EUR">€ (přepočet kurzem ČNB ke dni prodeje)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Kde se prodalo</label>
-                  <select value={prodanoKanal} onChange={e => setProdanoKanal(e.target.value)} className="w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm">
-                    <option value="">—</option><option value="web">Web</option><option value="ebay">eBay</option><option value="aukro">Aukro</option><option value="osobne">Osobně</option><option value="jine">Jinak</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Datum prodeje</label>
-                  <input type="date" value={prodanoKdy} onChange={e => setProdanoKdy(e.target.value)}
-                    className="w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm" />
-                </div>
-              </div>
-              {stav === 'Prodano' && prodanoZa.trim() === '' && cenaOdhad && (
-                <button type="button" onClick={() => setProdanoZa(cenaOdhad)} className="text-[10px] text-amber-500 hover:underline">
-                  Prodalo se za inzerovanou cenu {Number(cenaOdhad).toLocaleString('cs-CZ')} Kč? Doplnit (pak Uložit)
-                </button>
-              )}
-              <p className="text-[10px] text-[var(--text-faint)]">Datum prodeje se zapíše samo při přepnutí na Prodáno. Cenu prodeje vyplňte vy — Hub ji nedomýšlí.</p>
-            </Card>
-          )}
 
           {/* Direct Shortcut to IG Media Studio */}
           <div className="p-3.5 sm:p-4 bg-[var(--bg-card)] border border-[var(--border-strong)] rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
@@ -1225,6 +1204,27 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
+    </div>
+  );
+}
+
+// ── Finance: sdílené styly a pole s měnou ──
+const FIN = {
+  lbl: 'block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1',
+  inp: 'w-full h-[34px] px-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm placeholder:text-[var(--text-faint)] placeholder:text-[11px] placeholder:font-sans',
+  sel: 'w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm',
+  sec: 'text-[9px] uppercase tracking-[0.2em] text-[var(--text-muted)] font-semibold mb-2',
+};
+
+function MoneyInput({ label, value, onChange, placeholder = '0', unit = 'Kč', accent }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; unit?: string; accent?: boolean }) {
+  return (
+    <div>
+      <label className={FIN.lbl}>{label}</label>
+      <div className="relative">
+        <input type="number" inputMode="decimal" min={0} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+          className={`${FIN.inp} pr-9 ${accent ? 'font-bold text-emerald-600 dark:text-emerald-400 focus:border-emerald-500' : ''}`} />
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[var(--text-faint)] pointer-events-none">{unit}</span>
+      </div>
     </div>
   );
 }

@@ -89,6 +89,7 @@ export interface Order {
   stav: OrderStatus | string;
   diagnostika: string | null;
   cena_odhad: number | null;
+  prodano_kurz?: number | null;
   prijato_kdy: string | Date;
   deadline: string | Date | null;
   dokonceno_kdy: string | Date | null;

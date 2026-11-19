@@ -213,7 +213,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:flex-1 lg:min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:h-[21rem] lg:flex-none">
         
         {/* LEVÝ SLOUPEC: nákupy (kompaktně) + upozornění — dohromady stejně vysoký jako aktivita */}
         <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 lg:min-h-0">
@@ -370,7 +370,7 @@ export default function DashboardPage() {
                 ) : (
                   recentOrders.map(order => (
                     <tr key={order.id} className="hover:bg-[var(--bg-hover)] transition-colors group">
-                      <td className="px-4 sm:px-6 short:px-3 py-3 sm:py-4 short:py-2">
+                      <td className="px-4 sm:px-6 short:px-3 py-3 lg:py-2.5 short:py-2">
                         <Link href={`/orders/${order.id}`} className="block">
                           <span className="text-[11px] font-semibold tracking-widest uppercase text-[var(--text-main)] group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
                             {order.znacka} {order.model}
@@ -378,7 +378,7 @@ export default function DashboardPage() {
                           <span className="block text-[9px] text-[var(--text-faint)] uppercase tracking-widest mt-1">Zákazník: {order.zakaznik?.jmeno}</span>
                         </Link>
                       </td>
-                      <td className="px-4 sm:px-6 short:px-3 py-3 sm:py-4 short:py-2 text-center whitespace-nowrap w-28 sm:w-32 align-middle">
+                      <td className="px-4 sm:px-6 short:px-3 py-3 lg:py-2.5 short:py-2 text-center whitespace-nowrap w-28 sm:w-32 align-middle">
                         <div className="flex items-center justify-end sm:justify-center">
                           <StatusMenu value={order.stav} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
                         </div>

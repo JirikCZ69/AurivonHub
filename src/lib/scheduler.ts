@@ -74,5 +74,11 @@ export function startScheduler() {
   const webCatalog = () => import('@/lib/eshopSync').then(m => m.syncToWeb({ onlyIfChanged: true })).catch(err => console.error('[SCHEDULER] Katalog webu:', err));
   setTimeout(webCatalog, 60_000).unref?.();
   setInterval(webCatalog, 3600_000).unref?.();
+  // Profit AI → Trh: ceny sledovaných modelů z eBay.de; obnoví se jen to, co je starší ~20 h (≈ 1× denně).
+  const marketWatch = () => import('@/lib/marketWatch').then(m => m.refreshWatch()).then(r => {
+    if (r.refreshed || r.errors.length) console.log(`[SCHEDULER] Trh: obnoveno ${r.refreshed}${r.errors.length ? `, chyby: ${r.errors.join('; ')}` : ''}`);
+  }).catch(err => console.error('[SCHEDULER] Trh:', err));
+  setTimeout(marketWatch, 120_000).unref?.();
+  setInterval(marketWatch, 3600_000).unref?.();
   console.log('[SCHEDULER] Plánovač publikací a tokenů spuštěn.');
 }

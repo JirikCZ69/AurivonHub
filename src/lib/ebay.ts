@@ -555,6 +555,9 @@ export type BrowseItem = {
   itemId: string; legacyItemId?: string; title: string; itemWebUrl: string;
   price?: { value: string; currency: string }; condition?: string; seller?: { username?: string };
   itemLocation?: { country?: string };
+  buyingOptions?: string[]; currentBidPrice?: { value: string; currency: string };
+  shippingOptions?: { shippingCost?: { value: string; currency: string } }[];
+  image?: { imageUrl?: string };
 };
 
 /** item_summary/search — vrací inzerované (ne prodejní) ceny. */

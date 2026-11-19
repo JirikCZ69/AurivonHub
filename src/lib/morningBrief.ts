@@ -36,6 +36,14 @@ export type Brief = {
   sold: SoldRow[];
   totals: { count: number; revenueCzk: number; costCzk: number; marginCzk: number; avgMarginCzk: number | null; avgDays: number | null; incomplete: number };
   repairs90: { count: number; revenueCzk: number };
+  roadmap: RoadStage[];
+};
+
+/** Jedna etapa cesty k úspěchu: cíl, proč na něm záleží, kde jste teď (z dat) a konkrétní další kroky. */
+export type RoadStage = {
+  key: string; title: string; goal: string; why: string;
+  done: boolean; progress: number; metric: string;
+  steps: { text: string; href?: string }[];
 };
 
 const SNOOZE_KEY = 'brief_odlozeno';
@@ -207,5 +215,131 @@ export async function buildBrief(): Promise<Brief> {
   const repairs = orders.filter(z => z.typ_zakazky !== 'Flip' && ['Hotovo', 'Prodano'].includes(normalizeOrderState(z.stav) ?? '') && z.dokonceno_kdy && z.dokonceno_kdy >= since90);
   const repairs90 = { count: repairs.length, revenueCzk: repairs.reduce((a, z) => a + (z.cena_odhad ?? z.cena_prace ?? 0), 0) };
 
-  return { generatedAt: now.toISOString(), items: visible, snoozed: items.length - visible.length, forSale, sold, totals, repairs90 };
+  const roadmap = await buildRoadmap({ orders, forSale, sold, totals, noPurchase: noPurchase.map(n => n.id) });
+  return { generatedAt: now.toISOString(), items: visible, snoozed: items.length - visible.length, forSale, sold, totals, repairs90, roadmap };
+}
+
+// ── Cesta k úspěchu ──────────────────────────────────────────────────────
+// Etapy jdou po sobě: dokud neplatí jedna, další nemá smysl tlačit (bez čísel nejde řídit cenu, bez obratu růst).
+// Cíle jsou pevné prahy (ne data) — měřené hodnoty jsou vždy skutečné z DB.
+
+const GOAL = { soldForProof: 5, marginPct: 30, finished30: 4, posts14: 3, stale: 60, bigSales: 10, bigMargin: 2500, bigDays: 30 };
+
+async function buildRoadmap(d: {
+  orders: { id: number; typ_zakazky: string; stav: string; znacka: string; model: string | null }[];
+  forSale: ForSaleRow[]; sold: SoldRow[]; totals: Brief['totals']; noPurchase: number[];
+}): Promise<RoadStage[]> {
+  const now = Date.now();
+  const [finishedEv, posts14, assume, watch] = await Promise.all([
+    prisma.orderEvent.findMany({ where: { typ: 'STAV_ZMENA', do_stavu: 'Hotovo', vytvoreno: { gte: new Date(now - 30 * DAY) } }, select: { zakazka_id: true } }),
+    prisma.marketingAsset.count({ where: { stav: 'PUBLISHED', publikovano_kdy: { gte: new Date(now - 14 * DAY) } } }),
+    import('@/lib/marketWatch').then(m => m.getAssumptions()).catch(() => ({ cilZisk: 1000 })),
+    import('@/lib/marketWatch').then(async m => {
+      const { latestSnapshot } = await import('@/lib/marketPrices');
+      const list = await m.getWatchlist();
+      return Promise.all(list.map(async q => ({ q, s: await latestSnapshot(q) })));
+    }).catch(() => [] as { q: string; s: null }[]),
+  ]);
+  const { titleMatches } = await import('@/lib/marketPrices');
+  const stages: RoadStage[] = [];
+  const flips = d.orders.filter(z => z.typ_zakazky === 'Flip');
+
+  // 1) Znát svá čísla.
+  const soldNoPrice = d.sold.filter(s => s.missing.includes('cena prodeje'));
+  const holes = new Set([...d.noPurchase, ...soldNoPrice.map(s => s.id)]);
+  const flipsTotal = Math.max(1, flips.length);
+  stages.push({
+    key: 'data', title: 'Znát svá čísla',
+    goal: 'U každého flipu nákupní cena, u každého prodeje skutečná prodejní cena a kanál.',
+    why: 'Bez nich nevíte, které hodinky vydělávají a které jen zabírají čas — každé další rozhodnutí by bylo naslepo.',
+    done: holes.size === 0, progress: 1 - holes.size / flipsTotal,
+    metric: holes.size === 0 ? `všech ${flips.length} flipů má čísla` : `${flips.length - holes.size} z ${flips.length} flipů má úplná čísla`,
+    // Jeden krok na zakázku (co všechno u ní chybí).
+    steps: [...holes].map(id => {
+      const z = d.orders.find(o => o.id === id);
+      const need = [d.noPurchase.includes(id) && 'nákupní cena', soldNoPrice.some(s => s.id === id) && 'za kolik a kde se prodalo'].filter(Boolean).join(' + ');
+      return { text: `${z ? titleOf(z) : `#${id}`}: ${need}`, href: `/orders/${id}?tab=market` };
+    }).slice(0, 6),
+  });
+
+  // 2) Nic neleží ladem.
+  const hotovoFlips = flips.filter(z => normalizeOrderState(z.stav) === 'Hotovo');
+  const oneChannel = d.forSale.filter(r => !r.channels.ebay && !r.channels.aukro);
+  const noPhoto = d.forSale.filter(r => !r.channels.webPhoto);
+  const stale = d.forSale.filter(r => (r.days ?? 0) >= GOAL.stale);
+  const idleProblems = hotovoFlips.length + oneChannel.length + noPhoto.length + stale.length;
+  const idleBase = Math.max(1, hotovoFlips.length + d.forSale.length * 3);
+  const idleSteps: RoadStage['steps'] = [
+    ...hotovoFlips.map(z => ({ text: `${titleOf(z)}: hotové → přepnout na Na prodej`, href: `/orders/${z.id}` })),
+    ...noPhoto.map(r => ({ text: `${r.title}: nahrát fotku na web`, href: `/orders/${r.id}?tab=market` })),
+    ...oneChannel.map(r => ({ text: `${r.title}: vystavit i na eBay.de / Aukro (teď jen web)`, href: `/orders/${r.id}?tab=market` })),
+    ...stale.map(r => ({ text: `${r.title}: ${r.days} dní bez prodeje → upravit cenu nebo fotky`, href: `/orders/${r.id}?tab=market` })),
+  ];
+  // Kusy na prodej výrazně pod mediánem eBay.de (sledované modely) — možná zbytečně levně.
+  for (const r of d.forSale) {
+    const z = d.orders.find(o => o.id === r.id);
+    const hit = z && watch.find(w => w.s?.median_eur != null && w.s.kurz_czk && w.s.pocet >= 5 && titleMatches(`${z.znacka} ${z.model ?? ''}`, w.q));
+    if (hit?.s && r.askCzk != null) {
+      const med = hit.s.median_eur! * hit.s.kurz_czk!;
+      if (r.askCzk < med * 0.75) idleSteps.push({ text: `${r.title}: inzerováno ${czk(r.askCzk)}, na eBay.de je medián ${czk(med)} — zvažte vyšší cenu (aspoň na eBay)`, href: `/orders/${r.id}?tab=market` });
+    }
+  }
+  stages.push({
+    key: 'flow', title: 'Nic neleží ladem',
+    goal: `Hotové flipy hned na prodej, každý kus na webu s fotkou i na eBay.de / Aukru, nic přes ${GOAL.stale} dní.`,
+    why: 'Peníze v hodinkách na stole nevydělávají. Rychlý obrat = víc nákupů ze stejného kapitálu.',
+    done: idleProblems === 0 && idleSteps.length === 0, progress: Math.max(0, 1 - idleProblems / idleBase),
+    metric: d.forSale.length || hotovoFlips.length
+      ? `${d.forSale.length} na prodej · ${hotovoFlips.length} hotových neprodávaných · ${oneChannel.length} jen na webu`
+      : 'nic hotového neleží',
+    steps: idleSteps.slice(0, 6),
+  });
+
+  // 3) Zisk na kus prokázaný čísly.
+  const t = d.totals;
+  const avgPct = t.revenueCzk > 0 ? (t.marginCzk / t.revenueCzk) * 100 : null;
+  const proofOk = t.count >= GOAL.soldForProof && (t.avgMarginCzk ?? 0) >= assume.cilZisk && (avgPct ?? 0) >= GOAL.marginPct;
+  stages.push({
+    key: 'margin', title: 'Zisk na kus, ne jen obrat',
+    goal: `${GOAL.soldForProof} prodejů s úplnými čísly, průměrně ≥ ${czk(assume.cilZisk)} a ≥ ${GOAL.marginPct} % na kus.`,
+    why: 'Až budete mít ověřeno, kolik na kusu reálně zbyde, víte, za kolik smíte nakupovat — a co nekupovat vůbec.',
+    done: proofOk, progress: Math.min(1, t.count / GOAL.soldForProof),
+    metric: t.count ? `${t.count} úplných prodejů · průměr ${czk(t.avgMarginCzk ?? 0)}${avgPct != null ? ` (${Math.round(avgPct)} %)` : ''}` : 'zatím žádný prodej s úplnými čísly',
+    steps: [
+      { text: 'Nakupujte jen pod „max. nákup" z tabulky Trh (počítá s vašimi náklady a cílovým ziskem).' },
+      { text: 'Před nákupem vložte inzerát do Nákupního poradce — ukáže varovné signály a strop ceny.' },
+      ...(t.count && (avgPct ?? 0) < GOAL.marginPct ? [{ text: `Marže ${Math.round(avgPct ?? 0)} % je pod cílem — zdražte nebo kupujte levněji, ne víc kusů.` }] : []),
+    ],
+  });
+
+  // 4) Stálý rytmus dílny a obsahu.
+  const finished30 = new Set(finishedEv.map(e => e.zakazka_id)).size;
+  const rhythmOk = finished30 >= GOAL.finished30 && posts14 >= GOAL.posts14;
+  stages.push({
+    key: 'rhythm', title: 'Stálý rytmus',
+    goal: `≥ ${GOAL.finished30} hotové hodinky za 30 dní a ≥ ${GOAL.posts14} příspěvky na IG za 14 dní.`,
+    why: 'Pravidelný výstup dělá z koníčku byznys: plynulý příjem, a každý servis je zároveň obsah, který přivádí zákazníky.',
+    done: rhythmOk, progress: Math.min(1, (Math.min(1, finished30 / GOAL.finished30) + Math.min(1, posts14 / GOAL.posts14)) / 2),
+    metric: `dokončeno za 30 dní: ${finished30} · příspěvky na IG za 14 dní: ${posts14}`,
+    steps: [
+      ...(finished30 < GOAL.finished30 ? [{ text: 'Mějte na ponku vždy 2–3 rozdělané kusy, ať čekání na díly nezastaví práci.', href: '/orders' }] : []),
+      ...(posts14 < GOAL.posts14 ? [{ text: 'Natáčejte každý servis — Hub z něj sám nastříhá reel do IG Návrhů.', href: '/media' }] : []),
+    ],
+  });
+
+  // 5) Další úroveň.
+  const bigOk = t.count >= GOAL.bigSales && (t.avgMarginCzk ?? 0) >= GOAL.bigMargin && (t.avgDays ?? 999) <= GOAL.bigDays;
+  stages.push({
+    key: 'scale', title: 'Další úroveň',
+    goal: `${GOAL.bigSales}+ prodejů, průměr ≥ ${czk(GOAL.bigMargin)} na kus, prodej do ${GOAL.bigDays} dní.`,
+    why: 'S ověřenou marží a obratem se vyplatí dražší modely (víc zisku na stejnou práci) a servis pro cizí zákazníky jako stálý příjem.',
+    done: bigOk, progress: Math.min(1, t.count / GOAL.bigSales),
+    metric: `${t.count}/${GOAL.bigSales} prodejů${t.avgDays != null ? ` · průměrně ${Math.round(t.avgDays)} dní do prodeje` : ''}`,
+    steps: [
+      { text: 'Postupně přidávejte do Trhu dražší modely a kupujte ty s největším prostorem.' },
+      { text: 'Vlastní doména pro web → sledování zakázek /track pro zákazníky veřejně.' },
+    ],
+  });
+
+  return stages;
 }
