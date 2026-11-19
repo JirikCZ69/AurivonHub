@@ -11,6 +11,9 @@
  *    access token platí ~2 h, refresh token ~18 měsíců.
  *  - Sandbox: stejné API na api.sandbox.ebay.com / auth.sandbox.ebay.com se sandbox klíči a testovacím uživatelem.
  *  - Inzeráty vytvořené přes Inventory API nejdou upravovat v Seller Hubu — jen přes API.
+ *  - Fotky: imageUrls z vlastního serveru eBay NEkopíruje (inzerát na ně jen odkazuje — ověřeno 19. 11. 2026,
+ *    podepsané odkazy se nenačítaly). Proto se fotky nahrají souborem přes Media API (create_image_from_file)
+ *    na eBay Picture Services a do inzerátu jdou adresy i.ebayimg.com. Hub nemusí být z internetu vidět.
  *
  * Tajné klíče jen v .env.local: EBAY_APP_ID (Client ID), EBAY_CERT_ID (Client Secret), EBAY_RU_NAME,
  * EBAY_ENV=sandbox|production. Refresh token a nastavení (marketplace, policies, lokace) v DB
@@ -22,7 +25,8 @@ import { parseTimegrapher } from '@/lib/protocol';
 import { diagnosticLines } from '@/lib/orderFacts';
 import { movementOf } from '@/lib/aukro';
 import { recordOrderEvent } from '@/lib/orderEvents';
-import { signedPhotoFullUrl } from '@/lib/instagram';
+import fs from 'fs';
+import path from 'path';
 
 export const EBAY_SCOPES = [
   'https://api.ebay.com/oauth/api_scope/sell.inventory',
@@ -63,6 +67,7 @@ export function ebayEnv(): 'sandbox' | 'production' {
   return process.env.EBAY_ENV === 'production' ? 'production' : 'sandbox';
 }
 const apiBase = () => (ebayEnv() === 'production' ? 'https://api.ebay.com' : 'https://api.sandbox.ebay.com');
+const mediaBase = () => (ebayEnv() === 'production' ? 'https://apim.ebay.com' : 'https://apim.sandbox.ebay.com');
 const authBase = () => (ebayEnv() === 'production' ? 'https://auth.ebay.com' : 'https://auth.sandbox.ebay.com');
 
 function credentials() {
@@ -407,6 +412,39 @@ export function buildEbayPreview(o: EbayOrder, settings: Partial<EbaySettings>, 
   };
 }
 
+const IMAGE_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic' };
+
+/** Nahraje fotky zakázky na eBay Picture Services (Media API) a vrátí jejich adresy i.ebayimg.com v daném pořadí. */
+async function uploadPhotos(fotky: Fotka[], ids: number[]): Promise<string[]> {
+  const token = await accessToken();
+  const publicDir = path.join(process.cwd(), 'public');
+  const urls: string[] = [];
+  for (const id of ids) {
+    const f = fotky.find(x => x.id === id);
+    if (!f) continue;
+    const disk = path.join(publicDir, ...f.url_cesta.replace(/^[/\\]+/, '').split(/[/\\]/));
+    if (!disk.startsWith(publicDir + path.sep) || !fs.existsSync(disk)) throw new EbayError(`Fotka ${id} chybí na disku`);
+    const type = IMAGE_TYPES[path.extname(disk).toLowerCase()];
+    if (!type) throw new EbayError(`Fotka ${id}: nepodporovaný formát ${path.extname(disk)}`);
+    const form = new FormData();
+    form.append('image', new Blob([fs.readFileSync(disk)], { type }), path.basename(disk));
+    const res = await fetch(`${mediaBase()}/commerce/media/v1_beta/image/create_image_from_file`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': 'en-US' },
+      body: form,
+      signal: AbortSignal.timeout(60_000),
+    });
+    const data = await res.json().catch(() => ({})) as { imageUrl?: string } & EbayApiError;
+    if (!res.ok || !data.imageUrl) {
+      const msg = (data.errors || []).map(e => e.longMessage || e.message).filter(Boolean).join(' | ') || `HTTP ${res.status}`;
+      throw new EbayError(`eBay (nahrání fotky ${id}): ${msg}`, res.status >= 500 ? 502 : 400);
+    }
+    urls.push(data.imageUrl);
+  }
+  if (!urls.length) throw new EbayError('Žádná fotka se nenahrála');
+  return urls;
+}
+
 /**
  * Vystavení schváleného náhledu. Ochrana proti dvojímu vystavení: atomický zámek ebay_stav=PUBLISHING
  * (projde jen ze stavu bez inzerátu / po chybě / po stažení) a unikátní ebayItemId v DB.
@@ -430,10 +468,11 @@ export async function publishToEbay(orderId: number, price: number): Promise<{ l
   const s = status.settings as EbaySettings;
   const lang = MARKETPLACES[s.marketplaceId].lang;
   try {
+    const imageUrls = await uploadPhotos(order.fotky, p.photoIds);
     await api('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(p.sku)}`, {
       availability: { shipToLocationAvailability: { quantity: 1 } },
       condition: p.condition,
-      product: { title: p.title, description: p.description, aspects: p.aspects, imageUrls: p.photoIds.map(signedPhotoFullUrl) },
+      product: { title: p.title, description: p.description, aspects: p.aspects, imageUrls },
     }, lang);
 
     const offerBody = {
