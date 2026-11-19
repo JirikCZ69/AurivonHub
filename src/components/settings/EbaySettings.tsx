@@ -23,6 +23,7 @@ export function EbaySettings() {
   const [form, setForm] = useState<Status['settings']>({});
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState('');
+  const [loc, setLoc] = useState({ city: '', postalCode: '', country: 'CZ' });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
 
@@ -122,8 +123,21 @@ export function EbaySettings() {
           {sel('paymentPolicyId', setup?.payment, 'Platební podmínky')}
           {sel('returnPolicyId', setup?.return, 'Podmínky vrácení')}
           {sel('fulfillmentPolicyId', setup?.fulfillment, 'Doprava')}
+          {setup && !setup.locations.length && (
+            <div className="sm:col-span-2 border border-[var(--border-color)] rounded-sm p-3 space-y-2">
+              <p className="text-[10.5px] text-[var(--text-muted)]">Nová lokace zboží (odkud hodinky posíláte). Kupující uvidí jen město a zemi.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_5rem_auto] gap-2">
+                <input value={loc.city} onChange={e => setLoc({ ...loc, city: e.target.value })} className={inputCls} placeholder="Město" />
+                <input value={loc.postalCode} onChange={e => setLoc({ ...loc, postalCode: e.target.value })} className={inputCls} placeholder="PSČ" inputMode="numeric" />
+                <input value={loc.country} onChange={e => setLoc({ ...loc, country: e.target.value.toUpperCase().slice(0, 2) })} className={inputCls} placeholder="CZ" />
+                <button type="button" disabled={busy || !loc.city.trim() || !loc.postalCode.trim() || loc.country.length !== 2}
+                  onClick={async () => { const d = await post({ action: 'location', ...loc }, 'Lokace vytvořena.'); if (d?.key) { setSetup({ ...setup, locations: [{ id: d.key, name: `Aurivon ${loc.city}, ${loc.country}` }] }); setForm(f => ({ ...f, merchantLocationKey: d.key })); } }}
+                  className={`${btnCls} border border-[var(--border-strong)] text-[var(--text-main)]`}>Vytvořit lokaci</button>
+              </div>
+            </div>
+          )}
           <div className="sm:col-span-2 flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !form.marketplaceId} onClick={async () => { const d = await post({ action: 'setup', marketplaceId: form.marketplaceId }); if (d) { setSetup(d); if (d.errors?.length) setMsg({ kind: 'error', text: d.errors.join(' | ') }); } }} className={`${btnCls} border border-[var(--border-strong)] text-[var(--text-main)]`}>
+            <button type="button" disabled={busy || !form.marketplaceId} onClick={async () => { const d = await post({ action: 'setup', marketplaceId: form.marketplaceId }); if (d) { setSetup(d); if (d.errors?.length) setMsg({ kind: 'error', text: d.errors.join('\n') }); } }} className={`${btnCls} border border-[var(--border-strong)] text-[var(--text-main)]`}>
               {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Načíst z účtu eBay
             </button>
             <button type="button" disabled={busy} onClick={() => post({ action: 'settings', ...form }, 'Uloženo.')} className={`${btnCls} bg-blue-600 hover:bg-blue-500 text-white`}>Uložit</button>
@@ -132,7 +146,7 @@ export function EbaySettings() {
       )}
 
       {msg && (
-        <p role="status" className={`text-[11px] flex items-center gap-1.5 ${msg.kind === 'ok' ? 'text-emerald-500' : 'text-red-400'}`}>
+        <p role="status" className={`text-[11px] flex items-start gap-1.5 whitespace-pre-line ${msg.kind === 'ok' ? 'text-emerald-500' : 'text-red-400'}`}>
           {msg.kind === 'ok' ? <Check className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {msg.text}
         </p>
       )}

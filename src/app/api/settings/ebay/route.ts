@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { authorizeUrl, disconnectEbay, EbayError, exchangeCode, fetchAccountSetup, getEbayStatus, MARKETPLACES, saveEbaySettings } from '@/lib/ebay';
+import { authorizeUrl, createLocation, disconnectEbay, EbayError, exchangeCode, fetchAccountSetup, getEbayStatus, MARKETPLACES, saveEbaySettings } from '@/lib/ebay';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +42,12 @@ export async function POST(request: Request) {
         if (!code) return NextResponse.json({ error: 'V adrese není kód (parametr code=…). Zkopírujte celou adresu stránky po souhlasu.' }, { status: 400 });
         await exchangeCode(code);
         return NextResponse.json({ status: await getEbayStatus() });
+      }
+      case 'location': {
+        const st = await getEbayStatus();
+        if (!st.connected) return NextResponse.json({ error: 'Nejdřív propojte účet eBay' }, { status: 409 });
+        const key = await createLocation({ city: String(body.city || ''), postalCode: String(body.postalCode || ''), country: String(body.country || 'CZ') });
+        return NextResponse.json({ ok: true, key, status: await getEbayStatus() });
       }
       case 'setup': {
         const st = await getEbayStatus();

@@ -213,6 +213,28 @@ async function api<T = unknown>(method: string, path: string, body?: unknown, la
   return { status: res.status, data: data as T };
 }
 
+/**
+ * Lokace zboží (Inventory API) — eBay ji na webu nenabízí, zakládá se jen přes API. Stačí město, PSČ a země
+ * (kupujícím se ukazuje jen město / země). Klíč je pevný „aurivon-<psč>"; existující se nepřepisuje.
+ */
+export async function createLocation(input: { city: string; postalCode: string; country: string }) {
+  const city = input.city.replace(/\s+/g, ' ').trim().slice(0, 64);
+  const postalCode = input.postalCode.replace(/\s+/g, '').slice(0, 12);
+  const country = input.country.toUpperCase();
+  if (!city || !/^[0-9A-Z-]{3,12}$/i.test(postalCode) || !/^[A-Z]{2}$/.test(country)) {
+    throw new EbayError('Vyplňte město, PSČ a zemi (např. CZ).', 400);
+  }
+  const key = `aurivon-${postalCode.toLowerCase()}`;
+  await api('POST', `/sell/inventory/v1/location/${encodeURIComponent(key)}`, {
+    location: { address: { city, postalCode, country } },
+    locationTypes: ['WAREHOUSE'],
+    name: `Aurivon ${city}`,
+    merchantLocationStatus: 'ENABLED',
+  });
+  await saveEbaySettings({ merchantLocationKey: key });
+  return key;
+}
+
 /** Pomocník pro Nastavení: business policies a lokace z účtu (ID se pak jen vyberou). */
 export async function fetchAccountSetup(marketplaceId: string) {
   const q = `?marketplace_id=${encodeURIComponent(marketplaceId)}`;
@@ -230,7 +252,7 @@ export async function fetchAccountSetup(marketplaceId: string) {
     ? 'Účet nemá zapnuté Business Policies (podmínky prodeje). Zapněte je na eBay (Seller Hub → Konto → Business policies) a vytvořte platbu, vrácení a dopravu — pak znovu „Načíst z účtu eBay".'
     : m;
   const errors = [...new Set([err(pay), err(ret), err(ful), err(loc)].filter((m): m is string => !!m).map(czech))];
-  if (val(loc) && !locations.length) errors.push('Lokace zboží zatím žádná — zakládá se přes API (eBay ji na webu nenabízí); Hub ji vytvoří z města, PSČ a země odeslání.');
+  if (val(loc) && !locations.length) errors.push('Lokace zboží zatím žádná — eBay ji na webu nenabízí; vytvořte ji výše (město, PSČ, země odeslání).');
   return {
     payment: (val(pay)?.paymentPolicies || []).map(p => ({ id: p.paymentPolicyId, name: p.name })),
     return: (val(ret)?.returnPolicies || []).map(p => ({ id: p.returnPolicyId, name: p.name })),
