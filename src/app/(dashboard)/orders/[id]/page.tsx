@@ -11,6 +11,7 @@ import {
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { RecordingPanel } from '@/components/RecordingPanel';
 import { AIListingGenerator } from '@/components/AIListingGenerator';
+import { OfferPanel } from '@/components/OfferPanel';
 import { Card } from '@/components/ui/Card';
 
 const CustomToggle = ({ 
@@ -596,6 +597,16 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             </Card>
 
+            {/* Cenová nabídka pro zákazníka (schválení na /track) */}
+            <OfferPanel
+              orderId={order.id}
+              parts={(order.dily || []).filter((d: { dil?: unknown }) => d.dil).map((d: { dil: { nazev: string; prodejni_cena: number | null }; mnozstvi: number; cena_kus_zapoctena: number | null }) => ({
+                nazev: d.dil.nazev,
+                mnozstvi: d.mnozstvi || 1,
+                cena: Number(d.cena_kus_zapoctena ?? d.dil.prodejni_cena ?? 0) || 0,
+              }))}
+            />
+
             {/* Parts Used from Inventory */}
             <Card className="space-y-3 p-5">
               <div className="flex justify-between items-center border-b border-[var(--border-color)] pb-2.5">
@@ -1075,7 +1086,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <AIListingGenerator
               orderId={parseInt(id)}
               initialEbayId={order?.ebayItemId}
-              initialChronoId={order?.chrono24Id}
               initialIgUrl={order?.instagramUrl}
             />
           )}

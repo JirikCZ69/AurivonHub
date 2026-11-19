@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getPublishAlerts } from '@/lib/publishAlerts';
+import { getOrderAlerts } from '@/lib/orderAlerts';
 
 export const dynamic = 'force-dynamic';
 
-/** Problémy s publikací pro lištu nahoře (bez vedlejších efektů, UI ji čte každou minutu). */
+/** Upozornění pro lištu nahoře: problémy s publikací + rozhodnutí zákazníků (bez vedlejších efektů, UI ji čte každou minutu). */
 export async function GET() {
-  try {
-    return NextResponse.json({ alerts: await getPublishAlerts() });
-  } catch (err) {
-    console.error('[Alerts]', err);
-    return NextResponse.json({ alerts: [] });
-  }
+  const [pub, ord] = await Promise.all([
+    getPublishAlerts().catch((err) => { console.error('[Alerts] publish', err); return []; }),
+    getOrderAlerts().catch((err) => { console.error('[Alerts] orders', err); return []; }),
+  ]);
+  return NextResponse.json({ alerts: [...ord, ...pub] });
 }

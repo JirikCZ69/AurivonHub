@@ -98,6 +98,7 @@ model Zakazka {
   marketing_assets MarketingAsset[]
   zaznamy       Zaznam[]
   studio_znacky StudioZnacka[]
+  nabidky       Nabidka[]
 }
 
 model Fotka {
@@ -308,4 +309,31 @@ model Nastaveni {
   klic     String   @id
   hodnota  String
   upraveno DateTime @updatedAt
+}
+
+/// Cenová nabídka zákazníkovi (schvaluje se na /track/<token>). Odeslaná verze je neměnná —
+/// každá změna = nová verze, kterou musí zákazník schválit znovu.
+model Nabidka {
+  id              Int       @id @default(autoincrement())
+  zakazka_id      Int
+  zakazka         Zakazka   @relation(fields: [zakazka_id], references: [id], onDelete: Cascade)
+  verze           Int
+  stav            String    @default("KONCEPT") // KONCEPT, ODESLANO, SCHVALENO, ODMITNUTO, NAHRAZENO, ZRUSENO
+  polozky_json    String    // [{typ:"prace"|"dil", popis, mnozstvi, cena_kus}]
+  cena_celkem     Float
+  mena            String    @default("CZK")
+  termin          DateTime? // předpokládané dokončení
+  platnost_do     DateTime? // do kdy lze nabídku schválit
+  poznamka        String?
+  obsah_hash      String?   // SHA-256 obsahu v okamžiku odeslání (doklad, co přesně zákazník viděl)
+  vytvoreno       DateTime  @default(now())
+  odeslano_kdy    DateTime?
+  rozhodnuto_kdy  DateTime?
+  duvod_odmitnuti String?
+  doklad_ip       String?
+  doklad_ua       String?
+  videno_kdy      DateTime? // hodinář potvrdil upozornění v liště
+
+  @@unique([zakazka_id, verze])
+  @@index([stav])
 }

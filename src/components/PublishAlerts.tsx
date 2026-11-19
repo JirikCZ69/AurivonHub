@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RotateCcw, X } from 'lucide-react';
 
 type Alert = {
-  key: string; kind: 'FAILED' | 'OVERDUE' | 'STUCK' | 'BLOCKED'; assetId: number | null;
+  key: string; kind: 'FAILED' | 'OVERDUE' | 'STUCK' | 'BLOCKED' | 'OFFER_OK' | 'OFFER_NO' | 'DELIST'; assetId: number | null;
   title: string; detail: string; retry: boolean; interrupted?: boolean;
+  href?: string; hrefLabel?: string;               // odkaz místo „IG Návrhy" (zakázka, inzerát…)
+  ack?: { url: string; body: Record<string, unknown> }; // potvrzení se ukládá v Hubu (platí na všech zařízeních)
 };
 
 const HIDDEN_KEY = 'aurivon_hidden_alerts';
@@ -60,21 +62,29 @@ export function PublishAlerts() {
     }
   };
 
-  const hide = (key: string) => { const v = [...hidden, key]; setHidden(v); writeHidden(v); };
+  const hide = (a: Alert) => {
+    const v = [...hidden, a.key]; setHidden(v); writeHidden(v);
+    if (a.ack) {
+      fetch(a.ack.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a.ack.body) })
+        .catch(() => { /* zkusí se při dalším křížku */ });
+    }
+  };
   const visible = alerts.filter(a => !hidden.includes(a.key));
   if (!visible.length && !result) return null;
 
   return (
     <div className="flex-shrink-0 border-b border-[var(--border-color)]">
       {visible.map(a => {
-        const red = a.kind === 'FAILED' || a.kind === 'BLOCKED';
+        const red = a.kind === 'FAILED' || a.kind === 'BLOCKED' || a.kind === 'OFFER_NO';
+        const green = a.kind === 'OFFER_OK';
+        const Icon = green ? CheckCircle2 : AlertTriangle;
         return (
           <div
             key={a.key}
-            className={`flex items-start gap-2 px-3 sm:px-4 py-1.5 text-[11px] ${red ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
+            className={`flex items-start gap-2 px-3 sm:px-4 py-1.5 text-[11px] ${green ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : red ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'}`}
             role="alert"
           >
-            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden />
+            <Icon className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden />
             <div className="flex-1 min-w-0">
               <p className="font-semibold leading-tight truncate">{a.title}</p>
               <p className="text-[10px] leading-snug opacity-90 line-clamp-2 break-words">{a.detail}</p>
@@ -91,10 +101,16 @@ export function PublishAlerts() {
                   {busy === a.assetId ? 'Odesílám…' : 'Zkusit znovu'}
                 </button>
               )}
-              <Link href="/media" className="h-6 px-2 hidden sm:flex items-center text-[9.5px] font-semibold uppercase tracking-wider border border-current/40 hover:bg-current/10">
-                IG Návrhy
-              </Link>
-              <button type="button" onClick={() => hide(a.key)} className="h-6 w-6 flex items-center justify-center hover:bg-current/10 touch-manipulation" title="Skrýt (do další chyby)">
+              {a.href ? (
+                <a href={a.href} target={a.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="h-6 px-2 flex items-center text-[9.5px] font-semibold uppercase tracking-wider border border-current/40 hover:bg-current/10 touch-manipulation">
+                  {a.hrefLabel || 'Otevřít'}
+                </a>
+              ) : (
+                <Link href="/media" className="h-6 px-2 hidden sm:flex items-center text-[9.5px] font-semibold uppercase tracking-wider border border-current/40 hover:bg-current/10">
+                  IG Návrhy
+                </Link>
+              )}
+              <button type="button" onClick={() => hide(a)} className="h-6 w-6 flex items-center justify-center hover:bg-current/10 touch-manipulation" title={a.ack ? 'Beru na vědomí' : 'Skrýt (do další chyby)'}>
                 <X className="w-3.5 h-3.5" aria-hidden />
               </button>
             </div>

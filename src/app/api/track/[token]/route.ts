@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { normalizeOrderState, ORDER_STATE_LABEL } from '@/lib/orderStates';
 import { parseTimegrapher } from '@/lib/protocol';
+import { clientIp, publicOffer, rateLimit } from '@/lib/offers';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 
@@ -17,9 +18,13 @@ const STEP: Record<string, number> = {
   'Prodano': 5,
 };
 
-export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     const { token } = await params;
+    // Hádání tokenů: max 60 dotazů za minutu z jedné IP.
+    if (!rateLimit(`track:${clientIp(request)}`, 60, 60_000)) {
+      return NextResponse.json({ error: 'Příliš mnoho požadavků' }, { status: 429 });
+    }
     if (!token || !TOKEN_RE.test(token)) {
       return NextResponse.json({ error: 'Zakázka s tímto kódem nebyla nalezena' }, { status: 404 });
     }
@@ -64,6 +69,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         : null,
       hasProtocol: completed,
       protocolUrl: completed ? `/api/track/${token}/protocol` : null,
+      offer: await publicOffer(order.id),
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Tracking API error:', error);

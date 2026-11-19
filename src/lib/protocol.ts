@@ -9,11 +9,13 @@
  * vypisují tak, jak je hodinář zapsal — nic se nepřekládá ani nedomýšlí.
  * Zásady: žádná vymyšlená data, plně offline (styly inline, fonty se systémovým fallbackem), vše escapované.
  */
-import type { Dil, Zakazka, ZakazkaDil, Zakaznik } from '@prisma/client';
+import type { Dil, Nabidka, Zakazka, ZakazkaDil, Zakaznik } from '@prisma/client';
 
 export type ProtocolOrder = Zakazka & {
   zakaznik?: Zakaznik | null;
   dily?: (ZakazkaDil & { dil: Dil | null })[];
+  /** Schválené nabídky (stačí poslední) — blok „Schválená nabídka" se vypíše, jen když existuje. */
+  nabidky?: Nabidka[];
 };
 
 export type ProtocolLang = 'cs' | 'en';
@@ -38,6 +40,8 @@ const TEXTS = {
     warranty: 'Warranty', warrantyText: '12 months mechanical warranty on regulation and movement functionality.',
     signature: 'Signature', role: 'Watchmaker, Aurivon Atelier', dateAuth: 'Date of Authorization', atelierPlace: 'Aurivon Atelier, Czech Republic',
     footer: 'Aurivon — Service Protocol', ref: 'Ref.', ser: 'Ser.', print: 'Print / Export PDF',
+    offer: 'Approved Estimate', item: 'Item', qty: 'Qty', price: 'Amount', total: 'Total', labour: 'Labour', part: 'Part',
+    offerApproved: (v: number, d: string) => `Version ${v} · approved by client ${d}`,
   },
   cs: {
     htmlTitle: 'Servisní protokol', atelier: 'Hodinářský ateliér', document: 'Dokument',
@@ -57,6 +61,8 @@ const TEXTS = {
     warranty: 'Záruka', warrantyText: 'Záruka 12 měsíců na seřízení a funkčnost strojku.',
     signature: 'Podpis', role: 'Hodinář, Aurivon Atelier', dateAuth: 'Datum vystavení', atelierPlace: 'Aurivon Atelier, Česká republika',
     footer: 'Aurivon — Servisní protokol', ref: 'Č.', ser: 'V. č.', print: 'Tisk / Uložit PDF',
+    offer: 'Schválená nabídka', item: 'Položka', qty: 'Množství', price: 'Částka', total: 'Celkem', labour: 'Práce', part: 'Díl',
+    offerApproved: (v: number, d: string) => `Verze ${v} · schváleno zákazníkem ${d}`,
   },
 };
 type T = typeof TEXTS.en;
@@ -246,6 +252,26 @@ function moduleCondition(c: Ctx): string {
   ].join(''));
 }
 
+/** Schválená nabídka — položky a cena tak, jak je zákazník schválil na /track (jen když existuje). */
+function moduleOffer(c: Ctx): string {
+  const o = (c.order.nabidky || []).filter(n => n.stav === 'SCHVALENO').sort((a, b) => b.verze - a.verze)[0];
+  if (!o) return '';
+  let items: { typ?: string; popis?: string; mnozstvi?: number; cena_kus?: number }[] = [];
+  try { items = JSON.parse(o.polozky_json || '[]'); } catch { items = []; }
+  items = items.filter(i => i && i.popis);
+  if (!items.length) return '';
+  const t = c.t, L = c.lang;
+  const cur = o.mena === 'EUR' ? '€' : L === 'cs' ? 'Kč' : 'CZK';
+  const money = (n: number) => `${n.toLocaleString(L === 'cs' ? 'cs-CZ' : 'en-GB', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })} ${cur}`;
+  const rows = items.map(i => {
+    const q = Number(i.mnozstvi) || 1, p = Number(i.cena_kus) || 0;
+    return `<tr><td class="pos">${escapeHtml(i.popis)}<span class="kind"> · ${i.typ === 'dil' ? t.part : t.labour}</span></td><td>${fmtN(L, q, Number.isInteger(q) ? 0 : 2)}</td><td class="amt">${money(q * p)}</td></tr>`;
+  }).join('');
+  const table = `<table class="offer"><thead><tr><th class="pos">${t.item}</th><th>${t.qty}</th><th class="amt">${t.price}</th></tr></thead><tbody>${rows}
+    <tr class="total"><td class="pos">${t.total}</td><td></td><td class="amt">${money(o.cena_celkem)}</td></tr></tbody></table>`;
+  return section(t.offer, table, escapeHtml(t.offerApproved(o.verze, formatDate(o.rozhodnuto_kdy))));
+}
+
 /** Vibrograf — po servisu (hlavní čísla), a pokud je i vstupní měření, srovnání před / po po polohách. */
 function moduleTimegrapher(c: Ctx): string {
   const t = c.t, L = c.lang;
@@ -308,6 +334,7 @@ const MODULES: ((c: Ctx) => string)[] = [
   moduleIdentification,
   moduleService,
   moduleCondition,
+  moduleOffer,
   moduleTimegrapher,
   moduleTerms,
   moduleSignature,
@@ -382,6 +409,8 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
   th, td { text-align: center; padding: 4px; border-bottom: 1px solid rgba(0,0,0,.15); }
   th { font-weight: 500; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; } th.sub { font-size: 8px; color: #555; }
   td.pos { text-align: left; } td.before { color: #666; }
+  table.offer th.pos { text-align: left; } table.offer .amt { text-align: right; white-space: nowrap; } table.offer .kind { color: #666; font-size: 9.5px; }
+  table.offer tr.total td { border-top: 1px solid #000; border-bottom: 0; font-weight: 600; padding-top: 6px; }
   .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px; }
   .sign .line { height: 48px; border-bottom: 1px solid #000; }
   .sign .who { font-size: 12px; margin-top: 8px; font-weight: 500; } .sign .sub { font-size: 10px; }
