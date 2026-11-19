@@ -224,12 +224,19 @@ export async function fetchAccountSetup(marketplaceId: string) {
   ]);
   const val = <T,>(r: PromiseSettledResult<{ data: T }>) => (r.status === 'fulfilled' ? r.value.data : null);
   const err = (r: PromiseSettledResult<unknown>) => (r.status === 'rejected' ? (r.reason instanceof Error ? r.reason.message : String(r.reason)) : null);
+  const locations = (val(loc)?.locations || []).map(l => ({ id: l.merchantLocationKey, name: [l.name, l.location?.address?.city, l.location?.address?.country].filter(Boolean).join(', ') }));
+  // Česky a každá chyba jen jednou (tři druhy podmínek vrací při nezapnutých Business Policies stejnou hlášku).
+  const czech = (m: string) => /not eligible for Business Polic/i.test(m)
+    ? 'Účet nemá zapnuté Business Policies (podmínky prodeje). Zapněte je na eBay (Seller Hub → Konto → Business policies) a vytvořte platbu, vrácení a dopravu — pak znovu „Načíst z účtu eBay".'
+    : m;
+  const errors = [...new Set([err(pay), err(ret), err(ful), err(loc)].filter((m): m is string => !!m).map(czech))];
+  if (val(loc) && !locations.length) errors.push('Lokace zboží zatím žádná — zakládá se přes API (eBay ji na webu nenabízí); Hub ji vytvoří z města, PSČ a země odeslání.');
   return {
     payment: (val(pay)?.paymentPolicies || []).map(p => ({ id: p.paymentPolicyId, name: p.name })),
     return: (val(ret)?.returnPolicies || []).map(p => ({ id: p.returnPolicyId, name: p.name })),
     fulfillment: (val(ful)?.fulfillmentPolicies || []).map(p => ({ id: p.fulfillmentPolicyId, name: p.name })),
-    locations: (val(loc)?.locations || []).map(l => ({ id: l.merchantLocationKey, name: [l.name, l.location?.address?.city, l.location?.address?.country].filter(Boolean).join(', ') })),
-    errors: [err(pay), err(ret), err(ful), err(loc)].filter(Boolean) as string[],
+    locations,
+    errors,
   };
 }
 
