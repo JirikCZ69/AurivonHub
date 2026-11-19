@@ -206,6 +206,8 @@ async function api<T = unknown>(method: string, path: string, body?: unknown, la
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/json',
+      // fetch (undici) jinak posílá „Accept-Language: *", které Inventory API odmítá.
+      'Accept-Language': lang || 'en-US',
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(lang ? { 'Content-Language': lang } : {}),
     },
