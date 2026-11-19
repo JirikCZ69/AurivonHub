@@ -39,7 +39,7 @@ const primary = `${btn} bg-blue-600 hover:bg-blue-500 text-white border-blue-600
 const input = 'w-full px-2 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm';
 const label = 'block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1';
 
-function CopyBtn({ text, small }: { text: string; small?: boolean }) {
+function CopyBtn({ text, small, label = 'Kopírovat' }: { text: string; small?: boolean; label?: string }) {
   const [state, setState] = useState<'idle' | 'ok' | 'err'>('idle');
   return (
     <button
@@ -47,10 +47,10 @@ function CopyBtn({ text, small }: { text: string; small?: boolean }) {
       onClick={async () => { setState((await copyText(text)) ? 'ok' : 'err'); setTimeout(() => setState('idle'), 1800); }}
       disabled={!text}
       className={`${small ? 'h-7 px-2' : 'h-8 px-2.5'} flex-shrink-0 text-[9.5px] font-semibold uppercase tracking-wider rounded-sm border border-[var(--border-strong)] bg-[var(--bg-main)] hover:bg-[var(--bg-hover)] text-[var(--text-main)] flex items-center gap-1 touch-manipulation disabled:opacity-40`}
-      title="Kopírovat"
+      title={label}
     >
       {state === 'ok' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-      {state === 'ok' ? 'Hotovo' : state === 'err' ? 'Nejde' : 'Kopírovat'}
+      {state === 'ok' ? 'Hotovo' : state === 'err' ? 'Nejde' : label}
     </button>
   );
 }
@@ -182,7 +182,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
                 <span className={label}>Fotky ({listing.photos.length}) — v pořadí jako v galerii</span>
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   <a href={`/api/orders/${orderId}/aukro/photos`} className={primary}><Download className="w-3.5 h-3.5" /> Stáhnout vše (ZIP)</a>
-                  <CopyBtn text={all} />
+                  <CopyBtn text={all} label="Kopírovat celý text" />
                 </div>
                 <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
                   {listing.photos.map((p, i) => (
