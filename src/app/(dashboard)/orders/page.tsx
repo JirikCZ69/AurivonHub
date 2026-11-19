@@ -5,6 +5,7 @@ import type { Order } from '@/types/domain';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 import { useRouter } from 'next/navigation';
+import { StatusMenu } from '@/components/ui/StatusMenu';
 import Link from 'next/link';
 import { Search, Plus, AlertCircle, Watch, Trash2, User } from 'lucide-react';
 
@@ -198,27 +199,7 @@ export default function OrdersPage() {
                   </td>
                   <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center whitespace-nowrap w-24 sm:w-28 align-middle">
                     <div className="flex items-center justify-center w-full">
-                      <select
-                        value={order.stav?.replace('Prodáno', 'Prodano') || 'Přijato'}
-                        onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                        style={{
-                          textAlign: 'center',
-                          textAlignLast: 'center',
-                          backgroundImage: 'none',
-                          paddingLeft: 0,
-                          paddingRight: 0,
-                        }}
-                        className={`h-7 w-24 sm:w-28 text-center text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase border rounded-sm font-mono leading-none cursor-pointer focus:outline-none transition-colors touch-manipulation mx-auto block ${getStatusBadgeStyle(order.stav)}`}
-                        title="Klikněte pro rychlou změnu stavu zakázky"
-                      >
-                        <option value="Přijato" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Přijato</option>
-                        <option value="Diagnostika" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Diagnostika</option>
-                        <option value="Opravuje se" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Opravuje se</option>
-                        <option value="Seřizování" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Seřizování</option>
-                        <option value="Hotovo" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Hotovo</option>
-                        <option value="Na prodej" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Na prodej</option>
-                        <option value="Prodano" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Prodáno</option>
-                      </select>
+                      <StatusMenu value={order.stav} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
                     </div>
                   </td>
                   <td className="px-3 sm:px-4 py-2 sm:py-2.5 text-right whitespace-nowrap w-24 sm:w-28 align-middle">
