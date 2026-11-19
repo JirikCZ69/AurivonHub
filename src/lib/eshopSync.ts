@@ -62,7 +62,7 @@ function resolveWebTargets(): { js: string; json: string } | null {
 const formatPrice = (price: number | null) =>
   price ? Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : 'Na dotaz';
 
-export async function syncToWeb() {
+export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
   try {
     const orders = await prisma.zakazka.findMany({
       where: { stav: { in: ['Na prodej', 'Prodano', 'Prodáno'] } },
@@ -110,6 +110,12 @@ export async function syncToWeb() {
     const newArrayStr = 'const INVENTORY_DATA = ' + jsonStr + ';\nif (typeof module !== "undefined") { module.exports = INVENTORY_DATA; }\n';
     
     const targetsUpdated: string[] = [];
+
+    // Hodinová kontrola: když se katalog nezměnil (žádný štítek nevypršel), nic se nepřepisuje.
+    const publicJsonPathCheck = path.join(process.cwd(), 'public', 'inventory.json');
+    if (opts.onlyIfChanged && fsSync.existsSync(publicJsonPathCheck) && (await fs.readFile(publicJsonPathCheck, 'utf-8')) === jsonStr) {
+      return { success: true, count: inventoryItems.length, targets: [], unchanged: true };
+    }
 
     // Target 1: Local Next.js public directory
     const publicJsPath = path.join(process.cwd(), 'public', 'inventory.js');
