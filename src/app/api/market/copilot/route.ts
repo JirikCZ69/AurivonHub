@@ -12,29 +12,41 @@ export async function POST(request: Request) {
   if (listing.length < 20) return NextResponse.json({ error: 'Vložte text inzerátu (alespoň pár vět).' }, { status: 400 });
   if (listing.length > 8000) return NextResponse.json({ error: 'Text inzerátu je příliš dlouhý (max. 8000 znaků).' }, { status: 400 });
 
-  const market = await prisma.marketData.findMany({ orderBy: { last_updated: 'desc' }, take: 40 });
-  const marketTable = market.map(m =>
-    `${m.brand} ${m.model}${m.caliber ? ` (${m.caliber})` : ''}: průměr ${Math.round(m.avg_price_czk)} Kč` +
-    `${m.unserviced_avg_price ? `, před servisem ${Math.round(m.unserviced_avg_price)} Kč` : ''}` +
-    `${m.serviced_avg_price ? `, po servisu ${Math.round(m.serviced_avg_price)} Kč` : ''}` +
-    `${m.part_out_value ? `, na díly ${Math.round(m.part_out_value)} Kč` : ''}` +
-    `${m.franken_risk_score ? `, riziko skládačky ${m.franken_risk_score}/10` : ''}`
-  ).join('\n');
+  // Kontext jen ze skutečných dat: vlastní prodeje a nákupy + poslední inzerované ceny z eBay (Profit AI → Hledat).
+  const [own, snaps] = await Promise.all([
+    prisma.zakazka.findMany({
+      where: { OR: [{ nakupni_cena: { not: null } }, { prodano_za: { not: null } }] },
+      include: { dily: true }, orderBy: { id: 'desc' }, take: 40,
+    }),
+    prisma.marketPriceSnapshot.findMany({ orderBy: { vytvoreno: 'desc' }, take: 40 }),
+  ]);
+  const ownTable = own.map(z => {
+    const parts = z.dily.reduce((a, d) => a + (d.cena_kus_zapoctena ?? 0) * d.mnozstvi, 0);
+    return `${z.znacka} ${z.model || ''}: nákup ${z.nakupni_cena ?? '?'} Kč, díly ${parts} Kč, ostatní ${z.naklady_ostatni ?? 0} Kč` +
+      (z.prodano_za != null ? `, prodáno za ${z.prodano_za} ${z.prodano_mena || 'CZK'}${z.prodano_kanal ? ` (${z.prodano_kanal})` : ''}` : ', zatím neprodáno');
+  }).join('\n');
+  const seen = new Set<string>();
+  const ebayTable = snaps.filter(s => !seen.has(s.dotaz) && seen.add(s.dotaz)).map(s =>
+    `„${s.dotaz}": ${s.pocet} inzerátů na eBay.de, ` + (s.median_eur != null ? `medián inzerované ceny ${Math.round(s.median_eur)} € (bez poštovného)` : 'málo dat na medián') +
+    ` — stav k ${s.vytvoreno.toLocaleDateString('cs-CZ')}`).join('\n');
 
-  const prompt = `Jsi nákupní poradce hodinářského ateliéru Aurivon (vintage mechanické hodinky).
+  const prompt = `Jsi nákupní poradce hodinářského ateliéru Aurivon (vintage mechanické hodinky, servis a další prodej).
 
 INZERÁT (od prodejce):
 """
 ${listing}
 """
 
-TRŽNÍ DATA ATELIÉRU (jediný zdroj cen; když model v datech není, řekni to):
-${marketTable || '(žádná tržní data)'}
+VLASTNÍ NÁKUPY A PRODEJE ATELIÉRU (skutečná čísla):
+${ownTable || '(zatím žádné)'}
 
-Úkol (česky, stručně, odrážky):
-1. Co z inzerátu plyne o stavu a rizicích (jen to, co v textu opravdu je).
-2. Odhad férové nákupní ceny — pouze pokud jsou k modelu tržní data, jinak napiš, že data chybí.
-3. Návrh zdvořilé vyjednávací zprávy prodejci (v jazyce inzerátu).`;
+INZEROVANÉ CENY NA EBAY.DE (aktivní nabídky, NE prodejní ceny):
+${ebayTable || '(žádné — hodinář může v Profit AI → Hledat načíst ceny pro tento model)'}
+
+Úkol (česky, stručně, odrážky). Nevymýšlej žádná čísla — co v datech není, výslovně napiš, že chybí:
+1. Varovné signály z textu a popisu: přebarvený ciferník (redial), cizí díly / skládačka, chybějící díly, neověřený chod, nejasné fotky. Jen to, co z textu opravdu plyne, a co si vyžádat od prodejce.
+2. Maximální nákupní cena jako vzorec s dosazenými vstupy: max = (cena, za kterou to reálně prodám) − servis a díly − marže. Cenu prodeje ber primárně z vlastních prodejů téhož modelu, inzerované ceny eBay jen jako horní odhad. Když vstup chybí, nech ho jako proměnnou a řekni, co doplnit.
+3. Krátká zdvořilá zpráva prodejci (v jazyce inzerátu) s dotazy na nejasné body.`;
 
   try {
     const { text, source } = await queryLLM(prompt, { temperature: 0.4, timeoutMs: 25000 });

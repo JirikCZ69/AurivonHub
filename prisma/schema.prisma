@@ -70,6 +70,14 @@ model Zakazka {
   // Finance zakázky
   cena_prace      Float? @default(0)
   naklady_ostatni Float? @default(0)
+  // Flip: skutečný nákup a prodej (Profit AI počítá jen z těchto čísel — nic se nedopočítává)
+  nakupni_cena    Float?
+  prodano_kdy     DateTime?
+  prodano_za      Float?
+  prodano_kanal   String?   // web, ebay, aukro, osobne, jine
+  prodano_mena    String?   // CZK / EUR (null = CZK)
+  prodano_kurz    Float?    // EUR→CZK podle ČNB ke dni prodeje (doplní server)
+  poplatky        Float?    // poplatky prodeje + poštovné, v měně prodeje
 
   // E-Shop specifická data pro FLIP
   eshop_publikovano     Boolean   @default(false)
@@ -347,4 +355,21 @@ model Nabidka {
 
   @@unique([zakazka_id, verze])
   @@index([stav])
+}
+
+// Inzerované ceny z eBay Browse API (aktivní nabídky, NE prodejní ceny) — cache dotazů z Profit AI.
+model MarketPriceSnapshot {
+  id          Int      @id @default(autoincrement())
+  dotaz       String
+  marketplace String   @default("EBAY_DE")
+  vytvoreno   DateTime @default(now())
+  pocet       Int      // počet inzerátů po vyřazení quartz / dílů (vzorek pro statistiku)
+  celkem      Int      // celkový počet výsledků u eBay
+  median_eur  Float?
+  p25_eur     Float?
+  p75_eur     Float?
+  kurz_czk    Float?   // EUR→CZK (ČNB) v době dotazu
+  vzorky_json String   // [{title, price, currency, url, condition}]
+
+  @@index([dotaz, vytvoreno])
 }

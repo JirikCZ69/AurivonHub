@@ -3,9 +3,9 @@ import type { Prisma } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
 import { OrderUpdateSchema } from '@/lib/zodSchemas';
-import { checkMarginRisk } from '@/lib/marginGuardian';
 import { handleStateTransitionTriggers } from '@/lib/orderEvents';
 import { canTransition, normalizeOrderState, ORDER_STATES } from '@/lib/orderStates';
+import { eurRate } from '@/lib/cnb';
 import fsPromises from 'fs/promises';
 import path from 'path';
 
@@ -60,7 +60,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // Prisma typy se se Zod výstupem nepotkávají 1:1 (datumy, JSON) — konverze níže.
     const data: Record<string, unknown> = { ...parsed.data };
 
-    for (const key of ['deadline', 'prijato_kdy', 'dokonceno_kdy', 'eshop_publikovano_kdy'] as const) {
+    for (const key of ['deadline', 'prijato_kdy', 'dokonceno_kdy', 'eshop_publikovano_kdy', 'prodano_kdy'] as const) {
       if (data[key]) {
         const d = new Date(data[key] as string);
         if (isNaN(d.getTime())) return NextResponse.json({ error: `Neplatné datum v poli ${key}` }, { status: 400 });
@@ -110,12 +110,18 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
     }
 
-    // 6. Margin Guardian (neblokující)
-    try {
-      await checkMarginRisk(id, finalState.znacka, finalState.model, finalState.cena_odhad, finalState.cena_prace);
-    } catch (riskErr) {
-      console.warn('[MARGIN] Margin check warning:', riskErr);
+    // 6. Prodej: datum se zapíše při přepnutí na Prodáno (skutečný okamžik). Cena prodeje se NEdoplňuje —
+    //    tu potvrdí hodinář (Profit AI ji do té doby ukazuje jako chybějící údaj).
+    if (data.stav === 'Prodano' && stateChanged && !existingOrder.prodano_kdy && !data.prodano_kdy) {
+      data.prodano_kdy = new Date();
     }
+    // Prodej v EUR → kurz ČNB ke dni prodeje (neblokuje; bez kurzu se v přehledu ukáže jako chybějící).
+    const mena = (data.prodano_mena ?? existingOrder.prodano_mena) as string | null;
+    const kdy = (data.prodano_kdy ?? existingOrder.prodano_kdy) as Date | null;
+    if (mena === 'EUR' && kdy && (data.prodano_mena !== undefined || data.prodano_kdy !== undefined || !existingOrder.prodano_kurz)) {
+      try { data.prodano_kurz = await eurRate(kdy); } catch (e) { console.warn('[CNB] Kurz nedostupný:', e); }
+    }
+    if (data.prodano_mena === 'CZK') data.prodano_kurz = null;
 
     if (data.stav === 'Na prodej' && stateChanged && !existingOrder.eshop_publikovano_kdy) {
       data.eshop_publikovano_kdy = new Date();

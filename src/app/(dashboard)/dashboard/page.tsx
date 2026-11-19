@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { StatusMenu } from '@/components/ui/StatusMenu';
 import Link from 'next/link';
-import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle } from 'lucide-react';
+import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle, ShoppingCart, ArrowRight } from 'lucide-react';
 
 const getStatusBadgeStyle = (stav: string | null | undefined) => {
   const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
@@ -215,60 +215,91 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:flex-1 lg:min-h-0">
         
-        {/* NÁKUPNÍ POŽADAVKY */}
-        <div className="lg:col-span-1 short:col-span-2 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm lg:flex lg:flex-col lg:min-h-0">
-          <div className="p-5 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
+        {/* LEVÝ SLOUPEC: nákupy (kompaktně) + upozornění — dohromady stejně vysoký jako aktivita */}
+        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 lg:min-h-0">
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col lg:min-h-0 lg:flex-1">
+          <div className="px-5 py-4 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-500" /> Potřeba dokoupit
+              <ShoppingCart className="w-4 h-4 text-blue-400" /> Potřeba dokoupit
             </h2>
           </div>
-          
-          <div className="p-5 short:p-3 space-y-4 lg:flex-1 lg:min-h-0 lg:overflow-y-auto no-scrollbar">
+          <div className="p-4 short:p-3 space-y-4 short:space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto no-scrollbar">
             {loading ? (
-               <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
-            ) : (
-              <div className="space-y-6">
-                {/* INVENTÁŘ */}
-                <div>
-                  <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-3 border-b border-[var(--border-strong)]  pb-1">Zásoby pod limitem</h3>
-                  {stats?.lowStockParts?.length ? stats.lowStockParts.map((part) => (
-                    <div key={part.id} className="border border-[var(--border-strong)]  bg-[var(--bg-card)]  p-4 mb-3 transition-colors">
-                      <h4 className="text-[11px] font-semibold text-[var(--text-main)]  uppercase tracking-widest">{part.nazev}</h4>
-                      <div className="flex justify-between mt-2 text-[10px] text-[var(--text-faint)]  tracking-widest">
-                        <span>Sklad: <strong className="text-red-500 dark:text-red-400">{part.skladem}</strong> • min. {part.min_limit}</span>
-                      </div>
-                      <button 
-                        onClick={() => handleRestock(part.id)} 
-                        disabled={restockingId === part.id}
-                        className="mt-4 w-full py-2 bg-blue-950/20 border border-blue-900/50 text-blue-400 text-[9px] uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-colors disabled:opacity-50"
-                      >
-                        {restockingId === part.id ? 'Ukládám...' : 'Dokoupeno do skladu'}
-                      </button>
-                    </div>
-                  )) : (
-                    <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Všechny zásoby OK.</div>
-                  )}
-                </div>
-
-                {/* ZAKÁZKY */}
-                <div>
-                  <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-3 border-b border-[var(--border-strong)]  pb-1">Chybí pro zakázky</h3>
-                  {stats?.ordersMissingParts?.length ? stats.ordersMissingParts.map((order) => (
-                    <div key={order.id} className="border border-[var(--border-strong)]  bg-[var(--bg-card)]  p-4 mb-3 transition-colors">
-                      <h4 className="text-[11px] font-semibold text-[var(--text-main)]  uppercase tracking-widest mb-1">{order.znacka} {order.model}</h4>
-                      <p className="text-[10px] text-red-500 dark:text-red-400 tracking-widest font-mono mb-3">{order.chybejici_dily}</p>
-                      <Link href={`/orders/${order.id}`} className="block text-center w-full py-2 border border-[var(--border-strong)]  text-[var(--text-muted)]  text-[9px] uppercase tracking-widest hover:bg-[var(--bg-main)]  transition-colors">
-                        Otevřít zakázku
-                      </Link>
-                    </div>
-                  )) : (
-                    <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Žádné chybějící díly.</div>
-                  )}
-                </div>
+              <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
+            ) : !stats?.lowStockParts?.length && !stats?.ordersMissingParts?.length ? (
+              <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest flex items-center gap-2">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Sklad i zakázky v pořádku.
               </div>
+            ) : (
+              <>
+                {!!stats?.lowStockParts?.length && (
+                  <div>
+                    <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-2">Zásoby pod limitem</h3>
+                    <div className="divide-y divide-[var(--border-color)] border-y border-[var(--border-color)]">
+                      {stats.lowStockParts.map((part) => (
+                        <div key={part.id} className="flex items-center gap-2 py-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-semibold text-[var(--text-main)] uppercase tracking-wider truncate">{part.nazev}</p>
+                            <p className="text-[9.5px] text-[var(--text-faint)] tracking-widest">Sklad <strong className="text-red-500 dark:text-red-400">{part.skladem}</strong> · min. {part.min_limit}</p>
+                          </div>
+                          <button
+                            onClick={() => handleRestock(part.id)}
+                            disabled={restockingId === part.id}
+                            className="flex-shrink-0 h-7 px-2.5 border border-blue-900/50 text-blue-400 text-[9px] uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-colors disabled:opacity-50"
+                          >
+                            {restockingId === part.id ? '…' : 'Dokoupeno'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {!!stats?.ordersMissingParts?.length && (
+                  <div>
+                    <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-2">Chybí pro zakázky</h3>
+                    <div className="divide-y divide-[var(--border-color)] border-y border-[var(--border-color)]">
+                      {stats.ordersMissingParts.map((order) => (
+                        <Link key={order.id} href={`/orders/${order.id}`} className="flex items-center gap-2 py-2 group">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-semibold text-[var(--text-main)] uppercase tracking-wider truncate group-hover:text-blue-400">{order.znacka} {order.model}</p>
+                            <p className="text-[10px] text-red-500 dark:text-red-400 font-mono truncate">{order.chybejici_dily}</p>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-[var(--text-faint)] group-hover:text-blue-400 flex-shrink-0" />
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
-</div>
+        </div>
+
+        {/* Upozornění vyžadující akci (stažení inzerátu, marže…) */}
+        {alerts.length > 0 && (
+          <div className="space-y-2 short:space-y-1.5 flex-shrink-0">
+            {alerts.slice(0, 2).map(a => (
+              <div key={a.id} className="p-3 short:p-2.5 border border-amber-500/40 bg-amber-500/10 text-xs flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-amber-600 dark:text-amber-300">{a.title}</p>
+                  <p className="text-[var(--text-muted)] mt-0.5 line-clamp-3" title={a.message}>{a.message}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetch('/api/market/alerts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
+                    if (res.ok) setAlerts(prev => prev.filter(x => x.id !== a.id));
+                  }}
+                  className="flex-shrink-0 text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-faint)] hover:text-[var(--text-main)]"
+                >
+                  Vyřízeno
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        </div>
 
         {/* POSLEDNÍ ZAKÁZKY */}
         
@@ -366,30 +397,6 @@ export default function DashboardPage() {
 
       </div>
 
-      {/* Upozornění vyžadující akci (stažení inzerátu, expirace tokenu…) */}
-      {alerts.length > 0 && (
-        <div className="space-y-2 lg:space-y-0 short:space-y-0 lg:grid short:grid lg:grid-cols-3 short:grid-cols-3 lg:gap-3 short:gap-2 lg:flex-shrink-0">
-          {alerts.slice(0, 3).map(a => (
-            <div key={a.id} className="p-3 border border-amber-500/40 bg-amber-500/10 text-xs flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-amber-600 dark:text-amber-300">{a.title}</p>
-                <p className="text-[var(--text-muted)] mt-0.5 lg:line-clamp-2 short:line-clamp-3" title={a.message}>{a.message}</p>
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await fetch('/api/market/alerts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
-                  if (res.ok) setAlerts(prev => prev.filter(x => x.id !== a.id));
-                }}
-                className="flex-shrink-0 text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-faint)] hover:text-[var(--text-main)]"
-              >
-                Vyřízeno
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

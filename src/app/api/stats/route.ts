@@ -5,7 +5,7 @@ import { CLOSED_STATES, normalizeOrderState } from '@/lib/orderStates';
 /**
  * KPI dashboardu. Pravidla jsou stejná jako v detailu zakázky (záložka Finance):
  * - tržba zakázky = cena pro klienta / prodejní cena (cena_odhad), jinak cena práce,
- * - náklady = díly v nákupní ceně započtené při vydání + ostatní náklady.
+ * - náklady = nákupní cena (flip) + díly v nákupní ceně započtené při vydání + ostatní náklady.
  * Tržba se počítá jen u uzavřených zakázek (Hotovo, Prodáno) — rozpracovaný odhad není peníz.
  */
 const WINDOW_DAYS = 30;
@@ -33,12 +33,15 @@ export async function GET() {
         continue;
       }
 
-      const closedAt = order.dokonceno_kdy ?? order.prijato_kdy;
+      const closedAt = (state === 'Prodano' ? order.prodano_kdy : null) ?? order.dokonceno_kdy ?? order.prijato_kdy;
       if (closedAt < since) continue;
 
       const partsCost = order.dily.reduce((acc, d) => acc + (d.cena_kus_zapoctena ?? 0) * d.mnozstvi, 0);
-      revenue += order.cena_odhad ?? order.cena_prace ?? 0;
-      expenses += partsCost + (order.naklady_ostatni ?? 0);
+      // Prodané kusy: skutečná cena prodeje (− poplatky, € přes kurz ČNB), jinak cena z formuláře jako dřív.
+      const rate = order.prodano_mena === 'EUR' ? order.prodano_kurz : 1;
+      const sale = state === 'Prodano' && order.prodano_za != null && rate ? (order.prodano_za - (order.poplatky ?? 0)) * rate : null;
+      revenue += sale ?? order.cena_odhad ?? order.cena_prace ?? 0;
+      expenses += partsCost + (order.naklady_ostatni ?? 0) + (order.nakupni_cena ?? 0);
       closedInWindow++;
     }
 

@@ -108,6 +108,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [cenaOdhad, setCenaOdhad] = useState('');
   const [cenaPrace, setCenaPrace] = useState('');
   const [nakladyOstatni, setNakladyOstatni] = useState('');
+  // Flip: skutečný nákup a prodej (Profit AI počítá zisk jen z nich)
+  const [nakupniCena, setNakupniCena] = useState('');
+  const [prodanoZa, setProdanoZa] = useState('');
+  const [prodanoMena, setProdanoMena] = useState('CZK');
+  const [prodanoKanal, setProdanoKanal] = useState('');
+  const [prodanoKdy, setProdanoKdy] = useState('');
+  const [poplatky, setPoplatky] = useState('');
   const [eshopPublikovano, setEshopPublikovano] = useState(false);
   const [eshopVelikost, setEshopVelikost] = useState('');
   const [eshopCifernikCs, setEshopCifernikCs] = useState('');
@@ -155,6 +162,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         setCenaOdhad(data.cena_odhad?.toString() || '');
         setCenaPrace(data.cena_prace?.toString() || '');
         setNakladyOstatni(data.naklady_ostatni?.toString() || '');
+        setNakupniCena(data.nakupni_cena?.toString() ?? '');
+        setProdanoZa(data.prodano_za?.toString() ?? '');
+        setProdanoMena(data.prodano_mena || 'CZK');
+        setProdanoKanal(data.prodano_kanal || '');
+        setProdanoKdy(data.prodano_kdy ? String(data.prodano_kdy).slice(0, 10) : '');
+        setPoplatky(data.poplatky?.toString() ?? '');
+        if (new URLSearchParams(window.location.search).get('tab') === 'market') setActiveTab('market');
         setEshopPublikovano(data.eshop_publikovano || false);
         setEshopVelikost(data.eshop_velikost || '');
         setEshopCifernikCs(data.eshop_cifernik_cs || '');
@@ -269,6 +283,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         cena_odhad: cenaOdhad.trim() === '' ? null : (parseFloat(cenaOdhad) || 0),
         cena_prace: cenaPrace.trim() === '' ? null : (parseFloat(cenaPrace) || 0),
         naklady_ostatni: parseFloat(nakladyOstatni) || 0,
+        nakupni_cena: nakupniCena.trim() === '' ? null : (parseFloat(nakupniCena) || 0),
+        prodano_za: prodanoZa.trim() === '' ? null : (parseFloat(prodanoZa) || 0),
+        prodano_mena: prodanoZa.trim() === '' ? null : prodanoMena,
+        prodano_kanal: prodanoKanal || null,
+        prodano_kdy: prodanoKdy ? new Date(`${prodanoKdy}T12:00:00`).toISOString() : null,
+        poplatky: poplatky.trim() === '' ? null : (parseFloat(poplatky) || 0),
         eshop_publikovano: eshopPublikovano,
         eshop_velikost: eshopVelikost,
         eshop_cifernik_cs: eshopCifernikCs,
@@ -381,7 +401,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   // Calculated totals
   const partsCost = order?.dily?.reduce((acc: number, d: OrderPartAssignment) => acc + ((d.cena_kus_zapoctena ?? 0) * d.mnozstvi), 0) || 0;
   const nakladyNum = parseFloat(nakladyOstatni) || 0;
-  const totalCost = nakladyNum + partsCost;
+  const totalCost = nakladyNum + partsCost + (parseFloat(nakupniCena) || 0);
   const prodejniCena = parseFloat(cenaOdhad) || parseFloat(cenaPrace) || 0;
   const netProfit = prodejniCena - totalCost;
   const profitMargin = prodejniCena > 0 ? Math.round((netProfit / prodejniCena) * 100) : 0;
@@ -1014,6 +1034,51 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             </div>
           </Card>
+
+          {/* Nákup a prodej (flip) — skutečná čísla pro Profit AI */}
+          {(typZakazky === 'Flip' || stav === 'Prodano') && (
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h2 className="text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-2 border-b border-[var(--border-color)] pb-3">
+                <DollarSign className="w-3.5 h-3.5 text-emerald-500" /> Nákup a prodej
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {([
+                  ['Nákupní cena (Kč)', nakupniCena, setNakupniCena, 'za kolik jsem koupil'],
+                  [`Prodáno za (${prodanoMena === 'EUR' ? '€' : 'Kč'})`, prodanoZa, setProdanoZa, 'skutečná cena'],
+                  [`Poplatky + poštovné (${prodanoMena === 'EUR' ? '€' : 'Kč'})`, poplatky, setPoplatky, 'eBay, Aukro, doprava'],
+                ] as const).map(([label, value, set, ph]) => (
+                  <div key={label}>
+                    <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">{label}</label>
+                    <input type="number" inputMode="decimal" min={0} value={value} onChange={e => set(e.target.value)} placeholder={ph}
+                      className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm placeholder:text-[var(--text-faint)] placeholder:text-[11px] placeholder:font-sans" />
+                  </div>
+                ))}
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Měna prodeje</label>
+                  <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} className="w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm">
+                    <option value="CZK">Kč</option><option value="EUR">€ (přepočet kurzem ČNB ke dni prodeje)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Kde se prodalo</label>
+                  <select value={prodanoKanal} onChange={e => setProdanoKanal(e.target.value)} className="w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm">
+                    <option value="">—</option><option value="web">Web</option><option value="ebay">eBay</option><option value="aukro">Aukro</option><option value="osobne">Osobně</option><option value="jine">Jinak</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Datum prodeje</label>
+                  <input type="date" value={prodanoKdy} onChange={e => setProdanoKdy(e.target.value)}
+                    className="w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm" />
+                </div>
+              </div>
+              {stav === 'Prodano' && prodanoZa.trim() === '' && cenaOdhad && (
+                <button type="button" onClick={() => setProdanoZa(cenaOdhad)} className="text-[10px] text-amber-500 hover:underline">
+                  Prodalo se za inzerovanou cenu {Number(cenaOdhad).toLocaleString('cs-CZ')} Kč? Doplnit (pak Uložit)
+                </button>
+              )}
+              <p className="text-[10px] text-[var(--text-faint)]">Datum prodeje se zapíše samo při přepnutí na Prodáno. Cenu prodeje vyplňte vy — Hub ji nedomýšlí.</p>
+            </Card>
+          )}
 
           {/* Direct Shortcut to IG Media Studio */}
           <div className="p-3.5 sm:p-4 bg-[var(--bg-card)] border border-[var(--border-strong)] rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">

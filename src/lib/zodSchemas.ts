@@ -16,6 +16,12 @@ export const OrderUpdateSchema = z.object({
   cena_odhad: z.number().nullable().optional(),
   cena_prace: z.number().nullable().optional(),
   naklady_ostatni: z.number().nullable().optional(),
+  nakupni_cena: z.number().min(0).nullable().optional(),
+  prodano_kdy: z.string().or(z.date()).nullable().optional(),
+  prodano_za: z.number().min(0).nullable().optional(),
+  prodano_kanal: z.enum(['web', 'ebay', 'aukro', 'osobne', 'jine']).nullable().optional(),
+  prodano_mena: z.enum(['CZK', 'EUR']).nullable().optional(),
+  poplatky: z.number().min(0).nullable().optional(),
 
   deadline: z.string().or(z.date()).nullable().optional(),
   prijato_kdy: z.string().or(z.date()).optional(),

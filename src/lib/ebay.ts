@@ -539,3 +539,35 @@ export async function withdrawFromEbay(orderId: number): Promise<boolean> {
     return false;
   }
 }
+
+// ── Browse API (aktivní nabídky jiných prodejců) — token aplikace, ne účtu ─────────────────────
+let appTokenCache: { token: string; until: number } | null = null;
+
+/** Token aplikace (client_credentials, jen čtení veřejných nabídek). Drží se v paměti, nikam se neukládá. */
+export async function applicationToken(): Promise<string> {
+  if (appTokenCache && Date.now() < appTokenCache.until) return appTokenCache.token;
+  const t = await tokenRequest({ grant_type: 'client_credentials', scope: 'https://api.ebay.com/oauth/api_scope' });
+  appTokenCache = { token: t.access_token, until: Date.now() + (t.expires_in - 300) * 1000 };
+  return t.access_token;
+}
+
+export type BrowseItem = {
+  itemId: string; legacyItemId?: string; title: string; itemWebUrl: string;
+  price?: { value: string; currency: string }; condition?: string; seller?: { username?: string };
+  itemLocation?: { country?: string };
+};
+
+/** item_summary/search — vrací inzerované (ne prodejní) ceny. */
+export async function browseSearch(q: string, opts: { marketplace?: string; categoryId?: string; limit?: number; filter?: string } = {}) {
+  const params = new URLSearchParams({
+    q, category_ids: opts.categoryId || '31387', limit: String(opts.limit ?? 100),
+    filter: opts.filter ?? 'conditions:{USED},buyingOptions:{FIXED_PRICE|AUCTION}',
+  });
+  const res = await fetch(`${apiBase()}/buy/browse/v1/item_summary/search?${params}`, {
+    headers: { Authorization: `Bearer ${await applicationToken()}`, 'X-EBAY-C-MARKETPLACE-ID': opts.marketplace || 'EBAY_DE', 'Accept-Language': 'de-DE' },
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = await res.json().catch(() => ({})) as { total?: number; itemSummaries?: BrowseItem[]; errors?: { message?: string }[] };
+  if (!res.ok) throw new EbayError(`eBay hledání selhalo: ${data.errors?.[0]?.message || res.status}`, 502);
+  return { total: data.total ?? 0, items: data.itemSummaries ?? [] };
+}
