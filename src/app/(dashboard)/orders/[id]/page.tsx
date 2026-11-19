@@ -1,7 +1,7 @@
 'use client';
 import { CASE_MATERIALS } from '@/lib/caseMaterials';
 import { rememberRecentProtocol } from '@/lib/recentProtocol';
-import { useEffect, useState, use } from 'react';
+import { useEffect, useRef, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
@@ -119,6 +119,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [tgOut, setTgOut] = useState<TgRecord>(emptyTg);
   const tg = tgPhase === 'in' ? tgIn : tgOut;
   const setTg = tgPhase === 'in' ? setTgIn : setTgOut;
+  // Měření se posílá jen po ruční úpravě — jinak by uložení přepsalo hodnoty, které mezitím zapsal AurivonTG.
+  const tgTouched = useRef({ in: false, out: false });
 
   useEffect(() => {
     let isMounted = true;
@@ -195,23 +197,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
     const targetStav = overrideStav || stav;
 
-    // Validate protocol requirements before allowing "Hotovo"
-    if (targetStav === 'Hotovo' || targetStav === 'Dokončeno') {
-      const missing: string[] = [];
-      if (!serialNumber || !serialNumber.trim()) missing.push('Výrobní číslo (Serial No.)');
-      if (!kalibr || !kalibr.trim()) missing.push('Kalibr strojku');
-      if (!material || !material.trim()) missing.push('Materiál pouzdra');
-      if (!diagnostika || diagnostika.trim().length < 5) missing.push('Diagnostika a provedené práce (min. 5 znaků)');
-
-      if (!hasMeasurement(tgOut)) missing.push('Výstupní měření na vibrografu (alespoň 1 poloha)');
-
-      if (missing.length > 0) {
-        setError(`Zakázku nelze označit jako hotovou.\nPro vystavení oficiálního servisního protokolu Aurivon chybí:\n• ${missing.join('\n• ')}\n\nVyplňte prosím chybějící údaje v záložce Dílna.`);
-        setActiveTab('workbench');
-        if (!hasMeasurement(tgOut)) setTgPhase('out');
-        return;
-      }
-    }
+    // Hotovo už nic neblokuje: protokol vynechá, co v zakázce chybí (lib/protocol.ts).
 
     setSaving(true);
     if (overrideStav) {
@@ -247,8 +233,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         prisl_spona: prisl.spona,
         prisl_box: prisl.box,
         prisl_papiry: prisl.papiry,
-        timegrapher_in: JSON.stringify(tgIn),
-        timegrapher_out: JSON.stringify(tgOut)
+        ...(tgTouched.current.in ? { timegrapher_in: JSON.stringify(tgIn) } : {}),
+        ...(tgTouched.current.out ? { timegrapher_out: JSON.stringify(tgOut) } : {}),
       };
 
       const res = await fetch(`/api/orders/${id}`, {
@@ -264,6 +250,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       const updated = await res.json();
       setOrder(updated);
+      tgTouched.current = { in: false, out: false };
+      if (updated?.timegrapher_in !== undefined) setTgIn(parseTg(updated.timegrapher_in));
+      if (updated?.timegrapher_out !== undefined) setTgOut(parseTg(updated.timegrapher_out));
       setSavedToast(true);
 
       if (targetStav === 'Hotovo') {
@@ -300,7 +289,25 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
   };
 
+  // Návrat do okna (např. z AurivonTG na PC) → načíst čerstvé měření, pokud ho hodinář zrovna ručně neupravuje.
+  useEffect(() => {
+    const pull = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch(`/api/orders/${id}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!tgTouched.current.in) setTgIn(parseTg(data.timegrapher_in));
+        if (!tgTouched.current.out) setTgOut(parseTg(data.timegrapher_out));
+      } catch { /* offline */ }
+    };
+    window.addEventListener('focus', pull);
+    document.addEventListener('visibilitychange', pull);
+    return () => { window.removeEventListener('focus', pull); document.removeEventListener('visibilitychange', pull); };
+  }, [id]);
+
   const handleTgChange = (pos: string, field: 'd' | 'a' | 'b', val: string) => {
+    tgTouched.current = { ...tgTouched.current, [tgPhase]: true };
     setTg(prev => ({
       ...prev,
       [pos]: {
