@@ -62,6 +62,8 @@ export async function runStartupSweeper(workspacePath = 'C:\\Aurivon\\Workspace'
       });
       recoveredAssets++;
       details.push(`Asset #${asset.id}: PUBLISHING -> FAILED (přerušená publikace)`);
+      // Zapsat jako selhanou publikaci, ať ji Hub ukáže v liště nahoře (lib/publishAlerts).
+      await prisma.orderEvent.create({ data: { zakazka_id: asset.zakazka_id, typ: 'PUBLISH_FAILED', payload: JSON.stringify({ assetId: asset.id, error: 'Přerušeno restartem', interrupted: true }) } }).catch(() => null);
     }
 
     // 2. Scan Workspace directory for orphaned .tmp files older than 2 hours

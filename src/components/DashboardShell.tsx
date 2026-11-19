@@ -3,6 +3,7 @@
 import React from 'react';
 import { Sidebar } from '@/components/Sidebar';
 import { TopNav } from '@/components/TopNav';
+import { PublishAlerts } from '@/components/PublishAlerts';
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
@@ -29,6 +30,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* Workspace Column */}
         <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative">
           <TopNav />
+          <PublishAlerts />
 
           {/* Scrollable Stage */}
           <main className="flex-1 w-full h-full overflow-y-auto overflow-x-hidden no-scrollbar bg-[var(--bg-main)] touch-pan-y overscroll-contain">
