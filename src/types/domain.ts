@@ -76,7 +76,6 @@ export type OrderStatus =
   | 'Přijato'
   | 'Diagnostika'
   | 'Opravuje se'
-  | 'Čeká na díly'
   | 'Seřizování'
   | 'Hotovo'
   | 'Na prodej'

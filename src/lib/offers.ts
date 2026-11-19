@@ -286,6 +286,11 @@ export async function decideOffer(trackingToken: string, input: DecisionInput, m
     offerId: o.id, verze: o.verze, hash: o.obsah_hash, celkem: o.cena_celkem, ip: meta.ip, ua: meta.ua.slice(0, 200),
     at: now.toISOString(), ...(decision === 'ODMITNUTO' ? { duvod } : {}),
   });
+  // Schválená nabídka = můžu začít opravovat (zakázka ve stavu příjmu / diagnostiky se posune sama).
+  if (decision === 'SCHVALENO') {
+    const { autoAdvance } = await import('@/lib/autoAdvance');
+    await autoAdvance(order.id, 'Opravuje se', ['Přijato', 'Diagnostika'], 'NABIDKA_SCHVALENA', `verze ${o.verze}`);
+  }
   return { stav: decision, rozhodnuto: now };
 }
 

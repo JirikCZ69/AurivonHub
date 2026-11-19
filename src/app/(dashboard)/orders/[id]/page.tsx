@@ -78,6 +78,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [activeTab, setActiveTab] = useState<'workbench' | 'market'>('workbench');
   const [showAllTgPositions, setShowAllTgPositions] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  /** Stav, který mezitím posunul Hub sám (měření z TG, schválená nabídka, natáčení). */
+  const [autoNote, setAutoNote] = useState('');
 
   // Core Service Fields
   const [stav, setStav] = useState('');
@@ -196,6 +198,51 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     return () => { isMounted = false; };
   }, [id]);
 
+  // Hub posouvá stav i sám (TG, schválená nabídka, natáčení) → při návratu do okna a každých 15 s
+  // načteme stav a měření znovu. Rozepsané změny se nepřepisují (stav jen když ho hodinář nezměnil,
+  // měření jen když ho needitoval).
+  const live = useRef({ stav: '', orderStav: '', saving: false });
+  useEffect(() => { live.current = { stav, orderStav: order?.stav || '', saving }; });
+  useEffect(() => {
+    let alive = true;
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible' || live.current.saving || !live.current.orderStav) return;
+      try {
+        const r = await fetch(`/api/orders/${id}`, { cache: 'no-store' });
+        if (!r.ok || !alive) return;
+        const d = await r.json();
+        if (!tgTouched.current.in) setTgIn(parseTg(d.timegrapher_in));
+        if (!tgTouched.current.out) {
+          const out = parseTg(d.timegrapher_out);
+          setTgOut(out);
+          if (hasMeasurement(out)) setTgPhase('out');
+        }
+        const { stav: mine, orderStav } = live.current;
+        if (d.stav && d.stav !== orderStav) {
+          setOrder(d);
+          if (mine === orderStav) {
+            setStav(d.stav);
+            setAutoNote(`Hub posunul zakázku na „${d.stav === 'Prodano' ? 'Prodáno' : d.stav}“.`);
+            setTimeout(() => setAutoNote(''), 6000);
+          }
+        }
+      } catch { /* offline — zkusí se příště */ }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refresh);
+    const t = setInterval(refresh, 15000);
+    return () => { alive = false; document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', refresh); clearInterval(t); };
+  }, [id]);
+
+  /** Jedno ťuknutí na fázi = uložení. Hotovo a Prodáno mají dopad navenek → potvrzení. */
+  const goToState = (next: string) => {
+    if (saving || next === stav) return;
+    if (next === 'Hotovo' && !window.confirm('Dokončit zakázku? Vystaví se servisní protokol a Hub připraví návrhy postů.')) return;
+    if (next === 'Prodano' && !window.confirm('Označit hodinky jako prodané? Stáhnou se z eBay a na webu se ukážou jako prodané.')) return;
+    handleSave(next);
+  };
+
   const handleSave = async (overrideStav?: string) => {
     if (saving) return;
     setError('');
@@ -211,7 +258,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
     try {
       const payload = {
-        stav: targetStav,
+        // Stav posíláme jen při skutečné změně — jinak by uložení vrátilo stav, který mezitím posunul Hub.
+        ...(overrideStav || stav !== order?.stav ? { stav: targetStav } : {}),
         typ_zakazky: typZakazky,
         kalibr,
         material_pouzdra: material,
@@ -505,33 +553,43 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           {/* LEFT COLUMN: Service Status & Inputs (7 cols) */}
           <div className="lg:col-span-7 space-y-4 lg:space-y-6">
             
-            {/* Status & Category Bar */}
-            <Card className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
-              <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Stav zakázky</label>
-                <select 
-                  value={stav} 
-                  onChange={e => {
-                    const nextStav = e.target.value;
-                    if (nextStav === 'Hotovo') {
-                      handleSave('Hotovo');
-                    } else {
-                      setStav(nextStav);
-                    }
-                  }}
-                  className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-semibold"
-                >
-                  <option value="Přijato">Přijato</option>
-                  <option value="Diagnostika">Diagnostika</option>
-                  <option value="Opravuje se">Opravuje se</option>
-                  <option value="Čeká na díly">Čeká na díly</option>
-                  <option value="Seřizování">Seřizování</option>
-                  <option value="Hotovo">Hotovo</option>
-                  <option value="Na prodej">Na prodej</option>
-                  <option value="Prodano">Prodáno</option>
-                </select>
+            {/* Fáze zakázky — ťuknutím se rovnou uloží. Hub posouvá i sám (TG, nabídka, natáčení). */}
+            <Card className="p-4 sm:p-5">
+              <div className="flex items-baseline justify-between gap-2 mb-2.5">
+                <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Fáze zakázky</span>
+                {autoNote && <span role="status" className="text-[10.5px] text-emerald-600 dark:text-emerald-400 animate-in fade-in">{autoNote}</span>}
               </div>
+              {(() => {
+                const sale = typZakazky === 'Flip' || stav === 'Na prodej' || stav === 'Prodano';
+                const steps = ['Přijato', 'Diagnostika', 'Opravuje se', 'Seřizování', 'Hotovo', ...(sale ? ['Na prodej', 'Prodano'] : [])];
+                const cur = steps.indexOf(stav);
+                return (
+                  <div className="flex flex-wrap gap-1.5">
+                    {steps.map((s, i) => {
+                      const done = cur > i, active = cur === i;
+                      const locked = s === 'Prodano' && stav !== 'Na prodej' && stav !== 'Prodano';
+                      return (
+                        <button key={s} type="button" disabled={saving || locked || stav === 'Prodano'} onClick={() => goToState(s)}
+                          className={`h-9 px-3 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all touch-manipulation disabled:cursor-not-allowed ${
+                            active ? 'bg-blue-600 border-blue-600 text-white shadow-sm scale-[1.03]'
+                            : done ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10'
+                            : locked ? 'border-[var(--border-color)] text-[var(--text-faint)] opacity-40'
+                            : 'border-[var(--border-strong)] text-[var(--text-muted)] hover:border-blue-500 hover:text-[var(--text-main)]'}`}
+>
+                          {done && <Check className="w-3 h-3" />}
+                          {s === 'Prodano' ? 'Prodáno' : s}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+              <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--text-faint)]">
+                Diagnostika je volitelná — klidně ťukni rovnou na Opravuje se. Samo se posune: vstupní měření z TG → Diagnostika · schválená nabídka nebo natáčení demontáže → Opravuje se · měření po servisu nebo natáčení regulace → Seřizování.
+              </p>
+            </Card>
 
+            <Card className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5">
               <div>
                 <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Typ zakázky</label>
                 <select 

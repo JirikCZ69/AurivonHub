@@ -17,8 +17,6 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
       return 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40 hover:bg-blue-100 dark:hover:bg-blue-500/30';
     case 'Diagnostika':
       return 'bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-400/70 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/30';
-    case 'Čeká na díly':
-      return 'bg-rose-100/90 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300 border-rose-400/70 dark:border-rose-500/40 hover:bg-rose-100 dark:hover:bg-rose-500/30';
     case 'Seřizování':
       return 'bg-cyan-100/90 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border-cyan-400/70 dark:border-cyan-500/40 hover:bg-cyan-100 dark:hover:bg-cyan-500/30';
     case 'Na prodej':
@@ -216,7 +214,6 @@ export default function OrdersPage() {
                         <option value="Přijato" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Přijato</option>
                         <option value="Diagnostika" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Diagnostika</option>
                         <option value="Opravuje se" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Opravuje se</option>
-                        <option value="Čeká na díly" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Čeká na díly</option>
                         <option value="Seřizování" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Seřizování</option>
                         <option value="Hotovo" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Hotovo</option>
                         <option value="Na prodej" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">Na prodej</option>

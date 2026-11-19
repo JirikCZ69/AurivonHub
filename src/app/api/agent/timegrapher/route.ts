@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { TimegrapherSchema } from '@/lib/zodSchemas';
 import { normalizeOrderState } from '@/lib/orderStates';
+import { autoAdvance } from '@/lib/autoAdvance';
 
 const safeParse = (raw: string | null) => {
   if (!raw) return null;
@@ -104,7 +105,13 @@ export async function PUT(request: Request) {
       select: { id: true, timegrapher_in: true, timegrapher_out: true },
     });
 
-    return NextResponse.json({ success: true, stage, order });
+    // Měření posune zakázku samo: vstupní měření → Diagnostika, měření po servisu → Seřizování.
+    // Jen dopředu a jen z dřívějších fází (lib/autoAdvance) — ruční stav se nepřepisuje.
+    const stav = stage === 'out'
+      ? await autoAdvance(orderId, 'Seřizování', ['Přijato', 'Diagnostika', 'Opravuje se'], 'TG_VYSTUP')
+      : await autoAdvance(orderId, 'Diagnostika', ['Přijato'], 'TG_VSTUP');
+
+    return NextResponse.json({ success: true, stage, order, ...(stav ? { stav } : {}) });
   } catch (error) {
     console.error('Error syncing timegrapher data:', error);
     return NextResponse.json({ error: 'Uložení měření selhalo' }, { status: 500 });

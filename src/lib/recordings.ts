@@ -11,6 +11,8 @@ import crypto from 'crypto';
 import prisma from '@/lib/prisma';
 import { orderFolder } from '@/lib/workspace';
 import { recordOrderEvent, orderEventEmitter } from '@/lib/orderEvents';
+import { autoAdvance, stateFromRecordingName } from '@/lib/autoAdvance';
+import type { OrderStatus } from '@/types/domain';
 import { MAX_VIDEO_BYTES, UploadError, VIDEO_EXT, safeExtension } from '@/lib/uploads';
 
 export const CHUNK_BYTES = 8 * 1024 * 1024; // pod 10 MB limitem bufferu proxy a rozumné pro mobilní síť
@@ -391,9 +393,16 @@ export function reelSourceLabel(ids: number[], orderRecordings: LabelSource[]) {
 export async function createSession(orderId: number, nazev: string | null, fromStudio = false) {
   const order = await prisma.zakazka.findUnique({ where: { id: orderId }, select: { id: true } });
   if (!order) throw new UploadError(`Zakázka #${orderId} neexistuje`, 404);
-  return prisma.zaznam.create({
+  const z = await prisma.zaznam.create({
     data: { zakazka_id: orderId, nazev: nazev?.trim().slice(0, 60) || null, stav: 'CEKA_NA_VIDEO', zacatek: fromStudio ? new Date() : null },
   });
+  // Natáčení „Demontáž / Čištění / Olejování / Montáž" → Opravuje se, „Regulace" → Seřizování (jen dopředu).
+  const target = stateFromRecordingName(z.nazev);
+  if (target) {
+    const from: OrderStatus[] = target === 'Seřizování' ? ['Přijato', 'Diagnostika', 'Opravuje se'] : ['Přijato', 'Diagnostika'];
+    await autoAdvance(orderId, target, from, 'NATACENI', z.nazev || undefined);
+  }
+  return z;
 }
 
 /** Soubory videa na disku (originál, rozpracovaný kus, proxy). */

@@ -10,7 +10,6 @@ const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 const STEP: Record<string, number> = {
   'Přijato': 1,
   'Diagnostika': 2,
-  'Čeká na díly': 3,
   'Opravuje se': 3,
   'Seřizování': 4,
   'Hotovo': 5,

@@ -9,7 +9,6 @@ import type { OrderStatus } from '@/types/domain';
 export const ORDER_STATES: readonly OrderStatus[] = [
   'Přijato',
   'Diagnostika',
-  'Čeká na díly',
   'Opravuje se',
   'Seřizování',
   'Hotovo',
@@ -21,7 +20,6 @@ export const ORDER_STATES: readonly OrderStatus[] = [
 export const ORDER_STATE_LABEL: Record<OrderStatus, string> = {
   'Přijato': 'Přijato',
   'Diagnostika': 'Diagnostika',
-  'Čeká na díly': 'Čeká na díly',
   'Opravuje se': 'Opravuje se',
   'Seřizování': 'Seřizování',
   'Hotovo': 'Hotovo',
@@ -32,7 +30,8 @@ export const ORDER_STATE_LABEL: Record<OrderStatus, string> = {
 const ALIASES: Record<string, OrderStatus> = {
   'prijato': 'Přijato', 'přijato': 'Přijato', 'příjem': 'Přijato', 'prijem': 'Přijato',
   'diagnostika': 'Diagnostika',
-  'čeká na díly': 'Čeká na díly', 'ceka na dily': 'Čeká na díly',
+  // „Čeká na díly“ byl sloučen do „Opravuje se“ (2026-11-19).
+  'čeká na díly': 'Opravuje se', 'ceka na dily': 'Opravuje se',
   'opravuje se': 'Opravuje se', 'servis': 'Opravuje se', 'v servisu': 'Opravuje se',
   'seřizování': 'Seřizování', 'serizovani': 'Seřizování', 'testování': 'Seřizování',
   'hotovo': 'Hotovo', 'dokončeno': 'Hotovo', 'dokonceno': 'Hotovo', 'předáno': 'Hotovo', 'predano': 'Hotovo',

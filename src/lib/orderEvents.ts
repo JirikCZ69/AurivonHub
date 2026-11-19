@@ -49,7 +49,9 @@ export async function handleStateTransitionTriggers(
   orderId: number,
   previousState: string,
   newState: string,
-  _orderDetails?: { znacka?: string | null; model?: string | null }
+  _orderDetails?: { znacka?: string | null; model?: string | null },
+  /** Automatický posun (lib/autoAdvance): proč se stav změnil — zobrazí se v historii zakázky. */
+  meta?: Record<string, unknown>
 ) {
   // Workshop-first guarantee: This function NEVER throws to caller!
   try {
@@ -58,6 +60,7 @@ export async function handleStateTransitionTriggers(
       previousState,
       newState,
       timestamp: new Date().toISOString(),
+      ...(meta || {}),
     });
 
     // 2. Automatické návrhy pro IG: po dokončení (Hotovo / Na prodej) připraví Hub na pozadí
@@ -84,6 +87,7 @@ export async function handleStateTransitionTriggers(
       fromState: previousState,
       toState: newState,
       timestamp: new Date().toISOString(),
+      ...(meta ? { auto: meta.auto, popis: meta.popis } : {}),
     });
 
   } catch (err) {
