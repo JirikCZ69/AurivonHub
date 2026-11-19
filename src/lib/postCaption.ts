@@ -8,7 +8,7 @@
  * Věty od AI, které zmiňují práci nebo údaj bez opory ve faktech (ultrazvuk, mazání, seřízení, rok…),
  * se vyřadí (checkClaims). Raději kratší text než nepravdivý.
  */
-import type { MarketingAsset, Zakazka } from '@prisma/client';
+import type { MarketingAsset, Zakazka } from '@/generated/prisma/client';
 import { AURIVON_SYSTEM_RULES, formatWatchFacts, queryLLM, type WatchFacts } from '@/lib/llm';
 import { factsFromOrder } from '@/lib/orderFacts';
 import { SERVICE_PHASES } from '@/lib/servicePhases';

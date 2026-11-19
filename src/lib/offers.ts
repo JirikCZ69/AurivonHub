@@ -12,7 +12,7 @@
  *    kontrola Origin/Sec-Fetch-Site a povinný JSON → cizí web rozhodnutí neodešle (CSRF).
  */
 import crypto from 'crypto';
-import type { Nabidka } from '@prisma/client';
+import type { Nabidka } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
 

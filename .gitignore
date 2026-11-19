@@ -46,3 +46,6 @@ next-env.d.ts
 # hub service logs
 /logs
 /backups
+
+# Prisma 7 generated client
+/src/generated/

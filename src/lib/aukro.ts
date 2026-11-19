@@ -10,7 +10,7 @@
  *    materiál řemínku, barva ciferníku, vodotěsnost) — hodnoty z jejich číselníku, kde to jde.
  *  - Bez fotek nebo ceny se inzerát nepřipraví (ready=false + seznam, co chybí).
  */
-import type { Dil, Fotka, Zakazka, ZakazkaDil } from '@prisma/client';
+import type { Dil, Fotka, Zakazka, ZakazkaDil } from '@/generated/prisma/client';
 import { accessoriesOf, diagnosticLines } from '@/lib/orderFacts';
 import { parseTimegrapher } from '@/lib/protocol';
 

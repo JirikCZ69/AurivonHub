@@ -9,7 +9,7 @@
  * vypisují tak, jak je hodinář zapsal — nic se nepřekládá ani nedomýšlí.
  * Zásady: žádná vymyšlená data, plně offline (styly inline, fonty se systémovým fallbackem), vše escapované.
  */
-import type { Dil, Nabidka, Zakazka, ZakazkaDil, Zakaznik } from '@prisma/client';
+import type { Dil, Nabidka, Zakazka, ZakazkaDil, Zakaznik } from '@/generated/prisma/client';
 
 export type ProtocolOrder = Zakazka & {
   zakaznik?: Zakaznik | null;

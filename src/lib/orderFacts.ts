@@ -1,4 +1,4 @@
-import type { Dil, Zakazka, ZakazkaDil } from '@prisma/client';
+import type { Dil, Zakazka, ZakazkaDil } from '@/generated/prisma/client';
 import type { WatchFacts } from '@/lib/llm';
 import { parseTimegrapher } from '@/lib/protocol';
 

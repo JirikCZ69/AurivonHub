@@ -19,7 +19,7 @@
  * EBAY_ENV=sandbox|production. Refresh token a nastavení (marketplace, policies, lokace) v DB
  * (SocialIntegrationConfig platform="ebay"). Nic se nevypisuje do logu.
  */
-import type { Fotka, Zakazka } from '@prisma/client';
+import type { Fotka, Zakazka } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { parseTimegrapher } from '@/lib/protocol';
 import { diagnosticLines } from '@/lib/orderFacts';
