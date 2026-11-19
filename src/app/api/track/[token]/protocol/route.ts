@@ -12,7 +12,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 
   const order = await prisma.zakazka.findUnique({
     where: { trackingToken: token },
-    include: { zakaznik: true, dily: { include: { dil: true } }, nabidky: { where: { stav: 'SCHVALENO' }, orderBy: { verze: 'desc' }, take: 1 } },
+    include: { zakaznik: true, dily: { include: { dil: true } }, nabidky: { where: { stav: 'SCHVALENO' }, orderBy: { verze: 'desc' }, take: 1 },
+      fotky: { orderBy: { orderIndex: 'asc' }, select: { url_cesta: true, typ: true, orderIndex: true } }, zaznamy: { select: { nazev: true } } },
   });
   if (!order || normalizeOrderState(order.stav) !== 'Hotovo') {
     return new NextResponse('Protokol zatím není k dispozici', { status: 404 });
