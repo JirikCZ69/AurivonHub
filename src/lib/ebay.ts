@@ -25,6 +25,7 @@ import { parseTimegrapher } from '@/lib/protocol';
 import { diagnosticLines } from '@/lib/orderFacts';
 import { movementOf } from '@/lib/aukro';
 import { recordOrderEvent } from '@/lib/orderEvents';
+import { isSoldState } from '@/lib/orderStates';
 import fs from 'fs';
 import path from 'path';
 
@@ -524,7 +525,12 @@ export async function withdrawFromEbay(orderId: number): Promise<boolean> {
   if (!order?.ebay_offer_id || order.ebay_stav !== 'PUBLISHED') return false;
   try {
     await api('POST', `/sell/inventory/v1/offer/${encodeURIComponent(order.ebay_offer_id)}/withdraw`);
-    await prisma.zakazka.update({ where: { id: orderId }, data: { ebay_stav: 'ENDED', ebay_chyba: null, ebayItemId: null, listingStatus: 'SOLD_DELISTED' } });
+    // „Prodáno a staženo" jen u skutečně prodané zakázky; jinak je to obyčejné stažení inzerátu.
+    const sold = isSoldState(order.stav);
+    await prisma.zakazka.update({
+      where: { id: orderId },
+      data: { ebay_stav: 'ENDED', ebay_chyba: null, ebayItemId: null, listingStatus: sold ? 'SOLD_DELISTED' : 'UNLISTED', ...(sold ? {} : { listedAt: null }) },
+    });
     await recordOrderEvent(orderId, 'EBAY_WITHDRAWN', null, null, { listingId: order.ebayItemId, offerId: order.ebay_offer_id, env: ebayEnv() });
     return true;
   } catch (err) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
+import { isSoldState } from '@/lib/orderStates';
 import { buildEbayPreview, EbayError, getEbayStatus, publishToEbay, withdrawFromEbay } from '@/lib/ebay';
 
 export const dynamic = 'force-dynamic';
@@ -41,9 +42,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     if (body.action === 'manualEnded') {
       // Hodinář inzerát ukončil sám na eBay (nebo byl zadaný ručně) — jen zápis, eBay se nevolá.
-      const o = await prisma.zakazka.findUnique({ where: { id }, select: { ebayItemId: true } });
+      const o = await prisma.zakazka.findUnique({ where: { id }, select: { ebayItemId: true, stav: true } });
       if (o?.ebayItemId) {
-        await prisma.zakazka.update({ where: { id }, data: { ebayItemId: null, ebay_stav: 'ENDED', ebay_chyba: null } });
+        const sold = isSoldState(o.stav);
+        await prisma.zakazka.update({
+          where: { id },
+          data: { ebayItemId: null, ebay_stav: 'ENDED', ebay_chyba: null, ...(sold ? {} : { listingStatus: 'UNLISTED', listedAt: null }) },
+        });
         await recordOrderEvent(id, 'EBAY_ENDED_MANUAL', null, null, { listingId: o.ebayItemId });
       }
       return NextResponse.json({ ok: true });
