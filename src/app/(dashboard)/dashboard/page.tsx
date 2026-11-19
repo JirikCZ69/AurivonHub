@@ -26,10 +26,17 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
   }
 };
 
+type DashboardStats = {
+  monthlyProfit?: number; revenue?: number; expenses?: number; activeOrders?: number;
+  lowStockParts?: { id: number; nazev: string; skladem: number; min_limit: number | null }[];
+  ordersMissingParts?: { id: number; znacka: string | null; model: string | null; chybejici_dily: string | null }[];
+};
+type RecentOrder = { id: number; stav: string; znacka?: string | null; model?: string | null; zakaznik?: { jmeno?: string | null } | null };
+
 export default function DashboardPage() {
   
-  const [stats, setStats] = useState<any>(null);
-  const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [recentProtocol, setRecentProtocol] = useState<{ id: number; title?: string; timeRemaining: number } | null>(null);
   const [restockingId, setRestockingId] = useState<number | null>(null);
@@ -133,7 +140,7 @@ export default function DashboardPage() {
       }
     } catch (e) {
       // Vrátit původní stav — UI nesmí ukazovat něco, co se neuložilo.
-      setRecentOrders(prev => prev.map(o => o.id === orderId ? { ...o, stav: previous } : o));
+      setRecentOrders(prev => prev.map(o => o.id === orderId ? { ...o, stav: previous ?? o.stav } : o));
       setStatusError(`Zakázka #${orderId}: ${e instanceof Error ? e.message : 'Změna stavu selhala'}`);
     }
   };
@@ -225,7 +232,7 @@ export default function DashboardPage() {
                 {/* INVENTÁŘ */}
                 <div>
                   <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-3 border-b border-[var(--border-strong)]  pb-1">Zásoby pod limitem</h3>
-                  {stats?.lowStockParts?.length > 0 ? stats.lowStockParts.map((part: any) => (
+                  {stats?.lowStockParts?.length ? stats.lowStockParts.map((part) => (
                     <div key={part.id} className="border border-[var(--border-strong)]  bg-[var(--bg-card)]  p-4 mb-3 transition-colors">
                       <h4 className="text-[11px] font-semibold text-[var(--text-main)]  uppercase tracking-widest">{part.nazev}</h4>
                       <div className="flex justify-between mt-2 text-[10px] text-[var(--text-faint)]  tracking-widest">
@@ -247,7 +254,7 @@ export default function DashboardPage() {
                 {/* ZAKÁZKY */}
                 <div>
                   <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-3 border-b border-[var(--border-strong)]  pb-1">Chybí pro zakázky</h3>
-                  {stats?.ordersMissingParts?.length > 0 ? stats.ordersMissingParts.map((order: any) => (
+                  {stats?.ordersMissingParts?.length ? stats.ordersMissingParts.map((order) => (
                     <div key={order.id} className="border border-[var(--border-strong)]  bg-[var(--bg-card)]  p-4 mb-3 transition-colors">
                       <h4 className="text-[11px] font-semibold text-[var(--text-main)]  uppercase tracking-widest mb-1">{order.znacka} {order.model}</h4>
                       <p className="text-[10px] text-red-500 dark:text-red-400 tracking-widest font-mono mb-3">{order.chybejici_dily}</p>

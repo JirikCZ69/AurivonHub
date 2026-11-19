@@ -34,7 +34,7 @@ interface OrderItem {
   timestampsCount: number;
   timestamps: Array<{ start_sec: number; end_sec: number; duration_sec: number }> | null;
   lastRender: string | null;
-  marketingAssets: any[];
+  marketingAssets: unknown[];
 }
 
 interface ActionInterval {
@@ -54,7 +54,7 @@ type RecorderState = 'IDLE' | 'COUNTDOWN' | 'RECORDING' | 'FINISHED';
 function playTone(freq = 1000, duration = 0.08, type: OscillatorType = 'sine') {
   if (typeof window === 'undefined') return;
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
     const osc = ctx.createOscillator();
@@ -377,8 +377,8 @@ export default function StudioPage() {
       } else {
         setSaveStatus(`Chyba: ${data.error}`);
       }
-    } catch (err: any) {
-      setSaveStatus(`Chyba sítě: ${err?.message}`);
+    } catch (err) {
+      setSaveStatus(`Chyba sítě: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 

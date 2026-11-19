@@ -2,9 +2,16 @@
 import { useState, useEffect } from 'react';
 import { TrendingUp, Search } from 'lucide-react';
 
+type MarketItem = {
+  id: number; brand: string; model: string; caliber?: string | null; reference?: string | null;
+  serviced_avg_price?: number | null; unserviced_avg_price?: number | null; part_out_value?: number | null;
+  parts_scarcity_score?: number | null; franken_risk_score?: number | null;
+};
+type MarketAlert = { id: number; type: string; title: string; message: string };
+
 export default function MarketRadar() {
-  const [data, setData] = useState<any[]>([]);
-  const [alerts, setAlerts] = useState<any[]>([]);
+  const [data, setData] = useState<MarketItem[]>([]);
+  const [alerts, setAlerts] = useState<MarketAlert[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -81,7 +88,7 @@ export default function MarketRadar() {
         <div>
           <h2 className="text-[10px] font-semibold uppercase tracking-widest text-[var(--text-faint)] mb-4">Aktivní strategie</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 short:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 short:gap-2">
-            {alerts.slice(0, 6).map((alert: any) => (
+            {alerts.slice(0, 6).map((alert) => (
               <div key={alert.id} className={`p-4 sm:p-5 short:p-3 border rounded-sm transition-colors ${
                 alert.type === 'warning' ? 'border-amber-500/30 bg-amber-500/10 dark:border-amber-900/50 dark:bg-amber-950/20' : 
                 alert.type === 'opportunity' ? 'border-emerald-500/30 bg-emerald-500/10 dark:border-emerald-900/50 dark:bg-emerald-950/20' : 
@@ -159,7 +166,7 @@ export default function MarketRadar() {
               {loading ? (
                 <tr><td colSpan={5} className="p-6 sm:p-8 text-[10px] text-center uppercase tracking-widest text-[var(--text-faint)]">Načítám data...</td></tr>
               ) : data.length > 0 ? (
-                data.map((item: any) => {
+                data.map((item) => {
                   const delta = item.serviced_avg_price && item.unserviced_avg_price 
                     ? item.serviced_avg_price - item.unserviced_avg_price 
                     : null;
@@ -182,15 +189,15 @@ export default function MarketRadar() {
                     </td>
                     <td className="px-3 sm:px-6 py-2.5 sm:py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <span className={`text-[11px] font-medium font-mono ${item.parts_scarcity_score > 70 ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--text-main)]'}`}>
+                        <span className={`text-[11px] font-medium font-mono ${(item.parts_scarcity_score ?? 0) > 70 ? 'text-amber-600 dark:text-amber-400' : 'text-[var(--text-main)]'}`}>
                           {item.parts_scarcity_score ? `${item.parts_scarcity_score}/100` : '—'}
                         </span>
                       </div>
                     </td>
                     <td className="px-3 sm:px-6 py-2.5 sm:py-4 text-right">
                       <span className={`inline-flex items-center justify-center w-24 py-0.5 text-center text-[9px] font-semibold uppercase tracking-widest rounded-sm border ${
-                        item.franken_risk_score > 7 ? 'border-orange-500/30 text-orange-600 dark:text-orange-400 bg-orange-500/10 dark:bg-orange-950/20' : 
-                        item.franken_risk_score > 4 ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-amber-950/20' :
+                        (item.franken_risk_score ?? 0) > 7 ? 'border-orange-500/30 text-orange-600 dark:text-orange-400 bg-orange-500/10 dark:bg-orange-950/20' : 
+                        (item.franken_risk_score ?? 0) > 4 ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-amber-950/20' :
                         'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-950/20'
                       }`}>
                         {item.franken_risk_score ? `Riziko ${item.franken_risk_score}/10` : '—'}

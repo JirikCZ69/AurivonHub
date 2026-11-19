@@ -1,6 +1,9 @@
 'use client';
 import { rememberRecentProtocol } from '@/lib/recentProtocol';
 import { useEffect, useState } from 'react';
+import type { Order } from '@/types/domain';
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Search, Plus, AlertCircle, Watch, Trash2, User } from 'lucide-react';
@@ -30,7 +33,7 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
 
 export default function OrdersPage() {
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -69,8 +72,8 @@ export default function OrdersPage() {
         throw new Error(err.error || 'Nepodařilo se smazat zakázku');
       }
       setOrders(prev => prev.filter(o => o.id !== orderId));
-    } catch (err: any) {
-      alert(err.message || 'Chyba při mazání zakázky');
+    } catch (err) {
+      alert(errMsg(err) || 'Chyba při mazání zakázky');
     } finally {
       setDeletingId(null);
     }
@@ -95,8 +98,8 @@ export default function OrdersPage() {
         rememberRecentProtocol(orderId, title);
         router.push('/dashboard');
       }
-    } catch (err: any) {
-      alert(err.message || 'Chyba při změně stavu');
+    } catch (err) {
+      alert(errMsg(err) || 'Chyba při změně stavu');
       fetchOrders();
     }
   };

@@ -1,5 +1,8 @@
 'use client';
 import { CASE_MATERIALS } from '@/lib/caseMaterials';
+import type { Order, OrderPartAssignment } from '@/types/domain';
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 import { rememberRecentProtocol } from '@/lib/recentProtocol';
 import { useEffect, useRef, useState, use } from 'react';
 import { useRouter } from 'next/navigation';
@@ -67,7 +70,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const resolvedParams = use(params);
   const id = resolvedParams.id;
   
-  const [order, setOrder] = useState<any>(null);
+  const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -265,8 +268,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       }
 
       setTimeout(() => setSavedToast(false), 2500);
-    } catch (err: any) {
-      setError(err.message || 'Chyba při ukládání');
+    } catch (err) {
+      setError(errMsg(err) || 'Chyba při ukládání');
     } finally {
       setSaving(false);
     }
@@ -285,8 +288,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         throw new Error(d.error || 'Smazání selhalo');
       }
       router.push('/orders');
-    } catch (err: any) {
-      setError(err.message || 'Chyba při mazání zakázky');
+    } catch (err) {
+      setError(errMsg(err) || 'Chyba při mazání zakázky');
       setDeleting(false);
     }
   };
@@ -323,12 +326,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     return <div className="p-12 text-center text-xs tracking-widest uppercase text-[var(--text-faint)]">Načítám zakázku...</div>;
   }
 
-  if (!order && !error) {
-    return <div className="p-12 text-center text-red-400 text-xs tracking-widest uppercase">Zakázka nenalezena</div>;
+  if (!order) {
+    return <div className="p-12 text-center text-red-400 text-xs tracking-widest uppercase">{error || 'Zakázka nenalezena'}</div>;
   }
 
   // Calculated totals
-  const partsCost = order?.dily?.reduce((acc: number, d: any) => acc + (d.cena_kus_zapoctena * d.mnozstvi), 0) || 0;
+  const partsCost = order?.dily?.reduce((acc: number, d: OrderPartAssignment) => acc + ((d.cena_kus_zapoctena ?? 0) * d.mnozstvi), 0) || 0;
   const nakladyNum = parseFloat(nakladyOstatni) || 0;
   const totalCost = nakladyNum + partsCost;
   const prodejniCena = parseFloat(cenaOdhad) || parseFloat(cenaPrace) || 0;
@@ -601,7 +604,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             {/* Cenová nabídka pro zákazníka (schválení na /track) */}
             <OfferPanel
               orderId={order.id}
-              parts={(order.dily || []).filter((d: { dil?: unknown }) => d.dil).map((d: { dil: { nazev: string; prodejni_cena: number | null }; mnozstvi: number; cena_kus_zapoctena: number | null }) => ({
+              parts={(order.dily || []).flatMap(d => (d.dil ? [{ ...d, dil: d.dil }] : [])).map(d => ({
                 nazev: d.dil.nazev,
                 mnozstvi: d.mnozstvi || 1,
                 cena: Number(d.cena_kus_zapoctena ?? d.dil.prodejni_cena ?? 0) || 0,
@@ -619,15 +622,15 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </span>
               </div>
 
-              {order.dily?.length > 0 ? (
+              {order.dily?.length ? (
                 <div className="divide-y divide-[var(--border-color)] text-xs">
-                  {order.dily.map((d: any) => (
+                  {order.dily.map((d: OrderPartAssignment) => (
                     <div key={d.id} className="py-2 flex justify-between items-center">
                       <div>
                         <span className="font-semibold text-[var(--text-main)]">{d.dil?.nazev}</span>
                         <span className="text-[10px] text-[var(--text-faint)] ml-2 font-mono">({d.mnozstvi} ks)</span>
                       </div>
-                      <span className="font-mono text-zinc-300">{d.cena_kus_zapoctena * d.mnozstvi} Kč</span>
+                      <span className="font-mono text-zinc-300">{(d.cena_kus_zapoctena ?? 0) * d.mnozstvi} Kč</span>
                     </div>
                   ))}
                 </div>

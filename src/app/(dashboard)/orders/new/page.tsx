@@ -116,7 +116,7 @@ export default function NewOrderPage() {
     const checkedCustomPrisl = customPrisl.filter(c => c.checked).map(c => c.label);
 
     try {
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         typ_zakazky: typZakazky,
         zakaznik_jmeno: typZakazky === 'Flip' && !zakaznikJmeno ? 'Interní Flip' : zakaznikJmeno,
         znacka,
@@ -154,8 +154,8 @@ export default function NewOrderPage() {
         throw new Error(data.error || 'Neznámá chyba při vytváření');
       }
       router.push('/orders');
-    } catch (err: any) {
-      setError(err.message || 'Neznámá chyba');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Neznámá chyba');
       setSaving(false);
     }
   };

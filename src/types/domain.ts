@@ -141,6 +141,8 @@ export interface Order {
   aiListingText: string | null;
   listingStatus: string;
   trackingToken: string | null;
+  ebayItemId?: string | null;
+  instagramUrl?: string | null;
 
   // Relations
   zakaznik_id: number;

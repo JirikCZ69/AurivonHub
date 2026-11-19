@@ -149,11 +149,19 @@ function fmtTg(v: number | null | undefined, digits: number, signed: boolean, un
   return `${signed && v > 0 ? '+' : ''}${v.toFixed(digits)}${unit}`;
 }
 
+type TrackData = {
+  orderId: number; brand: string; model: string; caliber: string | null; caseMaterial: string | null; serialNumber: string | null;
+  customerName: string | null; status: string; currentStep: number;
+  photos: { url_cesta: string; typ: string | null; orderIndex: number }[];
+  timegrapher: { rate: number | null; amplitude: number | null; beatError: number | null; position: string; positionsCount: number } | null;
+  hasProtocol: boolean; protocolUrl: string | null; offer: PublicOffer | null;
+};
+
 export default function CustomerTrackPage({ params }: { params: Promise<{ token: string }> }) {
   const resolvedParams = use(params);
   const token = resolvedParams.token;
 
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<TrackData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   // Všechny hooky musí být volány před podmíněnými returny (jinak React #310).
@@ -317,7 +325,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {data.photos.map((ph: any, idx: number) => (
+              {data.photos.map((ph, idx: number) => (
                 <button
                   key={idx}
                   type="button"

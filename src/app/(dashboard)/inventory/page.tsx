@@ -3,9 +3,13 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2, ArrowRight, AlertCircle, Boxes, Search, X } from 'lucide-react';
 
+type Part = { id: number; nazev: string; kategorie?: string | null; skladem: number; min_limit?: number | null; nakupni_cena?: number | null };
+type OrderOption = { id: number; stav: string; znacka?: string | null; model?: string | null; zakaznik?: { jmeno?: string | null } | null };
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export default function InventoryPage() {
-  const [parts, setParts] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
+  const [parts, setParts] = useState<Part[]>([]);
+  const [orders, setOrders] = useState<OrderOption[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,7 +25,7 @@ export default function InventoryPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Modal state
-  const [assignModal, setAssignModal] = useState<{ isOpen: boolean, part: any }>({ isOpen: false, part: null });
+  const [assignModal, setAssignModal] = useState<{ isOpen: boolean, part: Part | null }>({ isOpen: false, part: null });
   const [assignOrderId, setAssignOrderId] = useState('');
   const [assignQty, setAssignQty] = useState('1');
   const [isAssigning, setIsAssigning] = useState(false);
@@ -39,7 +43,7 @@ export default function InventoryPage() {
       })
     ]).then(([pData, oData]) => {
       setParts(Array.isArray(pData) ? pData : []);
-      setOrders(Array.isArray(oData) ? oData.filter(o => o.stav !== 'Prodano' && o.stav !== 'Hotovo') : []);
+      setOrders(Array.isArray(oData) ? (oData as OrderOption[]).filter(o => o.stav !== 'Prodano' && o.stav !== 'Hotovo') : []);
       setLoading(false);
     }).catch(err => {
       setError(err.message || 'Chyba při načítání dat.');
@@ -61,7 +65,7 @@ export default function InventoryPage() {
     ]).then(([pData, oData]) => {
       if (!isMounted) return;
       setParts(Array.isArray(pData) ? pData : []);
-      setOrders(Array.isArray(oData) ? oData.filter(o => o.stav !== 'Prodano' && o.stav !== 'Hotovo') : []);
+      setOrders(Array.isArray(oData) ? (oData as OrderOption[]).filter(o => o.stav !== 'Prodano' && o.stav !== 'Hotovo') : []);
       setLoading(false);
     }).catch(err => {
       if (!isMounted) return;
@@ -87,8 +91,8 @@ export default function InventoryPage() {
       setNewNazev(''); setNewKategorie(''); setNewSkladem(''); setNewMinLimit(''); setNewNakupni(''); setNewProdejni('');
       setShowAddForm(false);
       fetchData();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errMsg(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -103,8 +107,8 @@ export default function InventoryPage() {
       const res = await fetch(`/api/parts/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Nepodařilo se smazat díl');
       fetchData();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errMsg(err));
     } finally {
       setDeletingId(null);
     }
@@ -123,8 +127,8 @@ export default function InventoryPage() {
       if (!res.ok) throw new Error('Nepodařilo se vydat díl');
       setAssignModal({ isOpen: false, part: null });
       fetchData();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errMsg(err));
     } finally {
       setIsAssigning(false);
     }

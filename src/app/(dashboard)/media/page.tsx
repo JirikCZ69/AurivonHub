@@ -186,14 +186,18 @@ export default function MediaPage() {
   };
 
   useEffect(() => {
-    fetchAssets();
-    // Odkaz „Vytvořit reel" ze zakázky / Studia: /media?novy=reel&orderId=20 → otevře nový reel s předvybranou zakázkou.
-    const q = new URLSearchParams(window.location.search);
-    if (q.get('novy') === 'reel') {
-      const id = Number(q.get('orderId'));
-      setNewReel({ orderId: Number.isInteger(id) && id > 0 ? id : null });
-      window.history.replaceState(null, '', '/media');
-    }
+    // Mimo tělo efektu (react-hooks/set-state-in-effect).
+    const t = setTimeout(() => {
+      fetchAssets();
+      // Odkaz „Vytvořit reel" ze zakázky / Studia: /media?novy=reel&orderId=20 → otevře nový reel s předvybranou zakázkou.
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('novy') === 'reel') {
+        const id = Number(q.get('orderId'));
+        setNewReel({ orderId: Number.isInteger(id) && id > 0 ? id : null });
+        window.history.replaceState(null, '', '/media');
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // Střih běží na serveru i po zavření stránky — dokud se něco stříhá, stav se obnovuje sám.

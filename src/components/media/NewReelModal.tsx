@@ -75,14 +75,19 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
   useEffect(() => {
     if (!orderId) return;
     let alive = true;
-    setSetup(null);
-    setError(null);
-    setCaption('');
-    setCaptionState('idle');
-    fetch(`/api/media/reel-setup?orderId=${orderId}`)
-      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d as Setup; })
+    Promise.resolve()
+      .then(() => {
+        // Reset až mimo tělo efektu (react-hooks/set-state-in-effect).
+        if (!alive) return null;
+        setSetup(null);
+        setError(null);
+        setCaption('');
+        setCaptionState('idle');
+        return fetch(`/api/media/reel-setup?orderId=${orderId}`);
+      })
+      .then(async r => { if (!r) return null; const d = await r.json(); if (!r.ok) throw new Error(d.error); return d as Setup; })
       .then(d => {
-        if (!alive) return;
+        if (!alive || !d) return;
         setSetup(d);
         const ids = d.recordings.filter(r => r.usable).map(r => r.id);
         setSelected(ids);
@@ -252,7 +257,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
                       className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs leading-relaxed text-[var(--text-main)] focus:outline-none focus:border-pink-500 resize-none" />
                   )}
                   {hashtags && captionState !== 'loading' && <p className="text-[10.5px] text-blue-400 font-mono break-words">{hashtags}</p>}
-                  {captionStale && <p className="text-[10px] text-amber-500">Změnili jste výběr natáčení — zvažte „Napsat znovu".</p>}
+                  {captionStale && <p className="text-[10px] text-amber-500">Změnili jste výběr natáčení — zvažte „Napsat znovu“.</p>}
                   {captionState === 'failed' && <p className="text-[10px] text-amber-500">AI teď není dostupná — popisek je jen z údajů zakázky. Upravte ho, nebo ho napište znovu po střihu.</p>}
                   <p className="text-[9.5px] text-[var(--text-faint)]">Popisek můžete upravit i potom u hotového reelu. Na Instagram nic nejde bez vašeho schválení.</p>
                 </div>
