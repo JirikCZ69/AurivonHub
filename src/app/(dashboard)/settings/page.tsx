@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Settings, Camera, KeyRound, Check, AlertTriangle, Loader2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { AiVideoSettings } from '@/components/settings/AiVideoSettings';
+import { EbaySettings } from '@/components/settings/EbaySettings';
 
 type IgSettings = {
   status: {
@@ -192,6 +193,8 @@ export default function SettingsPage() {
           Token „IG…“ Hub sám prodlužuje; u tokenu „EAA…“ (Unified login) hlídá platnost a předem upozorní. Facebook stránka není potřeba.
         </p>
       </Card>
+
+      <EbaySettings />
 
       {/* HESLO */}
       <Card className="p-4 sm:p-5 space-y-4">

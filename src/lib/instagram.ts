@@ -168,7 +168,7 @@ export async function refreshToken(token: string): Promise<{ token: string; expi
 
 /* ---------- Podepsané veřejné odkazy na média (pro stažení Metou) ---------- */
 
-export type MediaKind = 'media' | 'photo' | 'cover' | 'slide';
+export type MediaKind = 'media' | 'photo' | 'photo-full' | 'cover' | 'slide';
 
 function mediaSig(kind: MediaKind, id: number, exp: number): string {
   const secret = process.env.AUTH_SECRET || '';
@@ -186,6 +186,8 @@ function signedUrl(kind: MediaKind, id: number): string {
 export const signedMediaUrl = (assetId: number) => signedUrl('media', assetId);
 /** Podepsaný odkaz na fotku zakázky (carousel). */
 export const signedPhotoUrl = (photoId: number) => signedUrl('photo', photoId);
+/** Podepsaný odkaz na fotku zakázky v plném rozlišení bez ořezu (eBay). */
+export const signedPhotoFullUrl = (photoId: number) => signedUrl('photo-full', photoId);
 /** Podepsaný odkaz na obálku reelu (snímek vybraný střihačem). */
 export const signedCoverUrl = (assetId: number) => signedUrl('cover', assetId);
 /** Slide carouselu: id = assetId × 100 + pořadí slidu (0–99). */

@@ -4,21 +4,21 @@ import { recordOrderEvent } from '@/lib/orderEvents';
 export interface DelistResult {
   orderId: number;
   ebayDelisted: boolean;
-  chrono24Delisted: boolean;
   manualActionRequired: string[];
   details: string[];
 }
 
 /**
- * Ochrana proti dvojímu prodeji.
+ * Ochrana proti dvojímu prodeji — volá se při přechodu zakázky na „Prodáno".
  *
- * Napojení na eBay Trading API (EndItem) ani Chrono24 API zatím neexistuje, a proto
- * tato funkce NIKDY netvrdí, že inzerát stáhla. Pro každou platformu, kde zakázka
- * má inzerát, vytvoří výrazné upozornění k ručnímu stažení a zapíše auditní událost.
- * Až bude API napojeno, nahradí se příslušná větev skutečným voláním.
+ *  - eBay vystavený přes Hub (ebay_offer_id + PUBLISHED): skutečné stažení přes Inventory API (withdrawOffer).
+ *    Když se nepovede (nebo ID bylo zadané ručně), zůstane připomínka v liště „Stáhni inzerát z eBay".
+ *  - Aukro (bez API): připomínka v liště „Stáhni inzerát z Aukra" s odkazem, dokud ji hodinář nepotvrdí
+ *    (viz orderAlerts.ts — počítá se z aukro_vystaveno / aukro_stazeno_kdy).
+ * Nikdy netvrdí, že inzerát stáhla, pokud to platforma nepotvrdila.
  */
 export async function delistWatchFromMarketplaces(orderId: number): Promise<DelistResult> {
-  const result: DelistResult = { orderId, ebayDelisted: false, chrono24Delisted: false, manualActionRequired: [], details: [] };
+  const result: DelistResult = { orderId, ebayDelisted: false, manualActionRequired: [], details: [] };
 
   try {
     const order = await prisma.zakazka.findUnique({ where: { id: orderId } });
@@ -27,29 +27,24 @@ export async function delistWatchFromMarketplaces(orderId: number): Promise<Deli
       return result;
     }
 
-    const title = `${order.znacka} ${order.model || ''}`.trim();
-    if (order.ebayItemId) result.manualActionRequired.push(`eBay #${order.ebayItemId}`);
-    if (order.chrono24Id) result.manualActionRequired.push(`Chrono24 #${order.chrono24Id}`);
+    if (order.ebay_offer_id && order.ebay_stav === 'PUBLISHED') {
+      const { withdrawFromEbay } = await import('@/lib/ebay');
+      result.ebayDelisted = await withdrawFromEbay(orderId);
+      result.details.push(result.ebayDelisted ? `eBay inzerát ${order.ebayItemId} stažen.` : 'eBay inzerát se nepodařilo stáhnout automaticky.');
+    }
+    if (!result.ebayDelisted && order.ebayItemId) result.manualActionRequired.push(`eBay #${order.ebayItemId}`);
+    if (order.aukro_vystaveno && !order.aukro_stazeno_kdy) result.manualActionRequired.push('Aukro');
 
-    if (result.manualActionRequired.length === 0) {
-      result.details.push('Zakázka nemá žádný inzerát na eBay ani Chrono24.');
-      return result;
+    if (result.manualActionRequired.length) {
+      await prisma.zakazka.update({ where: { id: orderId }, data: { listingStatus: 'SOLD_DELIST_PENDING' } });
+      result.details.push(`Ručně stáhnout: ${result.manualActionRequired.join(', ')} (připomínka v liště).`);
+    } else if (!result.ebayDelisted) {
+      result.details.push('Zakázka nemá žádný inzerát na eBay ani na Aukru.');
     }
 
-    await prisma.marketAlert.create({
-      data: {
-        type: 'warning',
-        title: `Stáhnout inzerát: ${title}`,
-        message: `Hodinky #${orderId} (${title}) jsou prodané. Ručně ukončete inzerát: ${result.manualActionRequired.join(', ')}. Automatický delist není napojen.`,
-      },
+    await recordOrderEvent(orderId, result.manualActionRequired.length ? 'DELIST_MANUAL_REQUIRED' : 'DELIST_DONE', order.stav, 'Prodano', {
+      ebayItemId: order.ebayItemId, ebayDelisted: result.ebayDelisted, aukro: order.aukro_vystaveno, manual: result.manualActionRequired,
     });
-
-    await prisma.zakazka.update({ where: { id: orderId }, data: { listingStatus: 'SOLD_DELIST_PENDING' } });
-    await recordOrderEvent(orderId, 'DELIST_MANUAL_REQUIRED', order.stav, 'Prodano', {
-      ebayItemId: order.ebayItemId,
-      chrono24Id: order.chrono24Id,
-    });
-    result.details.push(`Vytvořeno upozornění k ručnímu stažení: ${result.manualActionRequired.join(', ')}`);
   } catch (err) {
     console.error(`[DELIST] Failed for order #${orderId}:`, err);
     result.details.push(`Chyba: ${err instanceof Error ? err.message : String(err)}`);

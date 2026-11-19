@@ -89,6 +89,15 @@ model Zakazka {
   listedAt           DateTime?
   lastGeneratedAt    DateTime?
   trackingToken      String?   @unique
+  // eBay přes Sell Inventory API (sandbox / produkce podle EBAY_ENV)
+  ebay_offer_id      String?
+  ebay_stav          String?   // PUBLISHING, PUBLISHED, ENDED, ERROR
+  ebay_chyba         String?
+  // Aukro (bez API — inzerát ke zkopírování, vystavení si hodinář jen označí)
+  aukro_vystaveno     Boolean   @default(false)
+  aukro_url           String?
+  aukro_vystaveno_kdy DateTime?
+  aukro_stazeno_kdy   DateTime?
   eshop_kondice_cs      String?
   eshop_kondice_en      String?
   serial_number         String?

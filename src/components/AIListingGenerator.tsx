@@ -7,11 +7,10 @@ import { Card } from './ui/Card';
 type Props = {
   orderId: number;
   initialEbayId?: string | null;
-  initialChronoId?: string | null;
   initialIgUrl?: string | null;
 };
 
-type Outputs = { chrono24?: string; ebay?: string; instagram?: string; source?: 'gemini' | 'ollama' | 'template' };
+type Outputs = { ebay?: string; instagram?: string; source?: 'gemini' | 'ollama' | 'template' };
 
 const SOURCE_LABEL: Record<NonNullable<Outputs['source']>, string> = {
   gemini: 'Gemini AI',
@@ -19,18 +18,17 @@ const SOURCE_LABEL: Record<NonNullable<Outputs['source']>, string> = {
   template: 'Šablona bez AI — AI není dostupná',
 };
 
-export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, initialIgUrl }: Props) {
+export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Props) {
   const [notes, setNotes] = useState('');
   const [generating, setGenerating] = useState(false);
   const [outputs, setOutputs] = useState<Outputs | null>(null);
-  const [activeTab, setActiveTab] = useState<'ebay' | 'chrono24' | 'instagram'>('ebay');
+  const [activeTab, setActiveTab] = useState<'ebay' | 'instagram'>('ebay');
   const [copied, setCopied] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   // Platform Links
   const [ebayId, setEbayId] = useState(initialEbayId || '');
-  const [chronoId, setChronoId] = useState(initialChronoId || '');
   const [igUrl, setIgUrl] = useState(initialIgUrl || '');
   const [savingLink, setSavingLink] = useState(false);
 
@@ -63,7 +61,7 @@ export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, in
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const savePlatformId = async (field: 'ebayItemId' | 'chrono24Id' | 'instagramUrl', value: string) => {
+  const savePlatformId = async (field: 'ebayItemId' | 'instagramUrl', value: string) => {
     setSavingLink(true);
     setMessage(null);
     try {
@@ -98,7 +96,7 @@ export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, in
             </h2>
           </div>
           <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
-            Texty pro prodejní kanály eBay, Chrono24 a Instagram.
+            Texty pro eBay a Instagram.
           </p>
         </div>
 
@@ -121,7 +119,6 @@ export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, in
             {(
               [
                 { key: 'ebay', label: 'eBay • EN' },
-                { key: 'chrono24', label: 'Chrono24 • EN' },
                 { key: 'instagram', label: 'Instagram • CZ' },
               ] as const
             ).map((tab) => (
@@ -227,7 +224,7 @@ export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, in
             </div>
 
             {/* Platform Identifiers */}
-            <div className="pt-2 border-t border-[var(--border-color)] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="pt-2 border-t border-[var(--border-color)] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
                   eBay Item ID
@@ -251,28 +248,6 @@ export function AIListingGenerator({ orderId, initialEbayId, initialChronoId, in
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
-                  Chrono24 ID
-                </label>
-                <div className="flex gap-1">
-                  <input
-                    type="text"
-                    value={chronoId}
-                    onChange={(e) => setChronoId(e.target.value)}
-                    placeholder="CR-90218"
-                    className="flex-1 min-w-0 px-2 py-1 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs font-mono text-[var(--text-main)] focus:outline-none rounded-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => savePlatformId('chrono24Id', chronoId)}
-                    disabled={savingLink}
-                    className="px-2 py-1 bg-[var(--bg-main)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[9px] uppercase font-bold text-[var(--text-main)] rounded-sm"
-                  >
-                    Uložit
-                  </button>
-                </div>
-              </div>
 
               <div>
                 <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">

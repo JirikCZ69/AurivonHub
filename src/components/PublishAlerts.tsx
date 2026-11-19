@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, RotateCcw, X } from 'lucide-react';
 
 type Alert = {
-  key: string; kind: 'FAILED' | 'OVERDUE' | 'STUCK' | 'BLOCKED' | 'OFFER_OK' | 'OFFER_NO' | 'DELIST'; assetId: number | null;
+  key: string; kind: 'FAILED' | 'OVERDUE' | 'STUCK' | 'BLOCKED' | 'OFFER_OK' | 'OFFER_NO' | 'DELIST' | 'EBAY_FAILED'; assetId: number | null;
   title: string; detail: string; retry: boolean; interrupted?: boolean;
   href?: string; hrefLabel?: string;               // odkaz místo „IG Návrhy" (zakázka, inzerát…)
   ack?: { url: string; body: Record<string, unknown> }; // potvrzení se ukládá v Hubu (platí na všech zařízeních)
@@ -75,7 +75,7 @@ export function PublishAlerts() {
   return (
     <div className="flex-shrink-0 border-b border-[var(--border-color)]">
       {visible.map(a => {
-        const red = a.kind === 'FAILED' || a.kind === 'BLOCKED' || a.kind === 'OFFER_NO';
+        const red = a.kind === 'FAILED' || a.kind === 'BLOCKED' || a.kind === 'OFFER_NO' || a.kind === 'EBAY_FAILED';
         const green = a.kind === 'OFFER_OK';
         const Icon = green ? CheckCircle2 : AlertTriangle;
         return (

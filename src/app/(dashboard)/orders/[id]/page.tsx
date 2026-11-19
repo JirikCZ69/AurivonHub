@@ -12,6 +12,7 @@ import { PhotoGallery } from '@/components/PhotoGallery';
 import { RecordingPanel } from '@/components/RecordingPanel';
 import { AIListingGenerator } from '@/components/AIListingGenerator';
 import { OfferPanel } from '@/components/OfferPanel';
+import { SalesChannels } from '@/components/SalesChannels';
 import { Card } from '@/components/ui/Card';
 
 const CustomToggle = ({ 
@@ -1079,6 +1080,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
               </div>
             </Card>
+          )}
+
+          {/* Prodejní kanály: Aukro (ke zkopírování) a eBay (Sell API) */}
+          {(typZakazky === 'Flip' || order?.stav === 'Na prodej' || order?.stav === 'Prodano') && (
+            <SalesChannels key={order.stav} orderId={order.id} orderState={order.stav} />
           )}
 
           {/* AI Listing Generator (Simple, Intuitive, 100% Responsive) - Only for Flip / Prodej */}

@@ -218,7 +218,7 @@ PRAVIDLA TÓNU A STYLU (styl.md):
    - Závěr: Otázka nebo výzva (zpráva / komentáře).
    - Poslední řádek: 3 až 5 hashtagů (#znacka #model #Aurivon #hodinar / #watchmaker).
    - Emoji střídmě, maximálně 3 v celém textu.
-3. eBay a Chrono24: poctivý, technický, sběratelský tón v mezinárodní angličtině, bez emoji.
+3. eBay: poctivý, technický, sběratelský tón v mezinárodní angličtině, bez emoji.
 4. Přísný zákaz klišé: "skvělá příležitost", "neváhejte", "jedinečný skvost", "nevyužitý kousek minulosti".
 5. Pokud hodinář zadá vlastní instrukce, zapracuj je prioritně.
 6. FAKTA: Používej výhradně fakta uvedená v zadání. Nikdy si nevymýšlej provedené práce, vyměněné díly,
@@ -270,39 +270,34 @@ function customInstructionBlock(instr?: string) {
 }
 
 /**
- * Inzeráty pro Instagram, eBay a Chrono24.
+ * Inzeráty pro Instagram a eBay.
  * Při nedostupné AI vrací věcnou šablonu složenou jen z fakt (source: 'template').
  */
 export async function generateWatchListings(facts: WatchFacts): Promise<{
   ebay: string;
-  chrono24: string;
   instagram: string;
   source: 'gemini' | 'ollama' | 'template';
 }> {
   const prompt = `Fakta o hodinkách (nic jiného nepoužívej):
 ${formatWatchFacts(facts)}${customInstructionBlock(facts.customInstructions)}
 
-Úkol: Vygeneruj 3 stručné inzeráty (každý do 80 slov) oddělené přesně těmito značkami:
+Úkol: Vygeneruj 2 stručné inzeráty (každý do 80 slov) oddělené přesně těmito značkami:
 
 ===INSTAGRAM===
 (Český IG příspěvek v 1. osobě hodináře s odrážkami servisu a hashtagy)
 
 ===EBAY===
-(Anglický sběratelský listing)
-
-===CHRONO24===
-(Anglický popis kondice a servisu pro mezinárodní sběratele)`;
+(Anglický sběratelský listing)`;
 
   try {
     const { text, source } = await queryLLM(prompt, { systemPrompt: AURIVON_SYSTEM_RULES, temperature: 0.6, timeoutMs: 20000 });
     const pick = (re: RegExp) => text.match(re)?.[1]?.trim() || '';
-    const instagram = pick(/===INSTAGRAM===([\s\S]*?)(?:===EBAY===|===CHRONO24===|$)/i);
-    const ebay = pick(/===EBAY===([\s\S]*?)(?:===CHRONO24===|===INSTAGRAM===|$)/i);
-    const chrono24 = pick(/===CHRONO24===([\s\S]*?)(?:===INSTAGRAM===|===EBAY===|$)/i);
-    if (instagram && ebay && chrono24) return { instagram, ebay, chrono24, source };
-    console.warn('[LLM] Odpověď nemá všechny tři sekce, používám šablonu pro chybějící.');
+    const instagram = pick(/===INSTAGRAM===([\s\S]*?)(?:===EBAY===|$)/i);
+    const ebay = pick(/===EBAY===([\s\S]*?)(?:===INSTAGRAM===|$)/i);
+    if (instagram && ebay) return { instagram, ebay, source };
+    console.warn('[LLM] Odpověď nemá obě sekce, používám šablonu pro chybějící.');
     const tpl = listingTemplates(facts);
-    return { instagram: instagram || tpl.instagram, ebay: ebay || tpl.ebay, chrono24: chrono24 || tpl.chrono24, source };
+    return { instagram: instagram || tpl.instagram, ebay: ebay || tpl.ebay, source };
   } catch (err) {
     if (!(err instanceof LLMUnavailableError)) throw err;
     return { ...listingTemplates(facts), source: 'template' };
@@ -339,7 +334,6 @@ function listingTemplates(f: WatchFacts) {
   return {
     instagram,
     ebay: `${title}\n\n${specs}\n\nServiced by Aurivon Atelier, Prague.`.trim(),
-    chrono24: `${title}\n\n${specs}\n\nAurivon Atelier, Prague.`.trim(),
   };
 }
 
