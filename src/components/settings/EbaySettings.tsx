@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/Card';
 
 type Status = {
   env: 'sandbox' | 'production'; credentials: boolean; connected: boolean; refreshExpiresAt: string | null; ready: boolean; problems: string[];
-  settings: { marketplaceId?: string; currency?: string; categoryId?: string; merchantLocationKey?: string; paymentPolicyId?: string; returnPolicyId?: string; fulfillmentPolicyId?: string };
+  settings: { marketplaceId?: string; currency?: string; categoryId?: string; merchantLocationKey?: string; paymentPolicyId?: string; returnPolicyId?: string; fulfillmentPolicyId?: string; department?: string };
 };
 type Option = { id: string; name: string };
 type Setup = { payment: Option[]; return: Option[]; fulfillment: Option[]; locations: Option[]; errors: string[] };
@@ -118,6 +118,15 @@ export function EbaySettings() {
           <div>
             <label className={labelCls}>Kategorie (31387 = Wristwatches)</label>
             <input value={form.categoryId || ''} onChange={e => setForm({ ...form, categoryId: e.target.value })} className={inputCls} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelCls}>Oddělení (povinné u hodinek na eBay)</label>
+            <select value={form.department || ''} onChange={e => setForm({ ...form, department: e.target.value })} className={inputCls}>
+              <option value="">— vyberte —</option>
+              <option value="men">Pánské</option>
+              <option value="women">Dámské</option>
+              <option value="unisex">Unisex</option>
+            </select>
           </div>
           {sel('merchantLocationKey', setup?.locations, 'Lokace zboží')}
           {sel('paymentPolicyId', setup?.payment, 'Platební podmínky')}

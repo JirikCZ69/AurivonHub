@@ -37,6 +37,13 @@ export type EbaySettings = {
   paymentPolicyId: string;
   returnPolicyId: string;
   fulfillmentPolicyId: string;
+  department: string;         // men / women / unisex — povinný parametr „Abteilung"/„Department" v kategorii hodinek
+};
+
+export const DEPARTMENTS: Record<string, { cs: string; de: string; en: string }> = {
+  men: { cs: 'Pánské', de: 'Herren', en: 'Men' },
+  women: { cs: 'Dámské', de: 'Damen', en: 'Women' },
+  unisex: { cs: 'Unisex', de: 'Unisex Erwachsene', en: 'Unisex Adults' },
 };
 
 type EbayMeta = Partial<EbaySettings> & { refreshToken?: string; refreshExpiresAt?: string; env?: string; user?: string };
@@ -103,11 +110,11 @@ export async function getEbayStatus(): Promise<EbayStatus> {
   const s: Partial<EbaySettings> = {
     marketplaceId: meta.marketplaceId, currency: meta.currency, categoryId: meta.categoryId || '31387',
     merchantLocationKey: meta.merchantLocationKey, paymentPolicyId: meta.paymentPolicyId,
-    returnPolicyId: meta.returnPolicyId, fulfillmentPolicyId: meta.fulfillmentPolicyId,
+    returnPolicyId: meta.returnPolicyId, fulfillmentPolicyId: meta.fulfillmentPolicyId, department: meta.department,
   };
   const need: [keyof EbaySettings, string][] = [
     ['marketplaceId', 'marketplace'], ['merchantLocationKey', 'lokace zboží'], ['paymentPolicyId', 'platební podmínky'],
-    ['returnPolicyId', 'podmínky vrácení'], ['fulfillmentPolicyId', 'podmínky dopravy'],
+    ['returnPolicyId', 'podmínky vrácení'], ['fulfillmentPolicyId', 'podmínky dopravy'], ['department', 'oddělení (pánské / dámské / unisex)'],
   ];
   const missing = need.filter(([k]) => !s[k]).map(([, l]) => l);
   if (connected && missing.length) problems.push(`V Nastavení eBay doplňte: ${missing.join(', ')}.`);
@@ -179,6 +186,11 @@ export async function saveEbaySettings(input: Partial<EbaySettings>) {
   }
   for (const k of ['categoryId', 'merchantLocationKey', 'paymentPolicyId', 'returnPolicyId', 'fulfillmentPolicyId'] as const) {
     if (input[k] !== undefined) patch[k] = str(input[k]) || '';
+  }
+  if (input.department !== undefined) {
+    const d = str(input.department) || '';
+    if (d && !DEPARTMENTS[d]) throw new EbayError('Neznámé oddělení');
+    patch.department = d;
   }
   await saveMeta(patch);
 }
@@ -288,6 +300,24 @@ const MOVEMENT_EN: Record<string, string> = {
   'Quartz - bateriový': 'Quartz (Battery)',
 };
 
+const MOVEMENT_DE: Record<string, string> = {
+  'Mechanický - automatický': 'Mechanisch (Automatischer Aufzug)',
+  'Mechanický - ruční nátah': 'Mechanisch (Handaufzug)',
+  'Quartz - bateriový': 'Quarz',
+};
+
+/** Materiál pouzdra z české poznámky → hodnoty, které eBay v kategorii hodinek zná. Neznámý → null (zůstane jen v popisu). */
+export function caseMaterialOf(raw: string | null | undefined): { de: string; en: string } | null {
+  const t = (raw || '').toLowerCase();
+  const grade = /316\s*l/.test(t) ? ' 316L' : '';
+  if (/zlacen|pozlac|gold.?plated|vergoldet/.test(t)) return { de: 'Vergoldet', en: 'Gold Plated' };
+  if (/ocel|nerez|steel|edelstahl/.test(t)) return { de: `Edelstahl${grade}`, en: `Stainless Steel${grade}` };
+  if (/titan/.test(t)) return { de: 'Titan', en: 'Titanium' };
+  if (/mosaz|brass|messing/.test(t)) return { de: /chrom/.test(t) ? 'Messing, verchromt' : 'Messing', en: /chrom/.test(t) ? 'Chrome-plated Brass' : 'Brass' };
+  if (/zlato|gold/.test(t)) return { de: 'Gold', en: 'Gold' };
+  return null;
+}
+
 const en = (n: number, d: number) => n.toFixed(d);
 
 export function buildEbayPreview(o: EbayOrder, settings: Partial<EbaySettings>, price: number | null): EbayPreview {
@@ -319,9 +349,12 @@ export function buildEbayPreview(o: EbayOrder, settings: Partial<EbaySettings>, 
     : '';
 
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const mat = caseMaterialOf(o.material_pouzdra);
+  const sizeRaw = (o.eshop_velikost || '').trim();
+  const size = /^\d+([.,]\d+)?$/.test(sizeRaw) ? `${sizeRaw.replace(',', '.')} mm` : sizeRaw;
   const specs = [
     ['Brand', brand], ['Model', model], ['Caliber', cal], ['Movement', MOVEMENT_EN[mv.aukro] || ''],
-    ['Case material', (o.material_pouzdra || '').trim()], ['Dial', (o.eshop_cifernik_en || '').trim()], ['Size', (o.eshop_velikost || '').trim()],
+    ['Case material', mat?.en || ''], ['Dial', (o.eshop_cifernik_en || '').trim()], ['Case size', size],
   ].filter(([, v]) => v);
   const description = [
     `<h2>${esc(head)}</h2>`,
@@ -332,11 +365,19 @@ export function buildEbayPreview(o: EbayOrder, settings: Partial<EbaySettings>, 
     `<p>${serviced ? 'Serviced by Aurivon Atelier, Czech Republic. ' : ''}Water resistance is not guaranteed.</p>`,
   ].filter(Boolean).join('\n');
 
-  const aspects: Record<string, string[]> = { Brand: [brand || 'Unbranded'], Type: ['Wristwatch'] };
-  if (model) aspects.Model = [model];
-  if (MOVEMENT_EN[mv.aukro]) aspects.Movement = [MOVEMENT_EN[mv.aukro]];
-  if (o.material_pouzdra?.trim()) aspects['Case Material'] = [o.material_pouzdra.trim()];
-  if (cal) aspects['Caliber'] = [cal];
+  // Názvy i hodnoty parametrů jsou v jazyce marketplace (eBay.de/.at chce „Marke", „Abteilung"…, ne anglické názvy).
+  const de = (MARKETPLACES[settings.marketplaceId || '']?.lang || '').startsWith('de');
+  const dept = DEPARTMENTS[settings.department || ''];
+  const aspects: Record<string, string[]> = de
+    ? { Marke: [brand || 'Markenlos'], Produktart: ['Armbanduhr'], Anzeigeformat: ['Analog'] }
+    : { Brand: [brand || 'Unbranded'], Type: ['Wristwatch'], Display: ['Analog'] };
+  if (dept) aspects[de ? 'Abteilung' : 'Department'] = [de ? dept.de : dept.en];
+  if (model) aspects[de ? 'Modell' : 'Model'] = [model];
+  const mvName = de ? MOVEMENT_DE[mv.aukro] : MOVEMENT_EN[mv.aukro];
+  if (mvName) aspects[de ? 'Uhrwerk' : 'Movement'] = [mvName];
+  if (mat) aspects[de ? 'Gehäusematerial' : 'Case Material'] = [de ? mat.de : mat.en];
+  if (cal) aspects[de ? 'Kaliber' : 'Caliber'] = [cal];
+  if (size) aspects[de ? 'Gehäusegröße' : 'Case Size'] = [size];
 
   const photoIds = [...o.fotky].sort((x, y) => x.orderIndex - y.orderIndex || x.id - y.id).slice(0, 24).map(f => f.id);
   const missing: string[] = [];
@@ -345,6 +386,7 @@ export function buildEbayPreview(o: EbayOrder, settings: Partial<EbaySettings>, 
   if (!o.eshop_popis_en?.trim()) missing.push('anglický popis (E-shop → popis EN)');
   if (!brand) missing.push('značka');
   if (!settings.marketplaceId) missing.push('marketplace v Nastavení eBay');
+  if (!dept) missing.push('oddělení (pánské / dámské / unisex) v Nastavení eBay');
 
   return {
     ready: missing.length === 0,
