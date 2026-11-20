@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
 import { normalizeOrderState } from '@/lib/orderStates';
 import crypto from 'crypto';
+import { schedulePolish } from '@/lib/customerTexts';
 
 export async function GET() {
   try {
@@ -149,6 +150,9 @@ export async function POST(request: Request) {
     if (order.stav === 'Na prodej' || order.stav === 'Prodano') {
       syncToWeb().catch((e) => console.warn('[SYNC] E-shop sync failed gracefully:', e));
     }
+
+    // Texty pro zákazníka v pěkné češtině (Gemini, na pozadí, neblokuje)
+    schedulePolish(order.id);
 
     return NextResponse.json(order, { status: 201 });
   } catch (error) {

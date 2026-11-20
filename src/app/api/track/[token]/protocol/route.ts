@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
 import { normalizeOrderState } from '@/lib/orderStates';
+import { currentTexts, withCustomerTexts } from '@/lib/customerTexts';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 
@@ -19,8 +20,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     return new NextResponse('Protokol zatím není k dispozici', { status: 404 });
   }
 
+  // Texty opravené AI (diakritika, oslovení v 5. pádě); bez nich originál.
+  const shown = { ...withCustomerTexts(order), osloveni: currentTexts(order)?.osloveni };
   const lang = parseProtocolLang(new URL(request.url).searchParams.get('lang'));
-  return new NextResponse(buildProtocolHtml(order, lang), {
+  return new NextResponse(buildProtocolHtml(shown, lang), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
   });
 }

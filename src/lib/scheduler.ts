@@ -80,5 +80,11 @@ export function startScheduler() {
   }).catch(err => console.error('[SCHEDULER] Trh:', err));
   setTimeout(marketWatch, 120_000).unref?.();
   setInterval(marketWatch, 3600_000).unref?.();
+  // Texty pro zákazníka: dožene zastaralé (přejmenovaný zákazník, výpadek Gemini) — max. 3 za čtvrthodinu.
+  const customerTexts = () => import('@/lib/customerTexts').then(m => m.polishStale(3)).then(n => {
+    if (n) console.log(`[SCHEDULER] Texty pro zákazníka: přepsáno ${n}`);
+  }).catch(err => console.error('[SCHEDULER] Texty pro zákazníka:', err));
+  setTimeout(customerTexts, 90_000).unref?.();
+  setInterval(customerTexts, 15 * 60_000).unref?.();
   console.log('[SCHEDULER] Plánovač publikací a tokenů spuštěn.');
 }

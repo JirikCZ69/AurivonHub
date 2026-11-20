@@ -8,6 +8,7 @@ import { canTransition, normalizeOrderState, ORDER_STATES } from '@/lib/orderSta
 import { eurRate } from '@/lib/cnb';
 import fsPromises from 'fs/promises';
 import path from 'path';
+import { schedulePolish } from '@/lib/customerTexts';
 
 function parseId(raw: string): number | null {
   const id = Number(raw);
@@ -129,6 +130,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     // 7. Uložení
     const order = await prisma.zakazka.update({ where: { id }, data: data as Prisma.ZakazkaUpdateInput });
+
+    // Texty pro zákazníka (diakritika, oslovení) — Gemini na pozadí, jen když se zdroj změnil
+    schedulePolish(id);
 
     // 8. Sekundární FSM (marketing) — nikdy neblokuje dílnu
     if (stateChanged) {

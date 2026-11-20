@@ -21,6 +21,8 @@ export type ProtocolOrder = Zakazka & {
   fotky?: Pick<Fotka, 'url_cesta' | 'typ' | 'orderIndex'>[];
   /** Natáčení z dílny — jejich názvy (Demontáž, Čištění…) jsou skutečné kroky servisu. */
   zaznamy?: { nazev: string | null }[];
+  /** Oslovení v 5. pádě od AI (Ado); '' = jméno není osobní → pozdrav bez jména; undefined = křestní jméno. */
+  osloveni?: string | null;
 };
 
 export type ProtocolLang = 'cs' | 'en';
@@ -291,6 +293,8 @@ function moduleHero(c: Ctx): string {
   const o = c.order, t = c.t;
   const client = o.zakaznik?.jmeno?.trim();
   const realClient = client && !/^(neznámý|unknown)|intern/i.test(client) ? client : '';
+  // Česky oslovujeme v 5. pádě (AI: Ado), anglicky křestním jménem.
+  const hello = !realClient ? '' : c.lang === 'cs' && o.osloveni !== undefined ? (o.osloveni || '') : realClient.split(/\s+/)[0];
   const photo = safeUrl(heroPhoto(o));
   const days = o.prijato_kdy && o.dokonceno_kdy ? Math.max(1, Math.round((new Date(o.dokonceno_kdy).getTime() - new Date(o.prijato_kdy).getTime()) / 86400_000)) : null;
   const meta = [c.caliber && `${t.movement} ${escapeHtml(cap(c.caliber))}`, days && t.daysIn(days)].filter(Boolean);
@@ -298,7 +302,7 @@ function moduleHero(c: Ctx): string {
     <div class="hero-text">
       <div class="kicker">${ICONS.spark}${t.kicker}</div>
       <h1>${escapeHtml(c.watchTitle)}</h1>
-      <p class="hello">${realClient ? escapeHtml(t.hello(realClient.split(/\s+/)[0])) : t.helloAnon}</p>
+      <p class="hello">${hello ? escapeHtml(t.hello(hello)) : t.helloAnon}</p>
       ${meta.length ? `<p class="meta">${meta.join('<i>·</i>')}</p>` : ''}
     </div>
     <div class="hero-pic">${photo ? `<img src="${photo}" alt="">` : DIAL_SVG}</div>

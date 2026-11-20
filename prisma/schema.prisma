@@ -110,6 +110,8 @@ model Zakazka {
   eshop_kondice_cs      String?
   eshop_kondice_en      String?
   serial_number         String?
+  // Texty pro zákazníka opravené AI (diakritika, oslovení) — JSON, viz lib/customerTexts.ts; originál se nemění
+  texty_ai              String?
   fotky         Fotka[]
   dily          ZakazkaDil[]
   udalosti      OrderEvent[]

@@ -16,7 +16,7 @@ type PublicOffer = {
 };
 type TrackData = {
   orderId: number; brand: string; model: string; caliber: string | null;
-  customerName: string | null; status: string; currentStep: number;
+  customerName: string | null; greeting?: string | null; status: string; currentStep: number;
   receivedAt: string | null; completedAt: string | null; deadline: string | null;
   photos: { url_cesta: string; typ: string | null; orderIndex: number }[];
   timegrapher: { rate: number | null; amplitude: number | null; beatError: number | null; positionsCount: number } | null;
@@ -213,7 +213,8 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   const done = step >= 5;
   const title = data.model && data.model.toLowerCase().startsWith((data.brand || '').toLowerCase()) ? data.model : `${data.brand} ${data.model}`.trim();
   const hero = data.photos.find(p => p.typ === 'titulni') || data.photos.find(p => p.typ === 'cifernik') || data.photos[0];
-  const firstName = data.customerName?.trim().split(/\s+/)[0];
+  // Oslovení v 5. pádě připravuje server (AI); starší odpověď bez něj → křestní jméno.
+  const firstName = data.greeting !== undefined ? data.greeting : data.customerName?.trim().split(/\s+/)[0];
   const tg = data.timegrapher;
   const r = tg?.rate ?? null;
 

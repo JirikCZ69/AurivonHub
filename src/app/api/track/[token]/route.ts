@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { normalizeOrderState, ORDER_STATE_LABEL } from '@/lib/orderStates';
 import { parseTimegrapher } from '@/lib/protocol';
 import { clientIp, publicOffer, rateLimit } from '@/lib/offers';
+import { greetingName, withCustomerTexts } from '@/lib/customerTexts';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 
@@ -28,16 +29,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       return NextResponse.json({ error: 'Zakázka s tímto kódem nebyla nalezena' }, { status: 404 });
     }
 
-    const order = await prisma.zakazka.findUnique({
+    const stored = await prisma.zakazka.findUnique({
       where: { trackingToken: token },
       include: {
         zakaznik: { select: { jmeno: true } },
         fotky: { orderBy: { orderIndex: 'asc' }, select: { url_cesta: true, typ: true, orderIndex: true } },
       },
     });
-    if (!order) {
+    if (!stored) {
       return NextResponse.json({ error: 'Zakázka s tímto kódem nebyla nalezena' }, { status: 404 });
     }
+    // Zákazník vidí texty opravené AI (diakritika, velká písmena); originál v DB zůstává.
+    const order = withCustomerTexts(stored);
 
     const state = normalizeOrderState(order.stav);
     const completed = state === 'Hotovo';
@@ -49,6 +52,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 
     // Interní jméno „Interní Flip" zákazníkovi nikdy neukazujeme.
     const customerName = order.zakaznik?.jmeno && order.zakaznik.jmeno !== 'Interní Flip' ? order.zakaznik.jmeno : null;
+    // Oslovení v 5. pádě („Dobrý den, Ado"); '' = jméno není osobní (pozdrav bez jména).
+    const greeting = greetingName(stored);
 
     return NextResponse.json({
       orderId: order.id,
@@ -58,6 +63,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       caseMaterial: order.material_pouzdra,
       serialNumber: order.serial_number,
       customerName,
+      greeting,
       status: state ? ORDER_STATE_LABEL[state] : order.stav,
       currentStep: state ? STEP[state] : 1,
       receivedAt: order.prijato_kdy,
