@@ -1,6 +1,7 @@
 import type { Dil, Zakazka, ZakazkaDil } from '@/generated/prisma/client';
 import type { WatchFacts } from '@/lib/llm';
 import { parseTimegrapher } from '@/lib/protocol';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 type OrderWithParts = Zakazka & { dily?: (ZakazkaDil & { dil: Dil | null })[] };
 
@@ -25,7 +26,9 @@ export function accessoriesOf(o: Zakazka): string[] {
 }
 
 /** Fakta pro AI výhradně z dat zakázky. Nic se nedoplňuje. */
-export function factsFromOrder(o: OrderWithParts, extra?: Partial<WatchFacts>): WatchFacts {
+export function factsFromOrder(raw: OrderWithParts, extra?: Partial<WatchFacts>): WatchFacts {
+  // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+  const o = withCustomerTexts(raw);
   const parts = (o.dily || []).map(d => d.dil?.nazev).filter(Boolean).map(n => `výměna: ${n}`);
   return {
     brand: o.znacka,

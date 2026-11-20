@@ -12,6 +12,7 @@ import path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import prisma from '@/lib/prisma';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 const execFileAsync = promisify(execFile);
 const BUILDER = 'C:\\Aurivon\\pipeline\\carousel_builder.py';
@@ -26,7 +27,7 @@ export function parseCarouselJson(json: string | null | undefined): CarouselJson
 
 type OrderInfo = {
   znacka: string; model?: string | null; material_pouzdra?: string | null;
-  kalibr?: string | null; timegrapher_out?: string | null;
+  kalibr?: string | null; timegrapher_out?: string | null; texty_ai?: string | null;
 };
 
 /** Denní odchylka po servisu z vibrografu (poloha ciferníkem nahoru, jinak první změřená), např. „+13". */
@@ -64,7 +65,9 @@ export function defaultOptions(order: OrderInfo): CarouselOptions {
   return { cover: true, title, subtitle: defaultSubtitle(order), end: true };
 }
 
-export function effectiveOptions(cj: CarouselJson, order: OrderInfo, faze: string): CarouselOptions {
+export function effectiveOptions(cj: CarouselJson, raw: OrderInfo, faze: string): CarouselOptions {
+  // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+  const order = withCustomerTexts(raw);
   const d = defaultOptions(order);
   const o = cj.options ?? {};
   const customSubtitle = typeof o.subtitle === 'string' && o.subtitle !== legacySubtitle(order, faze);

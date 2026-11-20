@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 /**
  * Executes atomic Write-Sync-Rename to prevent half-written / corrupted files during concurrent reads
@@ -69,7 +70,8 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
       orderBy: { id: 'asc' },
     });
 
-    const inventoryItems = orders.map(order => {
+    // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+    const inventoryItems = orders.map(withCustomerTexts).map(order => {
       const isSold = order.stav === 'Prodano' || order.stav === 'Prodáno';
       const status = isSold ? 'sold' : 'for_sale';
       

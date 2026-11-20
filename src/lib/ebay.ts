@@ -28,6 +28,7 @@ import { recordOrderEvent } from '@/lib/orderEvents';
 import { isSoldState } from '@/lib/orderStates';
 import fs from 'fs';
 import path from 'path';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 export const EBAY_SCOPES = [
   'https://api.ebay.com/oauth/api_scope/sell.inventory',
@@ -328,7 +329,9 @@ export function caseMaterialOf(raw: string | null | undefined): { de: string; en
 
 const en = (n: number, d: number) => n.toFixed(d);
 
-export function buildEbayPreview(o: EbayOrder, settings: Partial<EbaySettings>, price: number | null): EbayPreview {
+export function buildEbayPreview(raw: EbayOrder, settings: Partial<EbaySettings>, price: number | null): EbayPreview {
+  // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+  const o = withCustomerTexts(raw);
   const brand = (o.znacka || '').trim();
   const model = (o.model || '').trim();
   const head = brand && model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`.trim();

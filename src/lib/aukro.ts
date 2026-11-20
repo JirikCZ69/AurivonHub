@@ -13,6 +13,7 @@
 import type { Dil, Fotka, Zakazka, ZakazkaDil } from '@/generated/prisma/client';
 import { accessoriesOf, diagnosticLines } from '@/lib/orderFacts';
 import { parseTimegrapher } from '@/lib/protocol';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 export const AUKRO_TITLE_MAX = 70;
 
@@ -96,7 +97,9 @@ const photoName = (o: Zakazka, idx: number, url: string) => {
   return `${String(idx + 1).padStart(2, '0')}_${slug}.${ext}`;
 };
 
-export function buildAukroListing(o: AukroOrder): AukroListing {
+export function buildAukroListing(raw: AukroOrder): AukroListing {
+  // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+  const o = withCustomerTexts(raw);
   const mv = movementOf(o);
   const works = [...diagnosticLines(o.diagnostika), ...(o.dily || []).map(d => d.dil?.nazev).filter(Boolean).map(n => `výměna: ${n}`)];
   const tg = timegrapherSummary(o);

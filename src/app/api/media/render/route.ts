@@ -10,6 +10,7 @@ import path from 'path';
 import { geminiVideoEnabled, pickReelHooks, type ReelHook, type TimelineSegment } from '@/lib/videoAI';
 import { DEFAULT_REEL_SECONDS, normalizePhase, phaseFromText, phaseInSession } from '@/lib/servicePhases';
 import { getReelDefaults, tuningFor } from '@/lib/reelLearning';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 const execFileAsync = promisify(execFile);
 const CUTTER = 'C:\\Aurivon\\pipeline\\video_cutter.py';
@@ -119,7 +120,8 @@ export async function POST(request: NextRequest) {
   }
 
   const asset = (await prisma.marketingAsset.findUnique({ where: { id: assetId }, include: { zakazka: true, zaznam: true } }))!;
-  const z = asset.zakazka;
+  // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+  const z = withCustomerTexts(asset.zakazka);
   // Bez volby (tlačítka v Návrzích) se drží materiál posledního střihu, ne údaj ze zakázky.
   const material = String(body.material || asset.material || z.material_pouzdra || 'ocel');
   const template: 'servis' | 'asmr' = body.template ?? (asset.sablona === 'asmr' ? 'asmr' : 'servis');
@@ -129,7 +131,8 @@ export async function POST(request: NextRequest) {
   const ending: 'card' | 'loop' = body.ending ?? (asset.zakonceni === 'loop' ? 'loop' : asset.zakonceni === 'card' ? 'card' : learned.ending);
   const targetSeconds = requestedSeconds ?? asset.delka_s ?? DEFAULT_REEL_SECONDS;
   const reelTexts = parseReelTexts(asset.texty_json ? safeJson(asset.texty_json) : {}) ?? {};
-  const slug = orderSlug(z.znacka, z.model);
+  // Složka pracoviště podle původního názvu (stabilní cesta).
+  const slug = orderSlug(asset.zakazka.znacka, asset.zakazka.model);
 
   const emit = (progress: number, message: string) =>
     orderEventEmitter.emit('render_progress', { orderId: z.id, assetId, progress, message });

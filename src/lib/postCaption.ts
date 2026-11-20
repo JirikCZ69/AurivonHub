@@ -12,6 +12,7 @@ import type { MarketingAsset, Zakazka } from '@/generated/prisma/client';
 import { AURIVON_SYSTEM_RULES, formatWatchFacts, queryLLM, type WatchFacts } from '@/lib/llm';
 import { factsFromOrder } from '@/lib/orderFacts';
 import { SERVICE_PHASES } from '@/lib/servicePhases';
+import { withCustomerTexts } from '@/lib/customerTexts';
 
 export const BIO_LINE = 'Víc na webu Aurivon, odkaz najdete v biu.';
 
@@ -70,6 +71,8 @@ export async function generatePostCaption(
   order: Zakazka & Parameters<typeof factsFromOrder>[0],
   opts: { type: 'REEL' | 'CAROUSEL'; phases?: string[]; sessions?: string[]; prompt?: string },
 ): Promise<CaptionResult> {
+  // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
+  order = withCustomerTexts(order);
   // Na Instagram cena nikdy nejde (jen odkaz na web) — AI ji proto ani nedostane.
   const facts: WatchFacts = { ...factsFromOrder(order), price: null };
   const phases = opts.phases ?? [];

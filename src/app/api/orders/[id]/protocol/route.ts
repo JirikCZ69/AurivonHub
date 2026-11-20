@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
 import { buildPrintProtocolHtml } from '@/lib/protocolPrint';
-import { currentTexts, withCustomerTexts } from '@/lib/customerTexts';
+import { aiVocative, withCustomerTexts } from '@/lib/customerTexts';
 
 /** ?lang=cs|en (výchozí en), ?print=1 → po načtení rovnou otevře tisk.
  *  Výchozí je oficiální A4 protokol k tisku; ?v=zaznam vrátí přívětivý servisní záznam jako na /track. */
@@ -23,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   // Texty opravené AI (diakritika, oslovení v 5. pádě); bez nich originál.
-  const shown = { ...withCustomerTexts(order), osloveni: currentTexts(order)?.osloveni };
+  const shown = { ...withCustomerTexts(order), osloveni: aiVocative(order) };
   const q = new URL(request.url).searchParams;
   const lang = parseProtocolLang(q.get('lang'));
   const autoPrint = q.get('print') === '1';
