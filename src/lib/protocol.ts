@@ -503,6 +503,10 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
   .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .brand { font-family: Fraunces, Georgia, serif; font-size: 19px; letter-spacing: .32em; }
   .brand small { display: block; font-family: Inter, sans-serif; font-size: 9.5px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+  .top-r { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  .lang { display: inline-flex; padding: 3px; border-radius: 99px; background: var(--gold-soft); }
+  .lang a { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--gold); text-decoration: none; padding: 5px 11px; border-radius: 99px; }
+  .lang a.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(70,45,10,.18); }
   .ref { font-size: 10.5px; color: var(--muted); text-align: right; letter-spacing: .04em; }
   .hero { display: grid; grid-template-columns: 1fr 210px; gap: 28px; align-items: center; padding: 26px 0 6px; }
   .kicker { display: inline-flex; align-items: center; gap: 6px; background: var(--gold-soft); color: var(--gold); font-size: 11.5px; font-weight: 600; padding: 5px 12px 5px 9px; border-radius: 99px; }
@@ -587,7 +591,10 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
 <div class="page">
   <div class="top">
     <div class="brand">AURIVON<small>${t.atelier}</small></div>
-    <div class="ref">${t.record} ${ctx.refCode}</div>
+    <div class="top-r">
+      <nav class="lang no-print" aria-label="Language"><a href="?lang=cs"${lang === 'cs' ? ' class="on" aria-current="true"' : ''}>CZ</a><a href="?lang=en"${lang === 'en' ? ' class="on" aria-current="true"' : ''}>EN</a></nav>
+      <div class="ref">${t.record} ${ctx.refCode}</div>
+    </div>
   </div>
 
   ${body}
