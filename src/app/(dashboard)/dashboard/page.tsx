@@ -145,9 +145,9 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16 lg:pb-6 lg:h-full lg:flex lg:flex-col lg:space-y-0 lg:gap-5">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16 lg:pb-8 short:pb-3.5 lg:h-full lg:flex lg:flex-col lg:space-y-0 lg:gap-6 short:h-full short:flex short:flex-col short:space-y-0 short:gap-3">
       {/* Page Header - Unified Swiss Atelier Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4 lg:flex-shrink-0">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4 lg:flex-shrink-0 short:flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <LayoutDashboard className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
@@ -173,7 +173,7 @@ export default function DashboardPage() {
       )}
 
       {/* KPI KARTY */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 short:grid-cols-4 gap-2.5 sm:gap-4 short:gap-2 lg:flex-shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 short:grid-cols-4 gap-2.5 sm:gap-4 short:gap-2 lg:flex-shrink-0 short:flex-shrink-0">
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 short:p-2.5 flex flex-col justify-between h-20 sm:h-28 short:h-[3.75rem] transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
             <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate" title="Tržby minus náklady uzavřených zakázek za posledních 30 dní">Zisk · 30 d</span>
@@ -213,17 +213,17 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:h-[21rem] lg:flex-none">
+      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:flex-1 lg:min-h-0 short:flex-1 short:min-h-0">
         
         {/* LEVÝ SLOUPEC: nákupy (kompaktně) + upozornění — dohromady stejně vysoký jako aktivita */}
-        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 lg:min-h-0">
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col lg:min-h-0 lg:flex-1">
+        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 lg:min-h-0 short:min-h-0">
+        <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col lg:min-h-0 short:min-h-0 lg:flex-1 short:flex-1">
           <div className="px-5 py-4 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
               <ShoppingCart className="w-4 h-4 text-blue-400" /> Potřeba dokoupit
             </h2>
           </div>
-          <div className="p-4 short:p-3 space-y-4 short:space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto no-scrollbar">
+          <div className="p-4 short:p-3 space-y-4 short:space-y-3 lg:flex-1 short:flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar">
             {loading ? (
               <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
             ) : !stats?.lowStockParts?.length && !stats?.ordersMissingParts?.length ? (
@@ -304,7 +304,7 @@ export default function DashboardPage() {
         {/* POSLEDNÍ ZAKÁZKY */}
         
         {recentProtocol ? (
-          <div className="lg:col-span-2 short:col-span-3 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300 lg:min-h-0 lg:overflow-y-auto no-scrollbar">
+          <div className="lg:col-span-2 short:col-span-3 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar">
             <div className="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mb-4">
               <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
@@ -352,7 +352,7 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm lg:flex lg:flex-col lg:min-h-0">
+          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm lg:flex short:flex lg:flex-col short:flex-col lg:min-h-0 short:min-h-0">
 
           <div className="p-5 short:p-3 border-b border-[var(--border-strong)] flex justify-between items-center bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)]">
@@ -362,7 +362,7 @@ export default function DashboardPage() {
               Zobrazit Vše &rarr;
             </Link>
           </div>
-          <div className="w-full overflow-x-auto no-scrollbar lg:flex-1 lg:min-h-0 lg:overflow-y-auto">
+          <div className="w-full overflow-x-auto no-scrollbar lg:flex-1 short:flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto">
             <table className="w-full text-left border-collapse">
               <tbody className="divide-y divide-[var(--border-color)]">
                 {loading ? (

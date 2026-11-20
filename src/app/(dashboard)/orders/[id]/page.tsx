@@ -577,7 +577,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 animate-in fade-in duration-200">
           
           {/* LEFT COLUMN: Service Status & Inputs (7 cols) */}
-          <div className="lg:col-span-7 space-y-4 lg:space-y-6">
+          <div className="lg:col-span-7 flex flex-col gap-4 lg:gap-6">
             
             {/* Fáze zakázky — ťuknutím se rovnou uloží. Hub posouvá i sám (TG, nabídka, natáčení). */}
             <Card className="p-4 sm:p-5">
@@ -790,7 +790,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             </Card>
 
             {/* Vstupní Audit (Stav & Vady) a Příslušenství - Stejný styl jako u vytváření zakázky */}
-            <Card className="space-y-4 p-4 sm:p-5">
+            <Card className="space-y-4 p-4 sm:p-5 lg:flex-1">
               <div>
                 <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2 mb-2.5">
                   <span className="text-[9.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
@@ -832,7 +832,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           {/* RIGHT COLUMN: Gallery & Timegrapher (5 cols) */}
-          <div className="lg:col-span-5 space-y-4 lg:space-y-6">
+          <div className="lg:col-span-5 flex flex-col gap-4 lg:gap-6">
             
             {/* 1. Timegrapher Box (Clean Light/Dark Adaptive Horology Digits) */}
             <Card className="space-y-3.5 p-4 sm:p-5">
@@ -956,7 +956,10 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <PhotoGallery orderId={parseInt(id)} />
 
             {/* 3. Záznam z iPhonu (nahrávání, příprava, synchronizace značek) */}
-            <RecordingPanel orderId={parseInt(id)} />
+            {/* Poslední karta se natáhne, ať oba sloupce končí dole stejně. */}
+            <div className="lg:flex-1 flex flex-col [&>*]:flex-1">
+              <RecordingPanel orderId={parseInt(id)} />
+            </div>
 
           </div>
         </div>

@@ -44,7 +44,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 
     // Zákazníkovi ukazujeme jen výstupní (finální) měření, a to až po dokončení.
     const readings = completed ? parseTimegrapher(order.timegrapher_out) : [];
-    const du = readings.find((r) => r.pos === 'DU') ?? readings[0];
+    // Průměr přes všechny naměřené polohy (stejně jako servisní záznam).
+    const mean = (k: 'd' | 'a' | 'b') => { const v = readings.map(r => r[k]).filter((x): x is number => x !== null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
 
     // Interní jméno „Interní Flip" zákazníkovi nikdy neukazujeme.
     const customerName = order.zakaznik?.jmeno && order.zakaznik.jmeno !== 'Interní Flip' ? order.zakaznik.jmeno : null;
@@ -63,8 +64,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       completedAt: order.dokonceno_kdy,
       deadline: order.deadline,
       photos: order.fotky,
-      timegrapher: du
-        ? { rate: du.d, amplitude: du.a, beatError: du.b, position: du.pos, positionsCount: readings.length }
+      timegrapher: readings.length
+        ? { rate: mean('d'), amplitude: mean('a'), beatError: mean('b'), positionsCount: readings.length }
         : null,
       hasProtocol: completed,
       protocolUrl: completed ? `/api/track/${token}/protocol` : null,
