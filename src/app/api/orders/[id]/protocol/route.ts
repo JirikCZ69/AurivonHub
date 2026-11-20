@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
+import { buildPrintProtocolHtml } from '@/lib/protocolPrint';
 
-/** ?lang=cs|en (výchozí en), ?print=1 → po načtení rovnou otevře tisk. */
+/** ?lang=cs|en (výchozí en), ?print=1 → po načtení rovnou otevře tisk.
+ *  Výchozí je oficiální A4 protokol k tisku; ?v=zaznam vrátí přívětivý servisní záznam jako na /track. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const orderId = parseInt(id, 10);
@@ -20,7 +22,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const q = new URL(request.url).searchParams;
-  return new NextResponse(buildProtocolHtml(order, parseProtocolLang(q.get('lang')), { autoPrint: q.get('print') === '1' }), {
+  const lang = parseProtocolLang(q.get('lang'));
+  const autoPrint = q.get('print') === '1';
+  const html = q.get('v') === 'zaznam' ? buildProtocolHtml(order, lang, { autoPrint }) : buildPrintProtocolHtml(order, lang, { autoPrint });
+  return new NextResponse(html, {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
