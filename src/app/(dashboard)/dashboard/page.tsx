@@ -145,7 +145,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16 lg:pb-8 short:pb-3.5 lg:h-full lg:flex lg:flex-col lg:space-y-0 lg:gap-6 short:h-full short:flex short:flex-col short:space-y-0 short:gap-3">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16 lg:pb-14 short:pb-7 lg:h-full lg:flex lg:flex-col lg:space-y-0 lg:gap-6 short:h-full short:flex short:flex-col short:space-y-0 short:gap-3">
       {/* Page Header - Unified Swiss Atelier Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4 lg:flex-shrink-0 short:flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
