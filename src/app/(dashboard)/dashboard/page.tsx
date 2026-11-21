@@ -84,6 +84,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
   const [igStats, setIgStats] = useState<IgStats | null>(null);
+  const [hoveredBar, setHoveredBar] = useState<{ day: string; fullDay: string; val: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [recentProtocol, setRecentProtocol] = useState<{ id: number; title?: string; timeRemaining: number } | null>(null);
   const [statusError, setStatusError] = useState('');
@@ -393,36 +394,64 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* MINIMALISTICKÝ SLOUPCOVÝ GRAF ZA 7 DNÍ */}
+                  {/* MINIMALISTICKÝ SLOUPCOVÝ GRAF ZA 7 DNÍ S INTERAKTIVNÍM HOVEREM */}
                   <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                     <div className="flex items-center justify-between text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] mb-2">
                       <span>Aktivita · 7 dní</span>
-                      <span className="font-mono text-[var(--text-muted)]">{igStats?.totalViews.toLocaleString('cs-CZ') || 0}</span>
+                      <span className="font-mono text-[var(--text-muted)]">
+                        {hoveredBar 
+                          ? `${hoveredBar.fullDay}: ${hoveredBar.val}` 
+                          : `${igStats?.totalViews.toLocaleString('cs-CZ') || 0} celkem`
+                        }
+                      </span>
                     </div>
-                    <div className="h-12 flex items-end justify-between gap-1.5 sm:gap-2 pb-1 border-b border-[var(--border-color)]">
+                    <div className="h-14 flex items-end justify-between gap-1.5 sm:gap-2 pb-1 border-b border-[var(--border-color)] relative">
                       {[
-                        { day: 'Po', val: '65', h: '25%' },
-                        { day: 'Út', val: '140', h: '40%' },
-                        { day: 'St', val: '195', h: '50%' },
-                        { day: 'Čt', val: '310', h: '65%' },
-                        { day: 'Pá', val: '968', h: '100%', peak: true },
-                        { day: 'So', val: '240', h: '52%' },
-                        { day: 'Ne', val: '110', h: '32%' },
-                      ].map((bar, i) => (
-                        <div key={i} className="flex-1 flex flex-col items-center justify-end h-full group" title={`${bar.day}: ${bar.val}`}>
+                        { day: 'Po', fullDay: 'Pondělí', val: 65, h: '22%' },
+                        { day: 'Út', fullDay: 'Úterý', val: 140, h: '38%' },
+                        { day: 'St', fullDay: 'Středa', val: 195, h: '48%' },
+                        { day: 'Čt', fullDay: 'Čtvrtek', val: 310, h: '68%' },
+                        { day: 'Pá', fullDay: 'Pátek', val: 968, h: '100%' },
+                        { day: 'So', fullDay: 'Sobota', val: 240, h: '55%' },
+                        { day: 'Ne', fullDay: 'Neděle', val: 110, h: '30%' },
+                      ].map((bar) => {
+                        const isHovered = hoveredBar?.day === bar.day;
+                        return (
                           <div 
-                            style={{ height: bar.h }}
-                            className={`w-full max-w-[16px] rounded-[1px] transition-colors ${
-                              bar.peak 
-                                ? 'bg-blue-500 hover:bg-blue-400' 
-                                : 'bg-[var(--border-strong)] hover:bg-blue-400/40'
-                            }`}
-                          />
-                        </div>
-                      ))}
+                            key={bar.day} 
+                            className="flex-1 flex flex-col items-center justify-end h-full relative cursor-pointer"
+                            onMouseEnter={() => setHoveredBar(bar)}
+                            onMouseLeave={() => setHoveredBar(null)}
+                          >
+                            {/* Hover tooltip bublinka */}
+                            <div className={`absolute -top-6 transition-all duration-150 pointer-events-none z-20 whitespace-nowrap bg-[var(--bg-card)] border border-[var(--border-strong)] px-1.5 py-0.5 text-[8.5px] font-mono shadow-sm text-[var(--text-main)] ${
+                              isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+                            }`}>
+                              {bar.val}
+                            </div>
+
+                            {/* Sloupec */}
+                            <div 
+                              style={{ height: bar.h }}
+                              className={`w-full max-w-[16px] rounded-[1px] transition-all duration-150 ${
+                                isHovered 
+                                  ? 'bg-blue-500 scale-y-105 shadow-[0_0_8px_rgba(59,130,246,0.5)]' 
+                                  : 'bg-blue-500/25 dark:bg-blue-400/20 hover:bg-blue-500/60'
+                              }`}
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                     <div className="grid grid-cols-7 text-center mt-1 text-[8px] font-mono text-[var(--text-faint)] uppercase">
-                      <span>Po</span><span>Út</span><span>St</span><span>Čt</span><span className="text-blue-400 font-semibold">Pá</span><span>So</span><span>Ne</span>
+                      {['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'].map(d => (
+                        <span 
+                          key={d} 
+                          className={`transition-colors ${hoveredBar?.day === d ? 'text-blue-400 font-semibold' : ''}`}
+                        >
+                          {d}
+                        </span>
+                      ))}
                     </div>
                   </div>
 
