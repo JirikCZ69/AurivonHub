@@ -44,18 +44,6 @@ export function AiVideoSettings() {
           </span>
         )}
       </div>
-      <div className="text-[11px] text-[var(--text-muted)] space-y-1.5 leading-relaxed">
-        <p>
-          Úvodní záběr reelu se vždy hledá <strong className="text-[var(--text-main)]">lokálně na tomhle PC</strong> (pohyb, klapnutí, ostrost, světlo, tvoje značky) — zdarma a bez posílání videa ven.
-        </p>
-        <p>
-          Když to zapneš, Hub navíc pošle <strong className="text-[var(--text-main)]">Google Gemini</strong> zmenšené video natáčení (popíše, co se kdy děje) a 2s klipy kandidátů (vybere 3 nejlepší, napíše proč a navrhne text hooku). Soubory se po analýze z Googlu mažou.
-        </p>
-        <p className="text-amber-500">
-          Zapni jen když je projekt tvého API klíče v Google AI Studiu na <strong>free tieru</strong> (bez zapnutého placení) — pak to nic nestojí, jen při denním limitu přijde chyba.
-          Na free tieru Google obsah používá ke zlepšování svých produktů.
-        </p>
-      </div>
       {state && !state.keyConfigured && <p className="text-[11px] text-red-400">V .env.local chybí GEMINI_API_KEY.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button

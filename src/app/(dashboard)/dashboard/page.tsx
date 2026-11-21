@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { StatusMenu } from '@/components/ui/StatusMenu';
 import Link from 'next/link';
-import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle, ShoppingCart, ArrowRight } from 'lucide-react';
+import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle } from 'lucide-react';
+import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
 const getStatusBadgeStyle = (stav: string | null | undefined) => {
   const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
@@ -31,18 +32,33 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
 
 type DashboardStats = {
   monthlyProfit?: number; revenue?: number; expenses?: number; activeOrders?: number;
-  lowStockParts?: { id: number; nazev: string; skladem: number; min_limit: number | null }[];
-  ordersMissingParts?: { id: number; znacka: string | null; model: string | null; chybejici_dily: string | null }[];
 };
 type RecentOrder = { id: number; stav: string; typ_zakazky?: string | null; znacka?: string | null; model?: string | null; zakaznik?: { jmeno?: string | null } | null };
 
+type IgStats = {
+  connected: boolean;
+  username: string;
+  dailyLimit: number;
+  publishedToday: number;
+  totalViews: number;
+  totalReach: number;
+  totalInteractions: number;
+  latestPost?: {
+    type: string;
+    watch: string;
+    views: number;
+    reach: number;
+    likes: number;
+  } | null;
+  scheduledCount: number;
+};
+
 export default function DashboardPage() {
-  
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
+  const [igStats, setIgStats] = useState<IgStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [recentProtocol, setRecentProtocol] = useState<{ id: number; title?: string; timeRemaining: number } | null>(null);
-  const [restockingId, setRestockingId] = useState<number | null>(null);
   const [statusError, setStatusError] = useState('');
   const [alerts, setAlerts] = useState<{ id: number; type: string; title: string; message: string }[]>([]);
 
@@ -83,42 +99,74 @@ export default function DashboardPage() {
   }, []);
 
 
-  const handleRestock = async (id: number) => {
-    if (restockingId) return;
-    const qty = prompt("Kolik kusů bylo dokoupeno?");
-    if (!qty || isNaN(parseInt(qty))) return;
-    setRestockingId(id);
-    try {
-      const res = await fetch(`/api/parts/${id}`, { 
-        method: "PUT", 
-        headers: { "Content-Type": "application/json" }, 
-        body: JSON.stringify({ addedQty: qty }) 
-      });
-      if (res.ok) {
-        const statsRes = await fetch("/api/stats");
-        if (statsRes.ok) {
-          const data = await statsRes.json();
-          setStats(data);
-        }
-      }
-    } catch(e) {
-      console.error(e);
-    } finally {
-      setRestockingId(null);
-    }
-  };
-
   useEffect(() => {
     let isMounted = true;
     Promise.all([
       fetch('/api/stats').then(res => res.ok ? res.json() : null),
-      fetch('/api/orders').then(res => res.ok ? res.json() : [])
-    ]).then(([statsData, ordersData]) => {
+      fetch('/api/orders').then(res => res.ok ? res.json() : []),
+      fetch('/api/social/status').then(res => res.ok ? res.json() : null),
+      fetch('/api/social/assets').then(res => res.ok ? res.json() : null),
+    ]).then(([statsData, ordersData, socialStatus, socialAssets]) => {
       if (!isMounted) return;
       if (statsData) setStats(statsData);
       if (Array.isArray(ordersData)) {
         setRecentOrders(ordersData.slice(0, 5));
       }
+
+      // Výpočet agregovaných statistik z Instagramu
+      interface AssetRow {
+        stav: string;
+        typ: string;
+        metriky_json: string | null;
+        zakazka_id: number;
+        zakazka?: { znacka?: string | null; model?: string | null };
+      }
+      const assets: AssetRow[] = socialAssets?.assets || [];
+      let views = 0;
+      let reach = 0;
+      let interactions = 0;
+      let latestPost: IgStats['latestPost'] = null;
+      let scheduledCount = 0;
+
+      for (const a of assets) {
+        if (a.stav === 'SCHEDULED') scheduledCount++;
+        if (a.stav === 'PUBLISHED') {
+          let metricsObj: { snapshots?: { values?: Record<string, number> }[] } | null = null;
+          try {
+            metricsObj = a.metriky_json ? JSON.parse(a.metriky_json) : null;
+          } catch {}
+          const snaps = metricsObj?.snapshots || [];
+          const latestSnap = snaps.length > 0 ? snaps[snaps.length - 1]?.values : null;
+          if (latestSnap) {
+            views += (latestSnap.views || 0);
+            reach += (latestSnap.reach || 0);
+            interactions += (latestSnap.total_interactions || ((latestSnap.likes || 0) + (latestSnap.comments || 0) + (latestSnap.shares || 0) + (latestSnap.saved || 0)));
+            if (!latestPost) {
+              const watchName = [a.zakazka?.znacka, a.zakazka?.model].filter(Boolean).join(' ') || `Zakázka #${a.zakazka_id}`;
+              latestPost = {
+                type: a.typ === 'REEL' ? 'Reel' : 'Karusel',
+                watch: watchName,
+                views: latestSnap.views || 0,
+                reach: latestSnap.reach || 0,
+                likes: latestSnap.likes || 0,
+              };
+            }
+          }
+        }
+      }
+
+      setIgStats({
+        connected: !!socialStatus?.ready,
+        username: socialStatus?.username || 'aurivon.watch',
+        dailyLimit: socialStatus?.dailyLimit || 3,
+        publishedToday: socialStatus?.publishedToday || 0,
+        totalViews: views,
+        totalReach: reach,
+        totalInteractions: interactions,
+        latestPost,
+        scheduledCount,
+      });
+
       setLoading(false);
     }).catch(() => {
       if (isMounted) setLoading(false);
@@ -149,7 +197,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-16 lg:pb-[101px] short:pb-[70px] lg:h-full lg:flex lg:flex-col lg:space-y-0 lg:gap-6 short:h-full short:flex short:flex-col short:space-y-0 short:gap-3">
+    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto min-h-full flex flex-col gap-4 sm:gap-6 pb-3 sm:pb-4 lg:pb-[101px] short:pb-[70px] lg:h-full lg:space-y-0 lg:gap-6 short:h-full short:space-y-0 short:gap-3">
       {/* Page Header - Unified Swiss Atelier Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4 lg:flex-shrink-0 short:flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -170,14 +218,14 @@ export default function DashboardPage() {
       </div>
 
       {statusError && (
-        <div role="alert" className="p-3 border border-red-500/40 bg-red-500/10 text-red-500 dark:text-red-300 text-xs flex items-start justify-between gap-3">
+        <div role="alert" className="p-3 border border-red-500/40 bg-red-500/10 text-red-500 dark:text-red-300 text-xs flex items-start justify-between gap-3 flex-shrink-0">
           <span>{statusError}</span>
           <button type="button" onClick={() => setStatusError('')} aria-label="Zavřít" className="flex-shrink-0 hover:opacity-70">✕</button>
         </div>
       )}
 
       {/* KPI KARTY */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 short:grid-cols-4 gap-2.5 sm:gap-4 short:gap-2 lg:flex-shrink-0 short:flex-shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 short:grid-cols-4 gap-2.5 sm:gap-4 short:gap-2 flex-shrink-0">
         <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-5 short:p-2.5 flex flex-col justify-between h-20 sm:h-28 short:h-[3.75rem] transition-colors">
           <div className="flex justify-between items-center text-[var(--text-faint)] gap-1">
             <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate" title="Tržby minus náklady uzavřených zakázek za posledních 30 dní">Zisk · 30 d</span>
@@ -217,98 +265,107 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-8 lg:gap-6 short:gap-3 lg:flex-1 lg:min-h-0 short:flex-1 short:min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-4 sm:gap-6 lg:gap-6 short:gap-3 flex-1 lg:min-h-0 short:min-h-0">
         
-        {/* LEVÝ SLOUPEC: nákupy (kompaktně) + upozornění — dohromady stejně vysoký jako aktivita */}
-        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 lg:min-h-0 short:min-h-0">
-        <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col lg:min-h-0 short:min-h-0 lg:flex-1 short:flex-1">
-          <div className="px-5 py-4 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
-            <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
-              <ShoppingCart className="w-4 h-4 text-blue-400" /> Potřeba dokoupit
-            </h2>
-          </div>
-          <div className="p-4 short:p-3 space-y-4 short:space-y-3 lg:flex-1 short:flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar">
-            {loading ? (
-              <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
-            ) : !stats?.lowStockParts?.length && !stats?.ordersMissingParts?.length ? (
-              <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest flex items-center gap-2">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Sklad i zakázky v pořádku.
-              </div>
-            ) : (
-              <>
-                {!!stats?.lowStockParts?.length && (
-                  <div>
-                    <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-2">Zásoby pod limitem</h3>
-                    <div className="divide-y divide-[var(--border-color)] border-y border-[var(--border-color)]">
-                      {stats.lowStockParts.map((part) => (
-                        <div key={part.id} className="flex items-center gap-2 py-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-semibold text-[var(--text-main)] uppercase tracking-wider truncate">{part.nazev}</p>
-                            <p className="text-[9.5px] text-[var(--text-faint)] tracking-widest">Sklad <strong className="text-red-500 dark:text-red-400">{part.skladem}</strong> · min. {part.min_limit}</p>
-                          </div>
-                          <button
-                            onClick={() => handleRestock(part.id)}
-                            disabled={restockingId === part.id}
-                            className="flex-shrink-0 h-7 px-2.5 border border-blue-900/50 text-blue-400 text-[9px] uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-colors disabled:opacity-50"
-                          >
-                            {restockingId === part.id ? '…' : 'Dokoupeno'}
-                          </button>
-                        </div>
-                      ))}
+        {/* LEVÝ SLOUPEC: Instagram statistiky + upozornění */}
+        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 flex-1 lg:min-h-0 short:min-h-0">
+          <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 lg:min-h-0 short:min-h-0">
+            <div className="px-5 py-4 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)] flex items-center justify-between">
+              <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
+                <InstagramIcon className="w-4 h-4 text-pink-500 flex-shrink-0" />
+                <span>Instagram · @{igStats?.username || 'aurivon.watch'}</span>
+              </h2>
+              <Link href="/media" className="text-[9.5px] uppercase tracking-widest text-blue-400 hover:text-blue-300 transition-colors">
+                Správa &rarr;
+              </Link>
+            </div>
+            <div className="p-4 short:p-3 space-y-4 short:space-y-3 flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar flex flex-col justify-between">
+              {loading ? (
+                <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám statistiky...</div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dosah</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                        {igStats?.totalReach.toLocaleString('cs-CZ') || 0}
+                      </p>
+                    </div>
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Zhlédnutí</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                        {igStats?.totalViews.toLocaleString('cs-CZ') || 0}
+                      </p>
+                    </div>
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Interakce</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                        {igStats?.totalInteractions.toLocaleString('cs-CZ') || 0}
+                      </p>
+                    </div>
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dnes odesláno</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                        {igStats?.publishedToday || 0} / {igStats?.dailyLimit || 3}
+                      </p>
                     </div>
                   </div>
-                )}
-                {!!stats?.ordersMissingParts?.length && (
-                  <div>
-                    <h3 className="text-[9px] uppercase tracking-[0.2em] text-[var(--text-faint)] mb-2">Chybí pro zakázky</h3>
-                    <div className="divide-y divide-[var(--border-color)] border-y border-[var(--border-color)]">
-                      {stats.ordersMissingParts.map((order) => (
-                        <Link key={order.id} href={`/orders/${order.id}`} className="flex items-center gap-2 py-2 group">
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-semibold text-[var(--text-main)] uppercase tracking-wider truncate group-hover:text-blue-400">{order.znacka} {order.model}</p>
-                            <p className="text-[10px] text-red-500 dark:text-red-400 font-mono truncate">{order.chybejici_dily}</p>
-                          </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-[var(--text-faint)] group-hover:text-blue-400 flex-shrink-0" />
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
 
-        {/* Upozornění vyžadující akci (stažení inzerátu, marže…) */}
-        {alerts.length > 0 && (
-          <div className="space-y-2 short:space-y-1.5 flex-shrink-0">
-            {alerts.slice(0, 2).map(a => (
-              <div key={a.id} className="p-3 short:p-2.5 border border-amber-500/40 bg-amber-500/10 text-xs flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-amber-600 dark:text-amber-300">{a.title}</p>
-                  <p className="text-[var(--text-muted)] mt-0.5 line-clamp-3" title={a.message}>{a.message}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await fetch('/api/market/alerts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
-                    if (res.ok) setAlerts(prev => prev.filter(x => x.id !== a.id));
-                  }}
-                  className="flex-shrink-0 text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-faint)] hover:text-[var(--text-main)]"
-                >
-                  Vyřízeno
-                </button>
-              </div>
-            ))}
+                  {igStats?.latestPost ? (
+                    <div className="pt-2 border-t border-[var(--border-color)]">
+                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">
+                        <span>Poslední příspěvek</span>
+                        <span className="text-[var(--text-muted)] font-mono text-[8.5px]">{igStats.latestPost.type}</span>
+                      </div>
+                      <div className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-main)] truncate">
+                          {igStats.latestPost.watch}
+                        </span>
+                        <span className="text-[9.5px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+                          {igStats.latestPost.views.toLocaleString('cs-CZ')} vidění · {igStats.latestPost.likes} ♥
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="pt-2 border-t border-[var(--border-color)] text-[10px] text-[var(--text-faint)] uppercase tracking-wider">
+                      {igStats?.scheduledCount ? `${igStats.scheduledCount} příspěvky ve frontě` : 'Žádné nedávné příspěvky'}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-        )}
+
+          {/* Upozornění vyžadující akci (stažení inzerátu, marže…) */}
+          {alerts.length > 0 && (
+            <div className="space-y-2 short:space-y-1.5 flex-shrink-0">
+              {alerts.slice(0, 2).map(a => (
+                <div key={a.id} className="p-3 short:p-2.5 border border-amber-500/40 bg-amber-500/10 text-xs flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-amber-600 dark:text-amber-300">{a.title}</p>
+                    <p className="text-[var(--text-muted)] mt-0.5 line-clamp-3" title={a.message}>{a.message}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch('/api/market/alerts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id }) });
+                      if (res.ok) setAlerts(prev => prev.filter(x => x.id !== a.id));
+                    }}
+                    className="flex-shrink-0 text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-faint)] hover:text-[var(--text-main)]"
+                  >
+                    Vyřízeno
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* POSLEDNÍ ZAKÁZKY */}
         
         {recentProtocol ? (
-          <div className="lg:col-span-2 short:col-span-3 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar">
+          <div className="lg:col-span-2 short:col-span-3 border border-emerald-400/50 dark:border-emerald-600/40 bg-emerald-500/10 dark:bg-emerald-950/25 p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden rounded-none shadow-sm animate-in fade-in zoom-in-95 duration-300 flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar">
             <div className="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mb-4">
               <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
@@ -353,7 +410,7 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm lg:flex short:flex lg:flex-col short:flex-col lg:min-h-0 short:min-h-0">
+          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 lg:min-h-0 short:min-h-0">
 
           <div className="p-5 short:p-3 border-b border-[var(--border-strong)] flex justify-between items-center bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)]">
@@ -363,7 +420,7 @@ export default function DashboardPage() {
               Zobrazit Vše &rarr;
             </Link>
           </div>
-          <div className="w-full overflow-x-auto no-scrollbar lg:flex-1 short:flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto">
+          <div className="w-full overflow-x-auto no-scrollbar flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto">
             <table className="w-full text-left border-collapse">
               <tbody className="divide-y divide-[var(--border-color)]">
                 {loading ? (
