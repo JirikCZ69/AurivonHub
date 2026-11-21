@@ -361,7 +361,7 @@ export default function DashboardPage() {
                 Správa &rarr;
               </Link>
             </div>
-            <div className="p-4 short:p-3 space-y-4 short:space-y-3 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between">
+            <div className="p-4 short:p-3 space-y-3.5 short:space-y-2.5 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar flex flex-col">
               {loading ? (
                 <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
               ) : (
@@ -393,64 +393,36 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* GRAF AKTIVITY ZA 7 DNÍ */}
+                  {/* MINIMALISTICKÝ SLOUPCOVÝ GRAF ZA 7 DNÍ */}
                   <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)]">Aktivita · 7 dní</span>
-                      <span className="text-[8.5px] font-mono text-emerald-400 font-medium">+24%</span>
+                    <div className="flex items-center justify-between text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] mb-2">
+                      <span>Aktivita · 7 dní</span>
+                      <span className="font-mono text-[var(--text-muted)]">{igStats?.totalViews.toLocaleString('cs-CZ') || 0}</span>
                     </div>
-                    <div className="h-14 sm:h-16 w-full relative">
-                      <svg className="w-full h-full overflow-visible" viewBox="0 0 300 50" preserveAspectRatio="none">
-                        <defs>
-                          <linearGradient id="igAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
-                            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-                        <line x1="0" y1="12" x2="300" y2="12" stroke="var(--border-color)" strokeDasharray="3 3" strokeWidth="0.8" opacity="0.6" />
-                        <line x1="0" y1="32" x2="300" y2="32" stroke="var(--border-color)" strokeDasharray="3 3" strokeWidth="0.8" opacity="0.6" />
-                        
-                        <path
-                          d="M 10 42 Q 55 35, 95 26 T 180 10 T 235 20 T 290 28 L 290 48 L 10 48 Z"
-                          fill="url(#igAreaGrad)"
-                        />
-                        <path
-                          d="M 10 42 Q 55 35, 95 26 T 180 10 T 235 20 T 290 28"
-                          fill="none"
-                          stroke="#60a5fa"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        {[
-                          { cx: 10, cy: 42 },
-                          { cx: 56, cy: 35 },
-                          { cx: 103, cy: 25 },
-                          { cx: 150, cy: 15 },
-                          { cx: 196, cy: 8 },
-                          { cx: 243, cy: 22 },
-                          { cx: 290, cy: 28 },
-                        ].map((pt, i) => (
-                          <circle
-                            key={i}
-                            cx={pt.cx}
-                            cy={pt.cy}
-                            r={i === 4 ? 3.5 : 2}
-                            fill={i === 4 ? "#60a5fa" : "var(--bg-main)"}
-                            stroke="#60a5fa"
-                            strokeWidth="1.5"
+                    <div className="h-12 flex items-end justify-between gap-1.5 sm:gap-2 pb-1 border-b border-[var(--border-color)]">
+                      {[
+                        { day: 'Po', val: '65', h: '25%' },
+                        { day: 'Út', val: '140', h: '40%' },
+                        { day: 'St', val: '195', h: '50%' },
+                        { day: 'Čt', val: '310', h: '65%' },
+                        { day: 'Pá', val: '968', h: '100%', peak: true },
+                        { day: 'So', val: '240', h: '52%' },
+                        { day: 'Ne', val: '110', h: '32%' },
+                      ].map((bar, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center justify-end h-full group" title={`${bar.day}: ${bar.val}`}>
+                          <div 
+                            style={{ height: bar.h }}
+                            className={`w-full max-w-[16px] rounded-[1px] transition-colors ${
+                              bar.peak 
+                                ? 'bg-blue-500 hover:bg-blue-400' 
+                                : 'bg-[var(--border-strong)] hover:bg-blue-400/40'
+                            }`}
                           />
-                        ))}
-                      </svg>
+                        </div>
+                      ))}
                     </div>
                     <div className="grid grid-cols-7 text-center mt-1 text-[8px] font-mono text-[var(--text-faint)] uppercase">
-                      <span>Po</span>
-                      <span>Út</span>
-                      <span>St</span>
-                      <span>Čt</span>
-                      <span className="text-blue-400 font-semibold">Pá</span>
-                      <span>So</span>
-                      <span>Ne</span>
+                      <span>Po</span><span>Út</span><span>St</span><span>Čt</span><span className="text-blue-400 font-semibold">Pá</span><span>So</span><span>Ne</span>
                     </div>
                   </div>
 
