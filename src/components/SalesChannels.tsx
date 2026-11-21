@@ -167,9 +167,9 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className={label}>Popis (jen z dat zakázky a vibrografu)</span>
+                  <span className={label}>Popis</span>
                   <div className="flex gap-1.5">
-                    <button type="button" disabled={busy} onClick={async () => { const d = await post({ action: 'refine' }, 'Text doladěn — zkontrolujte ho.'); if (d?.description) setDesc(d.description); }} className="h-7 px-2 text-[9.5px] font-semibold uppercase tracking-wider rounded-sm border border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] flex items-center gap-1" title="Volitelné — spotřebuje 1 dotaz Gemini">
+                    <button type="button" disabled={busy} onClick={async () => { const d = await post({ action: 'refine' }, 'Text doladěn.'); if (d?.description) setDesc(d.description); }} className="h-7 px-2 text-[9.5px] font-semibold uppercase tracking-wider rounded-sm border border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] flex items-center gap-1" title="Doladit pomocí AI">
                       <Sparkles className="w-3 h-3" /> Doladit (AI)
                     </button>
                     {desc !== listing.description && <button type="button" onClick={() => setDesc(listing.description)} className="h-7 px-2 text-[9.5px] uppercase tracking-wider rounded-sm border border-[var(--border-color)] text-[var(--text-muted)]">Původní</button>}
@@ -179,7 +179,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
                 <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={10} className={`${input} font-sans leading-relaxed resize-y`} />
               </div>
               <div>
-                <span className={label}>Fotky ({listing.photos.length}) — v pořadí jako v galerii</span>
+                <span className={label}>Fotky ({listing.photos.length})</span>
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   <a href={`/api/orders/${orderId}/aukro/photos`} className={primary}><Download className="w-3.5 h-3.5" /> Stáhnout vše (ZIP)</a>
                   <CopyBtn text={all} label="Kopírovat celý text" />
@@ -193,13 +193,12 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
                     </a>
                   ))}
                 </div>
-                <p className="text-[9.5px] text-[var(--text-faint)] mt-1">Na iPhonu: ZIP se uloží do Souborů (klepnutím rozbalíte); jednotlivou fotku podržte → Přidat do Fotek.</p>
               </div>
               {!state.vystaveno && (
                 <div className="pt-2 border-t border-[var(--border-color)] space-y-1.5">
                   <span className={label}>Po vystavení na Aukru</span>
                   <input value={url} onChange={e => setUrl(e.target.value)} placeholder="Odkaz na inzerát (volitelné) https://aukro.cz/…" className={input} inputMode="url" />
-                  <button type="button" disabled={busy} onClick={async () => { if (await post({ action: 'mark', url }, 'Označeno — po prodeji vám lišta připomene stažení.')) load(); }} className={`${primary} w-full sm:w-auto`}>
+                  <button type="button" disabled={busy} onClick={async () => { if (await post({ action: 'mark', url }, 'Označeno jako vystaveno.')) load(); }} className={`${primary} w-full sm:w-auto`}>
                     <Check className="w-3.5 h-3.5" /> Vystaveno na Aukru
                   </button>
                 </div>
@@ -287,7 +286,7 @@ function EbaySection({ orderId, orderState }: { orderId: number; orderState: str
         <div className="space-y-2.5">
           <div className="flex gap-1.5 items-end">
             <label className="flex-1">
-              <span className={label}>Cena v {status.settings.currency} (Hub kurzy nepřepočítává)</span>
+              <span className={label}>Cena v {status.settings.currency}</span>
               <input type="number" inputMode="decimal" min={0} step="1" value={price} onChange={e => setPrice(e.target.value)} className={input} />
             </label>
             <button type="button" disabled={busy} onClick={async () => { await load(price); setShowPreview(true); }} className={ghost}>Náhled</button>
@@ -307,12 +306,12 @@ function EbaySection({ orderId, orderState }: { orderId: number; orderState: str
                 type="button"
                 disabled={busy || !preview.ready}
                 onClick={() => {
-                  if (!window.confirm(`Vystavit „${preview.title}" za ${preview.price} ${preview.currency} na ${envLabel}?${status.env === 'production' ? '\n\nToto je OSTRÝ inzerát viditelný kupujícím.' : ''}`)) return;
+                  if (!window.confirm(`Vystavit „${preview.title}" za ${preview.price} ${preview.currency} na eBay?`)) return;
                   post({ action: 'publish', price: Number(price), confirm: true }, 'Vystaveno na eBay.');
                 }}
                 className={`${primary} w-full sm:w-auto`}
               >
-                Schvaluji — vystavit na {envLabel}
+                Vystavit na {envLabel}
               </button>
             </div>
           )}
@@ -329,7 +328,7 @@ export function SalesChannels({ orderId, orderState }: { orderId: number; orderS
   return (
     <Card className="p-4 sm:p-5 space-y-5">
       <h2 className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[var(--text-main)]">Prodejní kanály</h2>
-      {orderState !== 'Na prodej' && <p className="text-[10.5px] text-[var(--text-faint)]">Inzeráty jdou připravit, až bude zakázka ve stavu „Na prodej“.</p>}
+      {orderState !== 'Na prodej' && <p className="text-[10.5px] text-[var(--text-faint)]">Inzeráty budou aktivní ve stavu „Na prodej“.</p>}
       <AukroSection orderId={orderId} orderState={orderState} />
       <div className="border-t border-[var(--border-color)]" />
       <EbaySection orderId={orderId} orderState={orderState} />

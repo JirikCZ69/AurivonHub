@@ -112,16 +112,16 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
 
   const saveDraft = async () => { if (await call({ action: 'save', ...draftBody() }, 'Koncept uložen.')) await load(); };
   const sendDraft = async () => {
-    if (!window.confirm(`Odeslat nabídku na ${money(total, 'CZK')}? Po odeslání ji už nepůjde změnit — jen vydat novou verzi.`)) return;
+    if (!window.confirm(`Odeslat nabídku na ${money(total, 'CZK')}?`)) return;
     const saved = await call({ action: 'save', ...draftBody() }, 'Koncept uložen.');
     if (!saved?.offer) return;
-    if (await call({ action: 'send', offerId: saved.offer.id }, 'Nabídka je připravená pro zákazníka. Zkopírujte mu odkaz.')) {
+    if (await call({ action: 'send', offerId: saved.offer.id }, 'Nabídka odeslána.')) {
       setEditing(false);
       await load();
     }
   };
   const discard = async (o: Offer) => {
-    const q = o.stav === 'KONCEPT' ? 'Smazat koncept nabídky?' : 'Stáhnout čekající nabídku? Zákazník ji pak nebude moct schválit (zůstane v historii).';
+    const q = o.stav === 'KONCEPT' ? 'Smazat koncept nabídky?' : 'Stáhnout čekající nabídku?';
     if (!window.confirm(q)) return;
     if (await call({ action: 'discard', offerId: o.id }, o.stav === 'KONCEPT' ? 'Koncept smazán.' : 'Nabídka stažena.')) {
       if (o.stav === 'KONCEPT') { setItems([emptyItem()]); setTermin(''); setPlatnost(plusDays(14)); setPoznamka(''); setEditing(false); }
@@ -216,16 +216,13 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
               </button>
             )}
           </div>
-          {current.stav === 'ODESLANO' && link && !publicBase && (
-            <p className="text-[10px] text-amber-600 dark:text-amber-400">Odkaz vede na adresu Hubu v síti — zákazník mimo ni ho neotevře, dokud není nastavená veřejná adresa.</p>
-          )}
         </div>
       )}
 
       {/* Editor konceptu */}
       {editing ? (
         <div className="space-y-2.5 pt-1">
-          {current && <p className="text-[10px] uppercase tracking-wider text-[var(--text-faint)]">Koncept nové verze — zákazník ho uvidí až po odeslání</p>}
+          {current && <p className="text-[10px] uppercase tracking-wider text-[var(--text-faint)]">Nová verze</p>}
           <div className="space-y-2">
             {items.map((it, idx) => (
               <div key={idx} className="grid grid-cols-[72px_1fr_28px] sm:grid-cols-[78px_1fr_56px_96px_28px] gap-1.5 items-center">
@@ -233,7 +230,7 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
                   <option value="prace">Práce</option>
                   <option value="dil">Díl</option>
                 </select>
-                <input value={it.popis} onChange={e => setItem(idx, { popis: e.target.value })} placeholder="Popis (např. Kompletní servis strojku)" className={input} maxLength={200} />
+                <input value={it.popis} onChange={e => setItem(idx, { popis: e.target.value })} placeholder="Popis položky" className={input} maxLength={200} />
                 <button type="button" onClick={() => setItems(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : [emptyItem()])} className="h-8 w-7 flex items-center justify-center text-[var(--text-faint)] hover:text-red-500 sm:order-last" title="Odebrat položku">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

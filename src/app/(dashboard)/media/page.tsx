@@ -536,9 +536,6 @@ export default function MediaPage() {
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <Film className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné reely ke schválení</h3>
-              <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Reel vytvoříte tlačítkem „Nový reel“ nahoře — vyberete zakázku a natáčení a zkontrolujete popisek.
-              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
@@ -595,7 +592,6 @@ export default function MediaPage() {
                             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center bg-black/70">
                               {busy ? <RefreshCw className="w-6 h-6 text-pink-400 animate-spin" /> : <Film className="w-7 h-7 text-pink-500/60" />}
                               <p className="text-[11px] text-zinc-200">{busy ? 'Stříhám video…' : 'Video zatím není sestříhané'}</p>
-                              <p className="text-[9.5px] text-zinc-400">{busy ? 'Asi 5–10 minut. Stránku můžete zavřít.' : 'Tlačítko „Sestříhat video“ níže.'}</p>
                             </div>
                           )}
                         </div>
@@ -646,7 +642,7 @@ export default function MediaPage() {
                               value={customPrompts[asset.id] || ''}
                               onChange={e => setCustomPrompts({ ...customPrompts, [asset.id]: e.target.value })}
                               onKeyDown={e => { if (e.key === 'Enter') handleRefineWithAI(asset); }}
-                              placeholder="Pokyn pro AI, např. zkrať na 2 věty…"
+                              placeholder="Pokyn pro AI…"
                               aria-label="Pokyn pro AI k popisku"
                               className="flex-1 min-w-0 h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500"
                             />
@@ -695,9 +691,6 @@ export default function MediaPage() {
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <ImageIcon className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné fotoposty ke schválení</h3>
-              <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Všechny posty byly naplánovány. Tlačítkem „Nový Post“ vyberete zakázku a fotky pro karusel.
-              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
@@ -729,7 +722,7 @@ export default function MediaPage() {
                       <p role="alert" className="text-[11px] leading-relaxed p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">{asset.chyba_zprava}</p>
                     )}
 
-                    {/* Fotky do karuselu: výběr a pořadí (ťuknutím), uloží se hned */}
+                    {/* Fotky do karuselu: výběr a pořadí */}
                     {(() => {
                       const all = asset.zakazka?.fotky ?? [];
                       const saved = selectionFromJson(asset.kandidati_json);
@@ -739,7 +732,7 @@ export default function MediaPage() {
                         <div className="space-y-2">
                           <div className="flex items-baseline justify-between gap-2">
                             <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">
-                              Fotky v postu — ťuknutím vyber a seřaď {saved ? '' : '(zatím všechny)'}
+                              Fotky v postu
                             </span>
                             <span className={`text-[10px] font-mono ${bad ? 'text-amber-500' : 'text-[var(--text-faint)]'}`}>{sel.length} / 2–10</span>
                           </div>
@@ -762,7 +755,7 @@ export default function MediaPage() {
                     {/* Custom Prompt */}
                     <div className="space-y-2 pt-2 border-t border-[var(--border-color)]">
                       <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-amber-400" /> Příkaz pro AI (Úprava textu postu):
+                        <Sparkles className="w-3 h-3 text-amber-400" /> Příkaz pro AI:
                       </label>
                       <div className="flex gap-2">
                         <input
@@ -770,7 +763,7 @@ export default function MediaPage() {
                           value={customPrompts[asset.id] || ''}
                           onChange={e => setCustomPrompts({ ...customPrompts, [asset.id]: e.target.value })}
                           onKeyDown={e => { if (e.key === 'Enter') handleRefineWithAI(asset); }}
-                          placeholder="Např. přidej odkaz na náš web, zdůrazni nově vyměněné originální sklíčko..."
+                          placeholder="Instrukce pro AI..."
                           className="flex-1 px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-purple-500"
                         />
                         <button
@@ -866,9 +859,6 @@ export default function MediaPage() {
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <Calendar className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné naplánované příspěvky</h3>
-              <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Přejděte do záložky Reel nebo Post a u návrhu klikněte na <strong>Schválit</strong>.
-              </p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -950,9 +940,6 @@ export default function MediaPage() {
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <BarChart3 className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Zatím nic publikovaného</h3>
-              <p className="text-[11px] text-[var(--text-faint)] max-w-sm mx-auto">
-                Po publikaci tu uvidíte čísla z Instagramu — Hub je sám stáhne 24 h, 3 dny a 7 dní po zveřejnění.
-              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">

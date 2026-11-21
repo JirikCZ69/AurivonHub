@@ -108,7 +108,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
 
       {recs.length === 0 && (
         <p className="text-[11px] text-[var(--text-faint)]">
-          Zatím žádné natáčení. Spusťte záznam ve Studiu a video pak nahrajte přes iPhone Drop.
+          Zatím žádné záznamy.
         </p>
       )}
 

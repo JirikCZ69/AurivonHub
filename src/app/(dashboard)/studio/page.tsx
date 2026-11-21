@@ -538,13 +538,12 @@ export default function StudioPage() {
                   Připraveno ke spuštění
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-6 sm:mb-8 max-w-md">
-                  Spusťte nahrávání na iPhonu. Každý stisk mezerníku pustí z repráků téměř neslyšitelné pípnutí,
-                  podle kterého Hub značky po nahrání videa sám přesně srovná s časem ve videu — na přesném okamžiku spuštění nezáleží.
+                  Spusťte nahrávání na iPhonu a stiskněte Spustit záznam.
                 </p>
 
                 <div className="w-full max-w-md mb-5 space-y-2 text-left">
                   <label htmlFor="session-name" className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
-                    Co se natáčí (rozliší víc natáčení u jedné zakázky)
+                    Název záznamu
                   </label>
                   <input
                     id="session-name"

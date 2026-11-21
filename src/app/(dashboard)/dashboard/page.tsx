@@ -315,12 +315,9 @@ export default function DashboardPage() {
             <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-400 font-semibold mb-1">
               Servisní protokol vystaven
             </div>
-            <h2 className="text-base sm:text-xl font-light tracking-[0.15em] uppercase text-[var(--text-main)] mb-2">
+            <h2 className="text-base sm:text-xl font-light tracking-[0.15em] uppercase text-[var(--text-main)] mb-6">
               {recentProtocol.title || `Zakázka #${recentProtocol.id}`}
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-faint)] max-w-md mb-6 font-mono">
-              Zakázka je dokončená a servisní protokol je připravený. Vyberte jazyk — otevře se rovnou k tisku.
-            </p>
             
             <div className="text-[9px] font-mono uppercase tracking-[0.2em] text-[var(--text-faint)] mb-2">
               Vytisknout v jazyce

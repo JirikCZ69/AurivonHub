@@ -95,9 +95,6 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
               AI Popisy pro prodej
             </h2>
           </div>
-          <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
-            Texty pro eBay a Instagram.
-          </p>
         </div>
 
         <button
@@ -154,7 +151,7 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
         )}
         {outputs?.source && (
           <p className={`text-[9.5px] uppercase tracking-wider ${outputs.source === 'template' ? 'text-amber-500' : 'text-[var(--text-faint)]'}`}>
-            Zdroj: {SOURCE_LABEL[outputs.source]} · text vychází jen z údajů v zakázce, před zveřejněním ho zkontrolujte
+            Zdroj: {SOURCE_LABEL[outputs.source]}
           </p>
         )}
 
@@ -172,9 +169,6 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
             <Sparkles className="w-5 h-5 text-amber-500/50 mx-auto" />
             <p className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
               Zatím nebyl vygenerován text
-            </p>
-            <p className="text-[9.5px] text-[var(--text-faint)] max-w-sm mx-auto">
-              Klikněte na <strong>Vygenerovat texty</strong> pro tvorbu prodejních popisů dle parametrů zakázky.
             </p>
           </div>
         )}
@@ -202,7 +196,7 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Např. Zdůrazni původní stav ciferníku, zmiň 1 rok záruku na servis..."
+                placeholder="Instrukce pro AI..."
                 className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
               />
               <div className="flex flex-wrap gap-1 mt-1.5">

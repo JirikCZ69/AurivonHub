@@ -277,7 +277,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const goToState = (next: string) => {
     if (saving || next === stav) return;
     if (next === 'Hotovo' && !window.confirm('Dokončit zakázku? Vystaví se servisní protokol a Hub připraví návrhy postů.')) return;
-    if (next === 'Prodano' && !window.confirm('Označit hodinky jako prodané? Stáhnou se z eBay a na webu se ukážou jako prodané.')) return;
+    if (next === 'Prodano' && !window.confirm('Označit hodinky jako prodané?')) return;
     if ((next === 'Předáno' || next === 'Odevzdáno') && !window.confirm('Označit zakázku jako předanou zákazníkovi?')) return;
     handleSave(next);
   };
@@ -697,9 +697,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </div>
                 );
               })()}
-              <p className="mt-2.5 text-[10px] leading-relaxed text-[var(--text-faint)]">
-                Diagnostika je volitelná — klidně ťukni rovnou na Opravuje se. Samo se posune: vstupní měření z TG → Diagnostika · schválená nabídka nebo natáčení demontáže → Opravuje se · měření po servisu nebo natáčení regulace → Seřizování.
-              </p>
             </Card>
 
             <Card className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
@@ -1135,7 +1132,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </div>
                   {typZakazky === 'Flip' && stav === 'Prodano' && prodanoZa.trim() === '' && cenaOdhad && (
                     <button type="button" onClick={() => setProdanoZa(cenaOdhad)} className="mt-2 text-[10px] text-amber-500 hover:underline">
-                      Prodalo se za inzerovanou cenu {Number(cenaOdhad).toLocaleString('cs-CZ')} Kč? Doplnit (pak Uložit)
+                      Doplnit inzerovanou cenu ({Number(cenaOdhad).toLocaleString('cs-CZ')} Kč)
                     </button>
                   )}
                 </div>
@@ -1155,11 +1152,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   <div className="flex justify-between gap-2"><dt className="text-[var(--text-faint)] font-sans">{soldReal ? 'Příjem' : 'Cena'}</dt><dd className="text-[var(--text-main)]">{profitPending ? '—' : `${Math.round(prodejniCena).toLocaleString('cs-CZ')} Kč`}</dd></div>
                   <div className="flex justify-between gap-2"><dt className="text-[var(--text-faint)] font-sans">Náklady</dt><dd className="text-[var(--text-main)]">−{Math.round(totalCost).toLocaleString('cs-CZ')} Kč</dd></div>
                 </dl>
-                <p className="text-[9.5px] leading-snug text-[var(--text-faint)]">
-                  {soldReal
-                    ? (prodanoMena === 'EUR' ? 'Cena prodeje minus poplatky, € kurzem ČNB ke dni prodeje.' : 'Cena prodeje minus poplatky.')
-                    : typZakazky === 'Flip' ? 'Z inzerované ceny. Po prodeji vyplňte „Prodáno za" — Hub cenu nedomýšlí.' : 'Cena pro klienta minus díly a ostatní.'}
-                </p>
               </div>
             </div>
           </Card>
@@ -1172,9 +1164,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-main)]">
                   Média a sociální sítě
                 </h3>
-                <p className="text-[9.5px] text-[var(--text-muted)]">
-                  Střih Reels s ASMR zvukem a plánovač publikací pro zakázku #{order.id}.
-                </p>
               </div>
             </div>
 
