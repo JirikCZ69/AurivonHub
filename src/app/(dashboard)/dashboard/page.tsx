@@ -396,16 +396,21 @@ export default function DashboardPage() {
 
                   {/* MINIMALISTICKÝ SLOUPCOVÝ GRAF ZA 7 DNÍ S INTERAKTIVNÍM HOVEREM */}
                   <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                    <div className="flex items-center justify-between text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] mb-2">
-                      <span>Aktivita · 7 dní</span>
-                      <span className="font-mono text-[var(--text-muted)]">
-                        {hoveredBar 
-                          ? `${hoveredBar.fullDay}: ${hoveredBar.val}` 
-                          : `${igStats?.totalViews.toLocaleString('cs-CZ') || 0} celkem`
-                        }
-                      </span>
+                    <div className="flex items-center justify-between text-[8.5px] uppercase tracking-widest mb-2 h-4">
+                      <span className="text-[var(--text-faint)]">Aktivita · 7 dní</span>
+                      {hoveredBar ? (
+                        <div className="flex items-center gap-1.5 font-mono text-[9px] text-blue-400 animate-in fade-in duration-150">
+                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_rgba(34,211,238,0.8)]" />
+                          <span className="font-semibold uppercase tracking-wider">{hoveredBar.fullDay}</span>
+                          <span className="text-[var(--text-main)] font-bold text-[10px]">{hoveredBar.val.toLocaleString('cs-CZ')}</span>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[var(--text-muted)] text-[8.5px]">
+                          {igStats?.totalViews.toLocaleString('cs-CZ') || 0} celkem
+                        </span>
+                      )}
                     </div>
-                    <div className="h-14 flex items-end justify-between gap-1.5 sm:gap-2 pb-1 border-b border-[var(--border-color)] relative">
+                    <div className="h-14 sm:h-16 flex items-end justify-between gap-1.5 sm:gap-2 pt-2 pb-1 border-b border-[var(--border-color)] relative">
                       {[
                         { day: 'Po', fullDay: 'Pondělí', val: 65, h: '22%' },
                         { day: 'Út', fullDay: 'Úterý', val: 140, h: '38%' },
@@ -419,23 +424,29 @@ export default function DashboardPage() {
                         return (
                           <div 
                             key={bar.day} 
-                            className="flex-1 flex flex-col items-center justify-end h-full relative cursor-pointer"
+                            className="flex-1 flex flex-col items-center justify-end h-full relative cursor-pointer group"
                             onMouseEnter={() => setHoveredBar(bar)}
                             onMouseLeave={() => setHoveredBar(null)}
                           >
-                            {/* Hover tooltip bublinka */}
-                            <div className={`absolute -top-6 transition-all duration-150 pointer-events-none z-20 whitespace-nowrap bg-[var(--bg-card)] border border-[var(--border-strong)] px-1.5 py-0.5 text-[8.5px] font-mono shadow-sm text-[var(--text-main)] ${
-                              isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+                            {/* Fancy Hover Tooltip s ambientní září a šipkou */}
+                            <div className={`absolute -top-7 left-1/2 -translate-x-1/2 transition-all duration-200 pointer-events-none z-30 whitespace-nowrap px-2 py-0.5 rounded-[2px] bg-[#080d1a] border border-blue-500/60 shadow-[0_4px_16px_rgba(0,0,0,0.7),0_0_10px_rgba(59,130,246,0.35)] flex items-center gap-1 ${
+                              isHovered ? 'opacity-100 -translate-y-0.5 scale-100' : 'opacity-0 translate-y-1 scale-95'
                             }`}>
-                              {bar.val}
+                              <span className="text-[10px] font-mono font-bold tracking-tight text-white">
+                                {bar.val.toLocaleString('cs-CZ')}
+                              </span>
+                              <span className="text-[7.5px] font-mono uppercase tracking-widest text-cyan-400 font-semibold">
+                                zhl.
+                              </span>
+                              <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-x-[3.5px] border-x-transparent border-t-[3.5px] border-t-blue-500/60" />
                             </div>
 
-                            {/* Sloupec */}
+                            {/* Sloupec s gradientem a září při hoveru */}
                             <div 
                               style={{ height: bar.h }}
-                              className={`w-full max-w-[16px] rounded-[1px] transition-all duration-150 ${
+                              className={`w-full max-w-[16px] rounded-[1.5px] transition-all duration-200 ${
                                 isHovered 
-                                  ? 'bg-blue-500 scale-y-105 shadow-[0_0_8px_rgba(59,130,246,0.5)]' 
+                                  ? 'bg-gradient-to-t from-blue-600 to-cyan-400 scale-y-105 shadow-[0_0_12px_rgba(59,130,246,0.6)]' 
                                   : 'bg-blue-500/25 dark:bg-blue-400/20 hover:bg-blue-500/60'
                               }`}
                             />
