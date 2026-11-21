@@ -79,7 +79,11 @@ export type OrderStatus =
   | 'Seřizování'
   | 'Hotovo'
   | 'Na prodej'
-  | 'Prodano';
+  | 'Prodano'
+  | 'Předáno'
+  | 'Predano'
+  | 'Odevzdáno'
+  | 'Odevzdano';
 
 export interface Order {
   id: number;

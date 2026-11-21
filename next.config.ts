@@ -27,6 +27,26 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
   },
+  async rewrites() {
+    return [
+      {
+        source: '/track.html',
+        destination: 'http://127.0.0.1:8085/track.html',
+      },
+      {
+        source: '/index.html',
+        destination: 'http://127.0.0.1:8085/index.html',
+      },
+      {
+        source: '/web',
+        destination: 'http://127.0.0.1:8085/index.html',
+      },
+      {
+        source: '/assets/:path*',
+        destination: 'http://127.0.0.1:8085/assets/:path*',
+      },
+    ];
+  },
 };
 
 export default nextConfig;

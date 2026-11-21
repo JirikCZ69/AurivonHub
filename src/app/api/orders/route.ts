@@ -140,16 +140,14 @@ export async function POST(request: Request) {
           eshop_kondice_cs: str(body.eshop_kondice_cs),
           eshop_kondice_en: str(body.eshop_kondice_en),
           eshop_velikost: str(body.eshop_velikost),
-          // 128 bitů: veřejný klientský odkaz nesmí jít uhodnout.
-          trackingToken: crypto.randomBytes(16).toString('hex'),
+          // 8 bajtů (16 hex znaků): klientský tracking token jen pro zákaznický servis (u Flipu se nevytváří)
+          trackingToken: (body.typ_zakazky === 'Flip' || body.typZakazky === 'Flip') ? null : crypto.randomBytes(8).toString('hex'),
         },
         include: { zakaznik: true, dily: { include: { dil: true } } },
       });
     });
 
-    if (order.stav === 'Na prodej' || order.stav === 'Prodano') {
-      syncToWeb().catch((e) => console.warn('[SYNC] E-shop sync failed gracefully:', e));
-    }
+    syncToWeb().catch((e) => console.warn('[SYNC] E-shop & tracking sync failed gracefully:', e));
 
     // Texty pro zákazníka v pěkné češtině (Gemini, na pozadí, neblokuje)
     schedulePolish(order.id);

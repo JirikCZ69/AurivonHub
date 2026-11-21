@@ -7,6 +7,7 @@ import {
   Clock, X, AlertCircle, Copy, ShieldCheck, Volume2, BarChart3, ExternalLink
 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { InstagramIcon } from '@/components/ui/InstagramIcon';
 import { NewAssetModal } from '@/components/media/NewAssetModal';
 import { NewReelModal } from '@/components/media/NewReelModal';
 import { ScheduleSlots } from '@/components/media/ScheduleSlots';
@@ -392,7 +393,7 @@ export default function MediaPage() {
       <div className="flex flex-col gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Film className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" />
+            <InstagramIcon className="w-4 h-4 sm:w-5 sm:h-5 text-pink-500 dark:text-pink-400 flex-shrink-0" />
             <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
               IG Návrhy
             </h1>

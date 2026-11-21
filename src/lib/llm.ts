@@ -11,8 +11,8 @@
  *   vymyšlený výsledek, který by vypadal jako odpověď AI.
  */
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim() || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+const getGeminiApiKey = () => process.env.GEMINI_API_KEY?.trim() || '';
+const getGeminiModel = () => process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 const OLLAMA_BASE_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
 const OLLAMA_DEFAULT_MODEL = process.env.OLLAMA_MODEL || 'fast-model:latest';
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -92,8 +92,9 @@ async function callGemini(parts: GeminiPart[], options: GenerateOptions): Promis
 }
 
 async function callGeminiOnce(parts: GeminiPart[], options: GenerateOptions, timeoutMs: number): Promise<string> {
-  if (!GEMINI_API_KEY) throw new LLMUnavailableError('GEMINI_API_KEY není nastaven v .env.local');
-  const model = options.model || GEMINI_MODEL;
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) throw new LLMUnavailableError('GEMINI_API_KEY není nastaven v .env.local');
+  const model = options.model || getGeminiModel();
 
   const payload: Record<string, unknown> = {
     contents: [{ parts }],
@@ -110,7 +111,7 @@ async function callGeminiOnce(parts: GeminiPart[], options: GenerateOptions, tim
   try {
     res = await fetch(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -148,7 +149,7 @@ export async function queryGemini(prompt: string, options: GenerateOptions = {})
   try {
     return await callGemini([{ text: prompt }], options);
   } catch (err) {
-    console.error(`[Gemini] ${options.model || GEMINI_MODEL}:`, err instanceof Error ? err.message : err);
+    console.error(`[Gemini] ${options.model || getGeminiModel()}:`, err instanceof Error ? err.message : err);
     throw err;
   }
 }
@@ -158,12 +159,12 @@ export async function queryGeminiParts(parts: GeminiPart[], options: GenerateOpt
   try {
     return await callGemini(parts, options);
   } catch (err) {
-    console.error(`[Gemini] ${options.model || GEMINI_MODEL}:`, err instanceof Error ? err.message : err);
+    console.error(`[Gemini] ${options.model || getGeminiModel()}:`, err instanceof Error ? err.message : err);
     throw err;
   }
 }
 
-export const geminiConfigured = () => Boolean(GEMINI_API_KEY);
+export const geminiConfigured = () => Boolean(getGeminiApiKey());
 
 /** Lokální Ollama (/api/generate) jako záložní engine. */
 export async function queryOllama(prompt: string, options: GenerateOptions = {}): Promise<string> {
@@ -190,7 +191,7 @@ export async function queryOllama(prompt: string, options: GenerateOptions = {})
 
 /** Gemini → Ollama. Když selžou oba, vyhodí LLMUnavailableError. */
 export async function queryLLM(prompt: string, options: GenerateOptions = {}): Promise<{ text: string; source: 'gemini' | 'ollama' }> {
-  if (GEMINI_API_KEY) {
+  if (getGeminiApiKey()) {
     try {
       return { text: await queryGemini(prompt, options), source: 'gemini' };
     } catch (geminiErr) {

@@ -16,7 +16,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     include: { zakaznik: true, dily: { include: { dil: true } }, nabidky: { where: { stav: 'SCHVALENO' }, orderBy: { verze: 'desc' }, take: 1 },
       fotky: { orderBy: { orderIndex: 'asc' }, select: { url_cesta: true, typ: true, orderIndex: true } }, zaznamy: { select: { nazev: true } } },
   });
-  if (!order || normalizeOrderState(order.stav) !== 'Hotovo') {
+  if (!order || order.typ_zakazky === 'Flip' || order.zakaznik?.jmeno === 'Interní Flip') {
+    return new NextResponse('Protokol zatím není k dispozici', { status: 404 });
+  }
+  const state = normalizeOrderState(order.stav);
+  const isDone = state === 'Hotovo' || state === 'Předáno' || state === 'Odevzdáno' || state === 'Prodano';
+  if (!isDone) {
     return new NextResponse('Protokol zatím není k dispozici', { status: 404 });
   }
 

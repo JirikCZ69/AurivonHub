@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 
 /** Fáze zakázky v pořadí dílny (DB hodnoty) + barva tečky v menu. */
-const STATES: { value: string; label: string; dot: string }[] = [
+const FLIP_STATES: { value: string; label: string; dot: string }[] = [
   { value: 'Přijato', label: 'Přijato', dot: 'bg-slate-400' },
   { value: 'Diagnostika', label: 'Diagnostika', dot: 'bg-amber-500' },
   { value: 'Opravuje se', label: 'Opravuje se', dot: 'bg-blue-500' },
@@ -15,36 +15,50 @@ const STATES: { value: string; label: string; dot: string }[] = [
   { value: 'Prodano', label: 'Prodáno', dot: 'bg-slate-500' },
 ];
 
+const SERVICE_STATES: { value: string; label: string; dot: string }[] = [
+  { value: 'Přijato', label: 'Přijato', dot: 'bg-slate-400' },
+  { value: 'Diagnostika', label: 'Diagnostika', dot: 'bg-amber-500' },
+  { value: 'Opravuje se', label: 'Opravuje se', dot: 'bg-blue-500' },
+  { value: 'Seřizování', label: 'Seřizování', dot: 'bg-cyan-500' },
+  { value: 'Hotovo', label: 'Hotovo', dot: 'bg-emerald-500' },
+  { value: 'Předáno', label: 'Předáno', dot: 'bg-slate-500' },
+];
+
 const CONFIRM: Record<string, string> = {
   Hotovo: 'Dokončit zakázku? Vystaví se servisní záznam a Hub připraví návrhy postů.',
   Prodano: 'Označit hodinky jako prodané? Stáhnou se z eBay a na webu se ukážou jako prodané.',
+  Předáno: 'Označit zakázku jako předanou zákazníkovi?',
+  Odevzdáno: 'Označit zakázku jako předanou zákazníkovi?',
 };
 
 /**
  * Rychlá změna stavu v seznamech: odznak ve stylu Hubu + vlastní menu (místo systémového <select>).
  * Menu se vykresluje do <body> s pevnou pozicí, ať ho neořízne tabulka se scrollem; u spodního okraje se otevře nahoru.
  */
-export function StatusMenu({ value, onChange, badgeClass, className = '' }: {
+export function StatusMenu({ value, orderType, onChange, badgeClass, className = '' }: {
   value: string | null | undefined;
+  orderType?: string | null;
   onChange: (next: string) => void;
   badgeClass: string;
   className?: string;
 }) {
+  const isFlip = orderType === 'Flip';
+  const states = isFlip ? FLIP_STATES : SERVICE_STATES;
   const current = (value || 'Přijato').replace('Prodáno', 'Prodano');
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const label = STATES.find(s => s.value === current)?.label ?? current;
+  const label = states.find(s => s.value === current)?.label ?? (current === 'Prodano' ? 'Prodáno' : current);
 
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
-    const h = STATES.length * 36 + 12;
+    const h = states.length * 36 + 12;
     const up = r.bottom + h > window.innerHeight - 8 && r.top > h;
     const width = 176;
     setPos({ left: Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8), top: up ? r.top - 6 : r.bottom + 6, up });
-  }, [open]);
+  }, [open, states.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,10 +108,10 @@ export function StatusMenu({ value, onChange, badgeClass, className = '' }: {
           style={{ left: pos.left, top: pos.top, width: 176, transform: pos.up ? 'translateY(-100%)' : undefined }}
           className="fixed z-[100] p-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] rounded-md shadow-xl shadow-black/30 animate-in fade-in zoom-in-95 duration-100"
         >
-          {STATES.map(s => {
+          {states.map(s => {
             const active = s.value === current;
             // Prodáno jen z „Na prodej" (pravidlo serveru) — jinde se nenabízí jako klikatelné.
-            const locked = s.value === 'Prodano' && current !== 'Na prodej';
+            const locked = isFlip && s.value === 'Prodano' && current !== 'Na prodej';
             return (
               <button
                 key={s.value}

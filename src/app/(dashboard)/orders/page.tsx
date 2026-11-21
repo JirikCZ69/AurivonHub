@@ -23,6 +23,10 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
     case 'Na prodej':
       return 'bg-purple-100/90 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-400/70 dark:border-purple-500/40 hover:bg-purple-100 dark:hover:bg-purple-500/30';
     case 'Prodano':
+    case 'Předáno':
+    case 'Predano':
+    case 'Odevzdáno':
+    case 'Odevzdano':
       return 'bg-slate-200/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-400 border-slate-350 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800/80';
     case 'Přijato':
     default:
@@ -199,7 +203,7 @@ export default function OrdersPage() {
                   </td>
                   <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center whitespace-nowrap w-24 sm:w-28 align-middle">
                     <div className="flex items-center justify-center w-full">
-                      <StatusMenu value={order.stav} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
+                      <StatusMenu value={order.stav} orderType={order.typ_zakazky} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
                     </div>
                   </td>
                   <td className="px-3 sm:px-4 py-2 sm:py-2.5 text-right whitespace-nowrap w-24 sm:w-28 align-middle">

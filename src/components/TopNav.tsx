@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { User, Sun, Moon, Server, Database, Activity, ExternalLink, Sparkles, Camera } from 'lucide-react';
+import { User, Sun, Moon, Server, Database, Activity, ExternalLink, Sparkles } from 'lucide-react';
+import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
 type ServiceState = { ok: boolean; detail?: string };
 type SystemStatus = Record<'database' | 'pcAgent' | 'gemini' | 'instagram' | 'ebay', ServiceState>;
@@ -10,7 +11,7 @@ const SERVICES = [
   { key: 'database', label: 'Databáze SQLite', Icon: Database },
   { key: 'pcAgent', label: 'PC Agent (port 8301)', Icon: Activity },
   { key: 'gemini', label: 'Gemini AI', Icon: Sparkles },
-  { key: 'instagram', label: 'Instagram (Meta API)', Icon: Camera },
+  { key: 'instagram', label: 'Instagram (Meta API)', Icon: InstagramIcon },
   { key: 'ebay', label: 'eBay API', Icon: ExternalLink },
 ] as const;
 

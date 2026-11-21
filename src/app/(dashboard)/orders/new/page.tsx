@@ -106,9 +106,36 @@ export default function NewOrderPage() {
     setNewCustomPrislText('');
   };
 
+  // Automatická tichá oprava pole po dopsání (onBlur)
+  const autoFixField = async (value: string, setter: (val: string) => void) => {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length < 2) return;
+    const needsFix = !/[áčďéěíňóřšťúůýž]/i.test(trimmed) || /^[a-z]/.test(trimmed);
+    if (!needsFix) return;
+    try {
+      const res = await fetch('/api/ai/fix-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: trimmed }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.text && data.text !== trimmed) {
+          setter(data.text);
+        }
+      }
+    } catch { /* tichý fallback */ }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+
+    if (!znacka || !model) {
+      setError('Vyplňte prosím značku a model.');
+      return;
+    }
+
     setSaving(true);
     setError('');
 
@@ -116,13 +143,62 @@ export default function NewOrderPage() {
     const checkedCustomPrisl = customPrisl.filter(c => c.checked).map(c => c.label);
 
     try {
+      let finalZakaznik = typZakazky === 'Flip' && !zakaznikJmeno ? 'Interní Flip' : zakaznikJmeno;
+      let finalZnacka = znacka;
+      let finalModel = model;
+      let finalMaterial = material;
+
+      // Automatické doplnění diakritiky před odesláním pro všechna textová pole
+      const fieldsToFix: Record<string, string> = {};
+      if (finalZakaznik.trim() && finalZakaznik !== 'Interní Flip' && (!/[áčďéěíňóřšťúůýž]/i.test(finalZakaznik) || /^[a-z]/.test(finalZakaznik))) {
+        fieldsToFix.zakaznik_jmeno = finalZakaznik.trim();
+      }
+      if (finalZnacka.trim() && /^[a-z]/.test(finalZnacka)) {
+        fieldsToFix.znacka = finalZnacka.trim();
+      }
+      if (finalModel.trim() && (!/[áčďéěíňóřšťúůýž]/i.test(finalModel) || /^[a-z]/.test(finalModel))) {
+        fieldsToFix.model = finalModel.trim();
+      }
+      if (finalMaterial.trim() && (!/[áčďéěíňóřšťúůýž]/i.test(finalMaterial) || /^[a-z]/.test(finalMaterial))) {
+        fieldsToFix.material_pouzdra = finalMaterial.trim();
+      }
+
+      if (Object.keys(fieldsToFix).length > 0) {
+        try {
+          const fixRes = await fetch('/api/ai/fix-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: fieldsToFix }),
+          });
+          if (fixRes.ok) {
+            const fixData = await fixRes.json();
+            if (fixData.fields?.zakaznik_jmeno) {
+              finalZakaznik = fixData.fields.zakaznik_jmeno;
+              setZakaznikJmeno(finalZakaznik);
+            }
+            if (fixData.fields?.znacka) {
+              finalZnacka = fixData.fields.znacka;
+              setZnacka(finalZnacka);
+            }
+            if (fixData.fields?.model) {
+              finalModel = fixData.fields.model;
+              setModel(finalModel);
+            }
+            if (fixData.fields?.material_pouzdra) {
+              finalMaterial = fixData.fields.material_pouzdra;
+              setMaterial(finalMaterial);
+            }
+          }
+        } catch { /* neblokuje uložení */ }
+      }
+
       const payload: Record<string, unknown> = {
         typ_zakazky: typZakazky,
-        zakaznik_jmeno: typZakazky === 'Flip' && !zakaznikJmeno ? 'Interní Flip' : zakaznikJmeno,
-        znacka,
-        model,
+        zakaznik_jmeno: finalZakaznik,
+        znacka: finalZnacka,
+        model: finalModel,
         kalibr,
-        material_pouzdra: material,
+        material_pouzdra: finalMaterial,
         cena_odhad: cenaOdhad,
         stav: 'Přijato',
         // Pokud je to Flip, audit a příslušenství ignorujeme, necháme false/null
@@ -206,16 +282,39 @@ export default function NewOrderPage() {
             {typZakazky === 'Oprava' && (
               <div>
                 <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Zákazník</label>
-                <input required type="text" value={zakaznikJmeno} onChange={e => setZakaznikJmeno(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
+                <input 
+                  required 
+                  type="text" 
+                  value={zakaznikJmeno} 
+                  onChange={e => setZakaznikJmeno(e.target.value)} 
+                  onBlur={() => autoFixField(zakaznikJmeno, setZakaznikJmeno)}
+                  placeholder="Např. Jiří Podolský"
+                  className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" 
+                />
               </div>
             )}
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Značka</label>
-              <input required type="text" value={znacka} onChange={e => setZnacka(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
+              <input 
+                required 
+                type="text" 
+                value={znacka} 
+                onChange={e => setZnacka(e.target.value)} 
+                onBlur={() => autoFixField(znacka, setZnacka)}
+                placeholder="Např. Prim, Seiko..."
+                className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" 
+              />
             </div>
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Model</label>
-              <input type="text" value={model} onChange={e => setModel(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
+              <input 
+                type="text" 
+                value={model} 
+                onChange={e => setModel(e.target.value)} 
+                onBlur={() => autoFixField(model, setModel)}
+                placeholder="Např. Šupina, Traktor..."
+                className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" 
+              />
             </div>
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Kalibr</label>
@@ -245,6 +344,7 @@ export default function NewOrderPage() {
                   type="text"
                   value={material}
                   onChange={e => setMaterial(e.target.value)}
+                  onBlur={() => autoFixField(material, setMaterial)}
                   placeholder="Vlastní materiál pouzdra..."
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono animate-in fade-in"
                   autoFocus
@@ -266,6 +366,7 @@ export default function NewOrderPage() {
                     type="text"
                     value={novyDil}
                     onChange={e => setNovyDil(e.target.value)}
+                    onBlur={() => autoFixField(novyDil, setNovyDil)}
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -350,6 +451,7 @@ export default function NewOrderPage() {
                   type="text"
                   value={newCustomAuditText}
                   onChange={e => setNewCustomAuditText(e.target.value)}
+                  onBlur={() => autoFixField(newCustomAuditText, setNewCustomAuditText)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomAudit(); } }}
                   placeholder="+ Přidat stav / vadu..."
                   className="flex-1 px-3 py-1.5 h-8 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] placeholder-[var(--text-faint)] focus:outline-none focus:border-blue-500 rounded-sm font-mono"
@@ -400,6 +502,7 @@ export default function NewOrderPage() {
                   type="text"
                   value={newCustomPrislText}
                   onChange={e => setNewCustomPrislText(e.target.value)}
+                  onBlur={() => autoFixField(newCustomPrislText, setNewCustomPrislText)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomPrisl(); } }}
                   placeholder="+ Přidat příslušenství..."
                   className="flex-1 px-3 py-1.5 h-8 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] placeholder-[var(--text-faint)] focus:outline-none focus:border-blue-500 rounded-sm font-mono"

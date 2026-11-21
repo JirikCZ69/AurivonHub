@@ -16,6 +16,8 @@ const STEP: Record<string, number> = {
   'Hotovo': 5,
   'Na prodej': 5,
   'Prodano': 5,
+  'Odevzdáno': 5,
+  'Odevzdano': 5,
 };
 
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -36,14 +38,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
         fotky: { orderBy: { orderIndex: 'asc' }, select: { url_cesta: true, typ: true, orderIndex: true } },
       },
     });
-    if (!stored) {
+    if (!stored || stored.typ_zakazky === 'Flip' || stored.zakaznik?.jmeno === 'Interní Flip') {
       return NextResponse.json({ error: 'Zakázka s tímto kódem nebyla nalezena' }, { status: 404 });
     }
     // Zákazník vidí texty opravené AI (diakritika, velká písmena); originál v DB zůstává.
     const order = withCustomerTexts(stored);
 
     const state = normalizeOrderState(order.stav);
-    const completed = state === 'Hotovo';
+    const completed = state === 'Hotovo' || state === 'Předáno' || state === 'Odevzdáno' || state === 'Prodano';
 
     // Zákazníkovi ukazujeme jen výstupní (finální) měření, a to až po dokončení.
     const readings = completed ? parseTimegrapher(order.timegrapher_out) : [];

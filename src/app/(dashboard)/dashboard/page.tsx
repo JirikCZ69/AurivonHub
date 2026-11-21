@@ -18,6 +18,10 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
     case 'Na prodej':
       return 'bg-purple-100/90 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-400/70 dark:border-purple-500/40 hover:bg-purple-100 dark:hover:bg-purple-500/30';
     case 'Prodano':
+    case 'Předáno':
+    case 'Predano':
+    case 'Odevzdáno':
+    case 'Odevzdano':
       return 'bg-slate-200/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-400 border-slate-350 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800/80';
     case 'Přijato':
     default:
@@ -30,7 +34,7 @@ type DashboardStats = {
   lowStockParts?: { id: number; nazev: string; skladem: number; min_limit: number | null }[];
   ordersMissingParts?: { id: number; znacka: string | null; model: string | null; chybejici_dily: string | null }[];
 };
-type RecentOrder = { id: number; stav: string; znacka?: string | null; model?: string | null; zakaznik?: { jmeno?: string | null } | null };
+type RecentOrder = { id: number; stav: string; typ_zakazky?: string | null; znacka?: string | null; model?: string | null; zakaznik?: { jmeno?: string | null } | null };
 
 export default function DashboardPage() {
   
@@ -380,7 +384,7 @@ export default function DashboardPage() {
                       </td>
                       <td className="px-4 sm:px-6 short:px-3 py-3 lg:py-2.5 short:py-2 text-center whitespace-nowrap w-28 sm:w-32 align-middle">
                         <div className="flex items-center justify-end sm:justify-center">
-                          <StatusMenu value={order.stav} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
+                          <StatusMenu value={order.stav} orderType={order.typ_zakazky} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
                         </div>
                       </td>
                     </tr>

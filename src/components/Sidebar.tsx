@@ -9,11 +9,11 @@ import {
   Boxes,
   TrendingUp,
   LogOut,
-  Film,
   Smartphone,
   Video,
   Settings
 } from 'lucide-react';
+import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -32,7 +32,7 @@ export function Sidebar() {
     { name: 'Inventář', href: '/inventory', icon: Boxes },
     { name: 'iPhone Drop', href: '/drop', icon: Smartphone, mobileOnly: true },
     { name: 'Studio', href: '/studio', icon: Video },
-    { name: 'IG Návrhy', href: '/media', icon: Film },
+    { name: 'IG Návrhy', href: '/media', icon: InstagramIcon },
     { name: 'Profit AI', href: '/market', icon: TrendingUp },
   ];
 

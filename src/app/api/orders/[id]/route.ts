@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import type { Prisma } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
@@ -128,6 +129,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       data.eshop_publikovano_kdy = new Date();
     }
 
+    // Generování trackingTokenu pro zákaznický servis (u Flipu se nevytváří a maže se)
+    const effectiveTyp = (data.typ_zakazky ?? existingOrder.typ_zakazky) as string | null;
+    if (effectiveTyp === 'Flip') {
+      data.trackingToken = null;
+    } else if (!existingOrder.trackingToken && !data.trackingToken) {
+      data.trackingToken = crypto.randomBytes(8).toString('hex');
+    }
+
     // 7. Uložení
     const order = await prisma.zakazka.update({ where: { id }, data: data as Prisma.ZakazkaUpdateInput });
 
@@ -141,11 +150,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       });
     }
 
-    // 9. E-shop sync — při změně stavu z/do prodejních stavů nebo úpravě prodávané položky
-    const saleStates = ['Na prodej', 'Prodano'];
-    if (saleStates.includes(order.stav) || (stateChanged && saleStates.includes(prevState))) {
-      syncToWeb().catch((e) => console.warn('[SYNC] Failed eshop sync (non-blocking):', e));
-    }
+    // 9. Synchronizace e-shopu a sledování pro AurivonWeb
+    syncToWeb().catch((e) => console.warn('[SYNC] Failed syncToWeb (non-blocking):', e));
 
     return NextResponse.json(order);
   } catch (error) {
@@ -178,9 +184,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       }
     });
 
-    if (['Na prodej', 'Prodano'].includes(normalizeOrderState(order.stav) ?? '')) {
-      syncToWeb().catch((e) => console.warn('[SYNC] Failed eshop sync after delete:', e));
-    }
+    syncToWeb().catch((e) => console.warn('[SYNC] Failed syncToWeb after delete:', e));
 
     return NextResponse.json({ success: true });
   } catch (error) {

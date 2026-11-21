@@ -26,7 +26,7 @@ export type ProtocolOrder = Zakazka & {
 };
 
 export type ProtocolLang = 'cs' | 'en';
-export const parseProtocolLang = (v: unknown): ProtocolLang => (v === 'en' ? 'en' : v === 'cs' ? 'cs' : 'en');
+export const parseProtocolLang = (v: unknown): ProtocolLang => (v === 'en' ? 'en' : 'cs');
 
 const TEXTS = {
   en: {
@@ -153,7 +153,7 @@ function formatDate(d: Date | string | null | undefined, lang: ProtocolLang = 'c
 function detectBeatRate(brand: string | null, kalibr: string | null, model: string | null): number | null {
   const text = `${brand || ''} ${kalibr || ''} ${model || ''}`.toLowerCase();
   if (/36[\s,.]?000|el primero|\b4520\b|\b6159\b/.test(text)) return 36000;
-  if (/18[\s,.]?000|\b(prim|cal\.?)\s*(50|52|55|57|66|68)\b|\b68\.[34]\b|\b66\.4\b/.test(text)) return 18000;
+  if (/18[\s,.]?000|\bprim\b|\bcal\.?\s*(50|52|55|57|66|68)\b|\b68\.[34]\b|\b66\.4\b/.test(text)) return 18000;
   if (/21[\s,.]?600|\b7s26\b|\bnh3[56]\b|\b4r3[56]\b|\b7009\b|\b6309\b/.test(text)) return 21600;
   if (/28[\s,.]?800|\beta\s?28\d\d\b|\bsw\s?200\b/.test(text)) return 28800;
   return null;
@@ -489,7 +489,7 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
 <html lang="${lang}">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Aurivon — ${t.htmlTitle} · ${escapeHtml(watchTitle)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
@@ -497,7 +497,7 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
   @page { size: A4; margin: 10mm 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   :root { --ink: #2a251e; --muted: #857b6c; --line: #ece3d3; --paper: #fffdf8; --bg: #efe6d6; --gold: #a8803f; --gold-soft: #f6ecda; --sage: #4f8a66; --sage-soft: #e7f1e9; --rose: #c97b63; }
-  html, body { margin: 0; }
+  html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; touch-action: pan-y; -webkit-text-size-adjust: 100%; }
   body { font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 13.5px; line-height: 1.6;
          background: radial-gradient(circle at 15% 0%, #f7f0e3 0, transparent 45%), radial-gradient(circle at 100% 100%, #e8dcc6 0, transparent 50%), var(--bg); min-height: 100vh; }
   h1, h2, .big, .sign p, .fun-title { font-family: Fraunces, Georgia, "Times New Roman", serif; }
@@ -576,7 +576,6 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
   .who { text-align: right; } .who span { display: block; font-size: 11px; color: var(--muted); }
   .who .script { font-family: Caveat, "Segoe Script", cursive; font-size: 32px; color: var(--ink); line-height: 1; }
   footer { margin-top: 22px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .print { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: #fff; border: 0; font: 500 12px Inter, sans-serif; padding: 12px 18px; border-radius: 99px; cursor: pointer; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
   @media screen and (max-width: 640px) {
     .page { margin: 0; border-radius: 0; padding: 26px 18px 20px; }
     .hero { grid-template-columns: 1fr; gap: 18px; } .hero-pic { width: 160px; height: 160px; order: -1; }
@@ -605,7 +604,6 @@ export function buildProtocolHtml(order: ProtocolOrder, lang: ProtocolLang = 'en
 
   <footer><span>${t.footer}</span><span>${serial ? `${t.serial} ${escapeHtml(serial)} · ` : ''}${ctx.refCode}</span></footer>
 </div>
-<button class="print no-print" onclick="window.print()">${t.print}</button>
 ${autoPrint}
 </body>
 </html>`;

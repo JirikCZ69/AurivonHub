@@ -14,6 +14,8 @@ export const ORDER_STATES: readonly OrderStatus[] = [
   'Hotovo',
   'Na prodej',
   'Prodano',
+  'Předáno',
+  'Odevzdáno',
 ] as const;
 
 /** Popisky pro UI (DB hodnota „Prodano" je historicky bez diakritiky). */
@@ -25,6 +27,10 @@ export const ORDER_STATE_LABEL: Record<OrderStatus, string> = {
   'Hotovo': 'Hotovo',
   'Na prodej': 'Na prodej',
   'Prodano': 'Prodáno',
+  'Předáno': 'Předáno',
+  'Predano': 'Předáno',
+  'Odevzdáno': 'Předáno',
+  'Odevzdano': 'Předáno',
 };
 
 const ALIASES: Record<string, OrderStatus> = {
@@ -34,9 +40,11 @@ const ALIASES: Record<string, OrderStatus> = {
   'čeká na díly': 'Opravuje se', 'ceka na dily': 'Opravuje se',
   'opravuje se': 'Opravuje se', 'servis': 'Opravuje se', 'v servisu': 'Opravuje se',
   'seřizování': 'Seřizování', 'serizovani': 'Seřizování', 'testování': 'Seřizování',
-  'hotovo': 'Hotovo', 'dokončeno': 'Hotovo', 'dokonceno': 'Hotovo', 'předáno': 'Hotovo', 'predano': 'Hotovo',
+  'hotovo': 'Hotovo', 'dokončeno': 'Hotovo', 'dokonceno': 'Hotovo',
   'na prodej': 'Na prodej',
   'prodano': 'Prodano', 'prodáno': 'Prodano',
+  'předáno': 'Předáno', 'predano': 'Předáno',
+  'odevzdáno': 'Předáno', 'odevzdano': 'Předáno',
 };
 
 /** Vrátí kanonický stav, nebo null pokud hodnota neodpovídá žádnému známému stavu. */
@@ -47,10 +55,13 @@ export function normalizeOrderState(value: unknown): OrderStatus | null {
 
 export const isSoldState = (s: string | null | undefined) => normalizeOrderState(s) === 'Prodano';
 export const isForSaleState = (s: string | null | undefined) => normalizeOrderState(s) === 'Na prodej';
-export const isCompletedState = (s: string | null | undefined) => normalizeOrderState(s) === 'Hotovo';
+export const isCompletedState = (s: string | null | undefined) => {
+  const norm = normalizeOrderState(s);
+  return norm === 'Hotovo' || norm === 'Předáno' || norm === 'Odevzdáno';
+};
 
 /** Stavy, ve kterých zakázka už neleží na ponku. */
-export const CLOSED_STATES: OrderStatus[] = ['Hotovo', 'Prodano'];
+export const CLOSED_STATES: OrderStatus[] = ['Hotovo', 'Prodano', 'Předáno', 'Odevzdáno'];
 
 /**
  * Pravidla přechodů. Dílna je záměrně volná (hodinář se může vracet mezi fázemi),
