@@ -134,7 +134,6 @@ export function EbaySettings() {
           {sel('fulfillmentPolicyId', setup?.fulfillment, 'Doprava')}
           {setup && !setup.locations.length && (
             <div className="sm:col-span-2 border border-[var(--border-color)] rounded-sm p-3 space-y-2">
-              <p className="text-[10.5px] text-[var(--text-muted)]">Nová lokace zboží (odkud hodinky posíláte). Kupující uvidí jen město a zemi.</p>
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_5rem_auto] gap-2">
                 <input value={loc.city} onChange={e => setLoc({ ...loc, city: e.target.value })} className={inputCls} placeholder="Město" />
                 <input value={loc.postalCode} onChange={e => setLoc({ ...loc, postalCode: e.target.value })} className={inputCls} placeholder="PSČ" inputMode="numeric" />
@@ -159,10 +158,6 @@ export function EbaySettings() {
           {msg.kind === 'ok' ? <Check className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />} {msg.text}
         </p>
       )}
-      <p className="text-[10px] leading-relaxed text-[var(--text-faint)] border-t border-[var(--border-color)] pt-3">
-        Klíče (Client ID, Client Secret, RuName) patří do .env.local jako EBAY_APP_ID, EBAY_CERT_ID, EBAY_RU_NAME; EBAY_ENV=sandbox nebo production.
-        Business policies a lokace se zakládají na eBay (Seller Hub → Account → Business policies).
-      </p>
     </Card>
   );
 }

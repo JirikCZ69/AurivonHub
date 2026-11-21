@@ -534,12 +534,9 @@ export default function StudioPage() {
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-blue-500/30 bg-blue-500/10 flex items-center justify-center text-blue-400 mb-5">
                   <Play className="w-6 h-6 sm:w-7 sm:h-7 ml-0.5" />
                 </div>
-                <h2 className="text-base sm:text-lg font-light tracking-[0.2em] text-[var(--text-main)] uppercase mb-2">
+                <h2 className="text-base sm:text-lg font-light tracking-[0.2em] text-[var(--text-main)] uppercase mb-6">
                   Připraveno ke spuštění
                 </h2>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-6 sm:mb-8 max-w-md">
-                  Spusťte nahrávání na iPhonu a stiskněte Spustit záznam.
-                </p>
 
                 <div className="w-full max-w-md mb-5 space-y-2 text-left">
                   <label htmlFor="session-name" className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-medium">
@@ -550,7 +547,7 @@ export default function StudioPage() {
                     value={sessionName}
                     onChange={e => setSessionName(e.target.value)}
                     maxLength={60}
-                    placeholder="např. Demontáž"
+                    placeholder="Název záznamu"
                     className="w-full h-9 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[var(--text-main)] px-3 text-xs rounded-sm focus:outline-none focus:border-blue-500"
                   />
                   <div className="flex flex-wrap gap-1.5">

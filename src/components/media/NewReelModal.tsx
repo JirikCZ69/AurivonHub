@@ -180,7 +180,6 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
                   <p className="text-[10.5px] text-[var(--text-muted)] mt-0.5">
                     {[`Zakázka #${setup.order.id}`, setup.order.kalibr && `kalibr ${setup.order.kalibr}`, setup.order.material_pouzdra].filter(Boolean).join(' · ')}
                   </p>
-                  <p className="text-[9.5px] text-[var(--text-faint)] mt-1">Tyhle údaje jdou do popisku a na konec videa.</p>
                 </div>
                 <Link href={`/orders/${setup.order.id}`} target="_blank"
                   className="flex-shrink-0 text-[9.5px] uppercase tracking-widest text-blue-400 hover:underline flex items-center gap-1">
@@ -192,7 +191,6 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className={label}>2 · Natáčení do reelu</p>
-                  <p className="text-[10px] text-[var(--text-faint)]">v pořadí, jak se točilo</p>
                 </div>
                 {setup.recordings.length === 0 ? (
                   <div className="p-3 border border-amber-500/30 bg-amber-500/10 text-[11px] text-amber-600 dark:text-amber-300 space-y-1">
@@ -258,8 +256,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
                   )}
                   {hashtags && captionState !== 'loading' && <p className="text-[10.5px] text-blue-400 font-mono break-words">{hashtags}</p>}
                   {captionStale && <p className="text-[10px] text-amber-500">Změnili jste výběr natáčení — zvažte „Napsat znovu“.</p>}
-                  {captionState === 'failed' && <p className="text-[10px] text-amber-500">AI teď není dostupná — popisek je jen z údajů zakázky. Upravte ho, nebo ho napište znovu po střihu.</p>}
-                  <p className="text-[9.5px] text-[var(--text-faint)]">Popisek můžete upravit i potom u hotového reelu. Na Instagram nic nejde bez vašeho schválení.</p>
+                  {captionState === 'failed' && <p className="text-[10px] text-amber-500">AI teď není dostupná — popisek je jen z údajů zakázky.</p>}
                 </div>
               )}
             </>
@@ -268,10 +265,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
 
         {/* Patička */}
         {setup && (
-          <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 border-t border-[var(--border-color)] flex-shrink-0">
-            <p className="text-[10px] text-[var(--text-faint)] leading-snug">
-              Reel ~60 s · střih trvá 5–10 min.<br className="hidden sm:inline" /> Úvod a texty upravíte potom u reelu.
-            </p>
+          <div className="flex items-center justify-end gap-3 px-3 sm:px-4 py-2.5 border-t border-[var(--border-color)] flex-shrink-0">
             <button type="button" disabled={!canCreate}
               onClick={() => onCreate(setup.order.id, [...selected].sort((a, b) => a - b), caption.trim(), hashtags)}
               className="h-10 px-5 bg-pink-600 hover:bg-pink-500 disabled:opacity-40 text-white text-[10.5px] font-semibold uppercase tracking-[0.15em] flex items-center gap-2 flex-shrink-0 touch-manipulation">

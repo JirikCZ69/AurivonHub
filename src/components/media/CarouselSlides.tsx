@@ -92,7 +92,7 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
               <input value={opts.title} maxLength={40} disabled={busy} onChange={e => set({ title: e.target.value })}
                 placeholder="Název hodinek" aria-label="Název na první fotce" className={input} />
               <input value={opts.subtitle} maxLength={60} disabled={busy} onChange={e => set({ subtitle: e.target.value })}
-                placeholder="Např. Po servisu · přesnost +13 s/den" aria-label="Druhý řádek na první fotce" className={input} />
+                placeholder="Podtitul" aria-label="Druhý řádek na první fotce" className={input} />
             </div>
           )}
           <label className="flex items-center gap-2 text-[11px] text-[var(--text-main)] cursor-pointer">

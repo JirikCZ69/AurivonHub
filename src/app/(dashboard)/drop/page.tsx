@@ -429,12 +429,6 @@ function DropContent() {
                 </>
               )}
             </button>
-            {uploading && category === 'video' && (
-              <p className="text-[10px] text-amber-500 text-center leading-snug">
-                Nech Safari otevřené a telefon nezamykej — při zamčení se nahrávání zastaví
-                (po odemčení samo naváže).
-              </p>
-            )}
 
           </Card>
 

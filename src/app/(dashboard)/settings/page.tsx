@@ -177,7 +177,6 @@ export default function SettingsPage() {
             <div className="sm:col-span-3">
               <label htmlFor="igAccountId" className={labelCls}>ID Instagram účtu</label>
               <input id="igAccountId" inputMode="numeric" value={igAccountId} onChange={e => setIgAccountId(e.target.value.replace(/\D/g, ''))} className={`${inputCls} font-mono`} placeholder="1784…" autoComplete="off" />
-              <p className="mt-1 text-[10px] text-[var(--text-faint)]">Token „EAA…“ (Unified login) ID účtu neprozradí — číslo najdete v Meta pod jménem účtu v Generate access tokens.</p>
             </div>
           )}
           <div className="sm:col-span-3 flex flex-wrap items-center gap-3 pt-1">
@@ -187,11 +186,6 @@ export default function SettingsPage() {
             <Feedback msg={igMsg} />
           </div>
         </form>
-
-        <p className="text-[10px] leading-relaxed text-[var(--text-faint)] border-t border-[var(--border-color)] pt-3">
-          Token vygenerujete v Meta App Dashboardu → Use cases → Instagram API → API setup → Generate access tokens.
-          Token „IG…“ Hub sám prodlužuje; u tokenu „EAA…“ (Unified login) hlídá platnost a předem upozorní. Facebook stránka není potřeba.
-        </p>
       </Card>
 
       <EbaySettings />

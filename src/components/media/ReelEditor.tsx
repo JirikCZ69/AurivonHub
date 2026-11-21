@@ -210,22 +210,16 @@ export function ReelEditor({ asset, busy, onRender }: {
               onChange={v => setWatch(v)} onReset={watch !== undefined ? () => setWatch(undefined) : undefined} inputCls={input} />
           )}
         </div>
-        <p className="text-[9.5px] text-[var(--text-faint)]">Prázdný text = bez textu. Oko skryje kapitolu.</p>
         </div>}
       </section>
 
       {/* Přestříhat */}
-      <div className="space-y-1.5">
+      <div>
         <button type="button" onClick={() => render()} disabled={busy}
           className="w-full h-10 bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white text-[10.5px] font-semibold uppercase tracking-[0.15em] rounded-sm flex items-center justify-center gap-2 touch-manipulation">
           {busy ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Film className="w-3.5 h-3.5" />}
           {busy ? 'Stříhám video…' : asset.video_cesta ? 'Přestříhat video' : 'Sestříhat video'}
         </button>
-        <p className="text-[9.5px] text-center text-[var(--text-faint)]">
-          {busy ? 'Trvá asi 5–10 minut, stránku můžete zavřít.'
-            : asset.video_cesta && changed ? 'Máte neuložené změny — projeví se po přestříhání (asi 5–10 minut).'
-            : 'Střih trvá asi 5–10 minut. Bere i nové údaje ze zakázky (název hodinek).'}
-        </p>
       </div>
 
       {/* Kontrola kvality */}

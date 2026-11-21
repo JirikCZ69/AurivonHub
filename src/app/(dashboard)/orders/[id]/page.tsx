@@ -637,7 +637,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           }`}
         >
           <Wrench className="w-3.5 h-3.5 flex-shrink-0" />
-          <span className="truncate">1. Dílna</span>
+          <span className="truncate">Dílna</span>
         </button>
 
         <button
@@ -650,7 +650,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           }`}
         >
           <DollarSign className="w-3.5 h-3.5 flex-shrink-0" />
-          <span className="truncate">2. Finance</span>
+          <span className="truncate">Finance</span>
         </button>
       </div>
 
@@ -719,7 +719,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   value={model} 
                   onChange={e => setModel(e.target.value)} 
                   onBlur={() => autoFixField(model, setModel)}
-                  placeholder="Např. Šupina, Traktor..." 
+                  placeholder="Model" 
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-sans"
                 />
               </div>
@@ -730,7 +730,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   type="text" 
                   value={kalibr} 
                   onChange={e => setKalibr(e.target.value)} 
-                  placeholder="Např. Cal. 5626, 7S26" 
+                  placeholder="Kalibr" 
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
@@ -749,7 +749,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   onChange={e => setDiagnostika(e.target.value)} 
                   onBlur={() => autoFixField(diagnostika, setDiagnostika)}
                   rows={4}
-                  placeholder="Stav kalibru, čištění, lubrikace, oprava, výměna dílů..." 
+                  placeholder="Diagnostika a stav..." 
                   className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-sans resize-none"
                 />
               </div>
@@ -763,7 +763,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     onChange={e => setMaterial(e.target.value)} 
                     onBlur={() => autoFixField(material, setMaterial)}
                     list="case-materials"
-                    placeholder="Pochromovaná mosaz, ocel…" 
+                    placeholder="Materiál pouzdra" 
                     className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)]"
                   />
                   <datalist id="case-materials">
@@ -776,7 +776,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="text" 
                     value={serialNumber} 
                     onChange={e => setSerialNumber(e.target.value)} 
-                    placeholder="Číslo na dýnku..." 
+                    placeholder="Sériové číslo" 
                     className="w-full px-3 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] font-mono"
                   />
                 </div>
@@ -848,7 +848,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                       handleAddDil();
                     }
                   }}
-                  placeholder="Název součástky..."
+                  placeholder="Součástka..."
                   className="flex-1 px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs focus:outline-none focus:border-blue-500 text-[var(--text-main)]"
                 />
                 <button
@@ -1086,7 +1086,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <div>
                   <p className={FIN.sec}>Náklady</p>
                   <div className={`grid gap-2.5 ${typZakazky === 'Flip' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
-                    {typZakazky === 'Flip' && <MoneyInput label="Nákupní cena" value={nakupniCena} onChange={setNakupniCena} placeholder="za kolik jsem koupil" />}
+                    {typZakazky === 'Flip' && <MoneyInput label="Nákupní cena" value={nakupniCena} onChange={setNakupniCena} placeholder="0" />}
                     <div>
                       <label className={FIN.lbl}>Díly</label>
                       <div className="h-[34px] px-3 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm flex items-center justify-between">
@@ -1094,7 +1094,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                         <button type="button" onClick={() => setActiveTab('workbench')} className="text-[9px] uppercase tracking-wider text-blue-500 dark:text-blue-400 hover:underline font-mono">Dílna &rarr;</button>
                       </div>
                     </div>
-                    <MoneyInput label="Ostatní náklady" value={nakladyOstatni} onChange={setNakladyOstatni} placeholder="doprava, služby…" />
+                    <MoneyInput label="Ostatní náklady" value={nakladyOstatni} onChange={setNakladyOstatni} placeholder="0" />
                   </div>
                 </div>
 
@@ -1108,15 +1108,15 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                         <div>
                           <label className={FIN.lbl}>Prodáno za</label>
                           <div className="flex">
-                            <input type="number" inputMode="decimal" min={0} value={prodanoZa} onChange={e => setProdanoZa(e.target.value)} placeholder="skutečná cena"
+                            <input type="number" inputMode="decimal" min={0} value={prodanoZa} onChange={e => setProdanoZa(e.target.value)} placeholder="0"
                               className={`${FIN.inp} rounded-r-none border-r-0 min-w-0`} />
-                            <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} title="Měna prodeje (€ se přepočte kurzem ČNB ke dni prodeje)"
+                            <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} title="Měna prodeje"
                               className="h-[34px] w-14 flex-shrink-0 px-1 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm rounded-l-none">
                               <option value="CZK">Kč</option><option value="EUR">€</option>
                             </select>
                           </div>
                         </div>
-                        <MoneyInput label="Poplatky + poštovné" value={poplatky} onChange={setPoplatky} placeholder="eBay, Aukro…" unit={prodanoMena === 'EUR' ? '€' : 'Kč'} />
+                        <MoneyInput label="Poplatky + poštovné" value={poplatky} onChange={setPoplatky} placeholder="0" unit={prodanoMena === 'EUR' ? '€' : 'Kč'} />
                         <div>
                           <label className={FIN.lbl}>Kde se prodalo</label>
                           <select value={prodanoKanal} onChange={e => setProdanoKanal(e.target.value)} className={FIN.sel}>
@@ -1203,7 +1203,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="text" 
                     value={eshopVelikost} 
                     onChange={e => setEshopVelikost(e.target.value)} 
-                    placeholder="Např. 36 mm, 38 mm..." 
+                    placeholder="36 mm" 
                     className="w-full px-2.5 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
                   />
                 </div>
@@ -1214,7 +1214,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="text" 
                     value={eshopCifernikCs} 
                     onChange={e => setEshopCifernikCs(e.target.value)} 
-                    placeholder="Např. Stříbrný Sunburst..." 
+                    placeholder="Ciferník" 
                     className="w-full px-2.5 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
                   />
                 </div>
@@ -1225,7 +1225,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="text" 
                     value={eshopKondiceCs} 
                     onChange={e => setEshopKondiceCs(e.target.value)} 
-                    placeholder="Např. Výborný stav po servisu..." 
+                    placeholder="Stav hodinek" 
                     className="w-full px-2.5 py-1.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
                   />
                 </div>
@@ -1250,7 +1250,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     value={eshopPopisCs} 
                     onChange={e => setEshopPopisCs(e.target.value)} 
                     rows={3}
-                    placeholder="Prezentace pro český web a zákazníky..." 
+                    placeholder="Popis hodinek pro web..." 
                     className="w-full p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-none font-sans rounded-sm"
                   />
                 </div>
@@ -1273,7 +1273,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     value={eshopPopisEn} 
                     onChange={e => setEshopPopisEn(e.target.value)} 
                     rows={3}
-                    placeholder="English presentation for international collectors..." 
+                    placeholder="English description..." 
                     className="w-full p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-none font-sans rounded-sm"
                   />
                 </div>

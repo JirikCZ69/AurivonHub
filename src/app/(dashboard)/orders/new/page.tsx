@@ -288,7 +288,7 @@ export default function NewOrderPage() {
                   value={zakaznikJmeno} 
                   onChange={e => setZakaznikJmeno(e.target.value)} 
                   onBlur={() => autoFixField(zakaznikJmeno, setZakaznikJmeno)}
-                  placeholder="Např. Jiří Podolský"
+                  placeholder="Jméno a příjmení"
                   className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" 
                 />
               </div>
@@ -301,7 +301,7 @@ export default function NewOrderPage() {
                 value={znacka} 
                 onChange={e => setZnacka(e.target.value)} 
                 onBlur={() => autoFixField(znacka, setZnacka)}
-                placeholder="Např. Prim, Seiko..."
+                placeholder="Značka"
                 className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" 
               />
             </div>
@@ -312,13 +312,13 @@ export default function NewOrderPage() {
                 value={model} 
                 onChange={e => setModel(e.target.value)} 
                 onBlur={() => autoFixField(model, setModel)}
-                placeholder="Např. Šupina, Traktor..."
+                placeholder="Model"
                 className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" 
               />
             </div>
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Kalibr</label>
-              <input type="text" value={kalibr} onChange={e => setKalibr(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" placeholder="Např. Cal. 5626, ETA 2824" />
+              <input type="text" value={kalibr} onChange={e => setKalibr(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" placeholder="Kalibr" />
             </div>
             <div className="space-y-1.5">
               <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Pouzdro</label>
@@ -335,9 +335,9 @@ export default function NewOrderPage() {
                 }} 
                 className="w-full px-3 py-2 sm:py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs sm:text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] cursor-pointer"
               >
-                <option value="">Vyberte materiál...</option>
+                <option value="">Materiál pouzdra...</option>
                 {CASE_MATERIALS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                <option value="Jiny">Vlastní materiál...</option>
+                <option value="Jiny">Jiný materiál...</option>
               </select>
               {isCustomMaterial && (
                 <input
@@ -345,7 +345,7 @@ export default function NewOrderPage() {
                   value={material}
                   onChange={e => setMaterial(e.target.value)}
                   onBlur={() => autoFixField(material, setMaterial)}
-                  placeholder="Vlastní materiál pouzdra..."
+                  placeholder="Materiál pouzdra"
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono animate-in fade-in"
                   autoFocus
                 />
@@ -373,7 +373,7 @@ export default function NewOrderPage() {
                         handleAddDil();
                       }
                     }}
-                    placeholder="Název součástky..."
+                    placeholder="Součástka..."
                     className="flex-1 px-4 py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] transition-colors"
                   />
                   <button

@@ -271,9 +271,6 @@ export function PhotoGallery({ orderId }: Props) {
             <p className="text-[10.5px] uppercase tracking-wider text-[var(--text-muted)] font-medium">
               Zatím žádné fotografie
             </p>
-            <p className="text-[9.5px] text-[var(--text-faint)] mt-0.5">
-              Fotografie hodinek se nahrávají v sekci Drop.
-            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-2.5">

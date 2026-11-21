@@ -130,7 +130,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
                     aria-label="Název natáčení"
                     value={renaming.value}
                     maxLength={60}
-                    placeholder="např. Montáž"
+                    placeholder="Název záznamu"
                     onChange={e => setRenaming({ id: rec.id, value: e.target.value })}
                     className="min-w-0 flex-1 h-7 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[var(--text-main)] px-2 text-xs rounded-sm focus:outline-none focus:border-blue-500"
                   />
@@ -198,7 +198,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
                         </p>
                       )}
                       {f.stav === 'UPLOADING' && (
-                        <p className="text-[10px] text-[var(--text-faint)]">Nedokončeno — vyberte soubor v iPhone Drop znovu a nahrávání naváže.</p>
+                        <p className="text-[10px] text-[var(--text-faint)]">Nedokončeno.</p>
                       )}
                       {f.chyba && <p className="text-[10px] text-red-400 break-words">{f.chyba}</p>}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">

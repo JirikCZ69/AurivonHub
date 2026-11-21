@@ -98,9 +98,6 @@ export function TopNav() {
                     </div>
                   );
                 })}
-                {status && Object.values(status).some(s => !s.ok) && (
-                  <p className="px-1.5 pt-1 text-[9px] leading-snug text-[var(--text-faint)]">Podrobnosti po najetí myší · nastavení v sekci Nastavení.</p>
-                )}
               </div>
             </div>
           )}
