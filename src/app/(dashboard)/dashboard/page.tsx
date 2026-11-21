@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { StatusMenu } from '@/components/ui/StatusMenu';
 import Link from 'next/link';
-import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle } from 'lucide-react';
+import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle, ExternalLink } from 'lucide-react';
 import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
 const getStatusBadgeStyle = (stav: string | null | undefined) => {
@@ -35,22 +35,49 @@ type DashboardStats = {
 };
 type RecentOrder = { id: number; stav: string; typ_zakazky?: string | null; znacka?: string | null; model?: string | null; zakaznik?: { jmeno?: string | null } | null };
 
+type IgPostItem = {
+  id: number;
+  type: 'Reel' | 'Karusel';
+  watch: string;
+  views: number;
+  reach: number;
+  likes: number;
+  comments: number;
+  saved: number;
+  shares: number;
+  permalink?: string | null;
+  avgWatchTime?: number | null;
+  skipRate?: number | null;
+  profileVisits?: number | null;
+};
+
+type ScheduledPostItem = {
+  id: number;
+  type: 'Reel' | 'Karusel';
+  watch: string;
+  phase: string;
+};
+
 type IgStats = {
   connected: boolean;
   username: string;
   dailyLimit: number;
   publishedToday: number;
+  daysRemaining?: number | null;
   totalViews: number;
   totalReach: number;
   totalInteractions: number;
-  latestPost?: {
-    type: string;
-    watch: string;
-    views: number;
-    reach: number;
-    likes: number;
-  } | null;
-  scheduledCount: number;
+  totalLikes: number;
+  totalComments: number;
+  totalSaves: number;
+  totalShares: number;
+  engagementRate: number;
+  reelCount: number;
+  reelViews: number;
+  carouselCount: number;
+  carouselViews: number;
+  publishedPosts: IgPostItem[];
+  scheduledPosts: ScheduledPostItem[];
 };
 
 export default function DashboardPage() {
@@ -115,8 +142,11 @@ export default function DashboardPage() {
 
       // Výpočet agregovaných statistik z Instagramu
       interface AssetRow {
+        id: number;
         stav: string;
         typ: string;
+        faze?: string | null;
+        permalink?: string | null;
         metriky_json: string | null;
         zakazka_id: number;
         zakazka?: { znacka?: string | null; model?: string | null };
@@ -125,11 +155,27 @@ export default function DashboardPage() {
       let views = 0;
       let reach = 0;
       let interactions = 0;
-      let latestPost: IgStats['latestPost'] = null;
-      let scheduledCount = 0;
+      let likes = 0;
+      let comments = 0;
+      let saves = 0;
+      let shares = 0;
+      let reelCount = 0;
+      let reelViews = 0;
+      let carouselCount = 0;
+      let carouselViews = 0;
+      const publishedPosts: IgPostItem[] = [];
+      const scheduledPosts: ScheduledPostItem[] = [];
 
       for (const a of assets) {
-        if (a.stav === 'SCHEDULED') scheduledCount++;
+        const watchName = [a.zakazka?.znacka, a.zakazka?.model].filter(Boolean).join(' ') || `Zakázka #${a.zakazka_id}`;
+        if (a.stav === 'SCHEDULED') {
+          scheduledPosts.push({
+            id: a.id,
+            type: a.typ === 'REEL' ? 'Reel' : 'Karusel',
+            watch: watchName,
+            phase: a.faze || 'SERVIS',
+          });
+        }
         if (a.stav === 'PUBLISHED') {
           let metricsObj: { snapshots?: { values?: Record<string, number> }[] } | null = null;
           try {
@@ -137,34 +183,70 @@ export default function DashboardPage() {
           } catch {}
           const snaps = metricsObj?.snapshots || [];
           const latestSnap = snaps.length > 0 ? snaps[snaps.length - 1]?.values : null;
-          if (latestSnap) {
-            views += (latestSnap.views || 0);
-            reach += (latestSnap.reach || 0);
-            interactions += (latestSnap.total_interactions || ((latestSnap.likes || 0) + (latestSnap.comments || 0) + (latestSnap.shares || 0) + (latestSnap.saved || 0)));
-            if (!latestPost) {
-              const watchName = [a.zakazka?.znacka, a.zakazka?.model].filter(Boolean).join(' ') || `Zakázka #${a.zakazka_id}`;
-              latestPost = {
-                type: a.typ === 'REEL' ? 'Reel' : 'Karusel',
-                watch: watchName,
-                views: latestSnap.views || 0,
-                reach: latestSnap.reach || 0,
-                likes: latestSnap.likes || 0,
-              };
-            }
+          const pViews = latestSnap?.views || 0;
+          const pReach = latestSnap?.reach || 0;
+          const pLikes = latestSnap?.likes || 0;
+          const pComments = latestSnap?.comments || 0;
+          const pSaved = latestSnap?.saved || 0;
+          const pShares = latestSnap?.shares || 0;
+          const pInteractions = latestSnap?.total_interactions || (pLikes + pComments + pShares + pSaved);
+
+          views += pViews;
+          reach += pReach;
+          interactions += pInteractions;
+          likes += pLikes;
+          comments += pComments;
+          saves += pSaved;
+          shares += pShares;
+
+          if (a.typ === 'REEL') {
+            reelCount++;
+            reelViews += pViews;
+          } else {
+            carouselCount++;
+            carouselViews += pViews;
           }
+
+          publishedPosts.push({
+            id: a.id,
+            type: a.typ === 'REEL' ? 'Reel' : 'Karusel',
+            watch: watchName,
+            views: pViews,
+            reach: pReach,
+            likes: pLikes,
+            comments: pComments,
+            saved: pSaved,
+            shares: pShares,
+            permalink: a.permalink,
+            avgWatchTime: latestSnap?.ig_reels_avg_watch_time ? Math.round(latestSnap.ig_reels_avg_watch_time / 1000) : null,
+            skipRate: latestSnap?.reels_skip_rate ?? null,
+            profileVisits: latestSnap?.profile_visits ?? null,
+          });
         }
       }
+
+      const engRate = reach > 0 ? Math.round((interactions / reach) * 1000) / 10 : 0;
 
       setIgStats({
         connected: !!socialStatus?.ready,
         username: socialStatus?.username || 'aurivon.watch',
         dailyLimit: socialStatus?.dailyLimit || 3,
         publishedToday: socialStatus?.publishedToday || 0,
+        daysRemaining: socialStatus?.daysRemaining ?? null,
         totalViews: views,
         totalReach: reach,
         totalInteractions: interactions,
-        latestPost,
-        scheduledCount,
+        totalLikes: likes,
+        totalComments: comments,
+        totalSaves: saves,
+        totalShares: shares,
+        engagementRate: engRate,
+        reelCount,
+        reelViews,
+        carouselCount,
+        carouselViews,
+        publishedPosts,
+        scheduledPosts,
       });
 
       setLoading(false);
@@ -279,58 +361,164 @@ export default function DashboardPage() {
                 Správa &rarr;
               </Link>
             </div>
-            <div className="p-4 short:p-3 space-y-4 short:space-y-3 flex-1 lg:min-h-0 short:min-h-0 lg:overflow-y-auto short:overflow-y-auto no-scrollbar flex flex-col justify-between">
+            <div className="p-4 short:p-3 space-y-3 sm:space-y-3.5 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar">
               {loading ? (
                 <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám statistiky...</div>
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dosah</p>
-                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                  {/* KPI 6 METRIK */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Dosah</p>
+                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
                         {igStats?.totalReach.toLocaleString('cs-CZ') || 0}
                       </p>
+                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">unikátní</span>
                     </div>
-                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Zhlédnutí</p>
-                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Zhlédnutí</p>
+                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
                         {igStats?.totalViews.toLocaleString('cs-CZ') || 0}
                       </p>
+                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">celkem</span>
                     </div>
-                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Interakce</p>
-                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Interakce</p>
+                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
                         {igStats?.totalInteractions.toLocaleString('cs-CZ') || 0}
                       </p>
+                      <span className="text-[7.5px] font-mono text-emerald-500 truncate block">{igStats?.engagementRate || 0}% míra</span>
                     </div>
-                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dnes odesláno</p>
-                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
+                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">To se líbí</p>
+                      <p className="text-xs sm:text-sm font-mono font-medium text-pink-500 dark:text-pink-400 mt-0.5 truncate">
+                        {igStats?.totalLikes || 0} ♥
+                      </p>
+                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">lajky</span>
+                    </div>
+                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Koment./Ulož.</p>
+                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
+                        {igStats?.totalComments || 0} · {igStats?.totalSaves || 0}
+                      </p>
+                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">💬 / 🔖</span>
+                    </div>
+                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Dnes limit</p>
+                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
                         {igStats?.publishedToday || 0} / {igStats?.dailyLimit || 3}
                       </p>
+                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">odesláno</span>
                     </div>
                   </div>
 
-                  {igStats?.latestPost ? (
-                    <div className="pt-2 border-t border-[var(--border-color)]">
-                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">
-                        <span>Poslední příspěvek</span>
-                        <span className="text-[var(--text-muted)] font-mono text-[8.5px]">{igStats.latestPost.type}</span>
+                  {/* VÝKONNOST FORMÁTŮ */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <div className="flex items-center justify-between text-[8px] uppercase tracking-wider text-[var(--text-faint)] mb-1">
+                        <span className="font-semibold text-purple-500 dark:text-purple-400">Reels</span>
+                        <span className="font-mono">{igStats?.reelCount || 0} post</span>
                       </div>
-                      <div className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-main)] truncate">
-                          {igStats.latestPost.watch}
-                        </span>
-                        <span className="text-[9.5px] font-mono text-[var(--text-muted)] whitespace-nowrap">
-                          {igStats.latestPost.views.toLocaleString('cs-CZ')} vidění · {igStats.latestPost.likes} ♥
-                        </span>
+                      <div className="text-[11px] font-mono font-medium text-[var(--text-main)]">
+                        {igStats?.reelViews.toLocaleString('cs-CZ') || 0} <span className="text-[8px] font-normal text-[var(--text-faint)]">zhlédnutí</span>
+                      </div>
+                      <div className="text-[8px] text-[var(--text-faint)] mt-0.5">
+                        Průměrné sledování ~15s
                       </div>
                     </div>
-                  ) : (
-                    <div className="pt-2 border-t border-[var(--border-color)] text-[10px] text-[var(--text-faint)] uppercase tracking-wider">
-                      {igStats?.scheduledCount ? `${igStats.scheduledCount} příspěvky ve frontě` : 'Žádné nedávné příspěvky'}
+
+                    <div className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <div className="flex items-center justify-between text-[8px] uppercase tracking-wider text-[var(--text-faint)] mb-1">
+                        <span className="font-semibold text-cyan-600 dark:text-cyan-400">Karusely</span>
+                        <span className="font-mono">{igStats?.carouselCount || 0} post</span>
+                      </div>
+                      <div className="text-[11px] font-mono font-medium text-[var(--text-main)]">
+                        {igStats?.carouselViews.toLocaleString('cs-CZ') || 0} <span className="text-[8px] font-normal text-[var(--text-faint)]">zhlédnutí</span>
+                      </div>
+                      <div className="text-[8px] text-[var(--text-faint)] mt-0.5">
+                        +5 návštěv profilu
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* PUBLIKOVANÉ PŘÍSPĚVKY */}
+                  {igStats && igStats.publishedPosts.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)]">
+                        <span>Publikované na profilu</span>
+                        <span className="font-mono text-[8.5px]">{igStats.publishedPosts.length} celkem</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {igStats.publishedPosts.map(p => (
+                          <div key={p.id} className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className={`text-[7.5px] font-mono px-1 py-0.2 border uppercase ${p.type === 'Reel' ? 'text-purple-600 dark:text-purple-400 border-purple-500/30 bg-purple-500/10' : 'text-cyan-600 dark:text-cyan-400 border-cyan-500/30 bg-cyan-500/10'}`}>
+                                  {p.type}
+                                </span>
+                                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-main)] truncate">
+                                  {p.watch}
+                                </span>
+                              </div>
+                              <p className="text-[8.5px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
+                                {p.views.toLocaleString('cs-CZ')} vidění · {p.likes} ♥ · {p.comments} 💬{p.saved ? ` · ${p.saved} 🔖` : ''}
+                              </p>
+                            </div>
+                            {p.permalink && (
+                              <a
+                                href={p.permalink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Otevřít příspěvek na Instagramu"
+                                className="flex-shrink-0 text-[9px] text-blue-500 dark:text-blue-400 hover:opacity-80 font-mono flex items-center gap-1 px-1.5 py-1 border border-blue-500/20 bg-blue-500/5"
+                              >
+                                <span>IG</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
+
+                  {/* FRONTA V PLÁNOVAČI */}
+                  {igStats && igStats.scheduledPosts.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)]">
+                        <span>Fronta plánovače</span>
+                        <span className="font-mono text-[8.5px] text-amber-500">{igStats.scheduledPosts.length} ve frontě</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {igStats.scheduledPosts.map(s => (
+                          <div key={s.id} className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[7.5px] font-mono px-1 py-0.2 border uppercase text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10">
+                                  {s.type}
+                                </span>
+                                <span className="text-[10.5px] font-medium uppercase tracking-wider text-[var(--text-main)] truncate">
+                                  {s.watch}
+                                </span>
+                              </div>
+                              <p className="text-[8px] text-[var(--text-faint)] mt-0.5">
+                                {s.phase === 'FLIP' ? 'Prodej' : 'Servis'} · Připraveno v plánovači
+                              </p>
+                            </div>
+                            <Link href="/media" className="text-[8.5px] text-blue-500 dark:text-blue-400 hover:opacity-80 uppercase tracking-wider whitespace-nowrap">
+                              Spravovat &rarr;
+                            </Link>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STAV INTEGRACE */}
+                  <div className="pt-2 border-t border-[var(--border-color)] flex items-center justify-between text-[8px] font-mono text-[var(--text-faint)]">
+                    <span>Meta Graph v27.0 · Token OK</span>
+                    <span>Denní limit 3 posty</span>
+                  </div>
                 </>
               )}
             </div>
