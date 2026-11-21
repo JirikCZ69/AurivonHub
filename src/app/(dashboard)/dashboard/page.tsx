@@ -361,107 +361,64 @@ export default function DashboardPage() {
                 Správa &rarr;
               </Link>
             </div>
-            <div className="p-4 short:p-3 space-y-3 sm:space-y-3.5 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar">
+            <div className="p-4 short:p-3 space-y-4 short:space-y-3 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between">
               {loading ? (
                 <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám statistiky...</div>
               ) : (
                 <>
-                  {/* KPI 6 METRIK */}
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Dosah</p>
-                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
+                  {/* 4 ČISTÉ STATISTICKÉ KARTY */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dosah</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
                         {igStats?.totalReach.toLocaleString('cs-CZ') || 0}
                       </p>
-                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">unikátní</span>
+                      <span className="text-[8px] font-mono text-[var(--text-faint)]">unikátní účty</span>
                     </div>
-                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Zhlédnutí</p>
-                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Zhlédnutí</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
                         {igStats?.totalViews.toLocaleString('cs-CZ') || 0}
                       </p>
-                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">celkem</span>
+                      <span className="text-[8px] font-mono text-[var(--text-faint)]">videa & fotky</span>
                     </div>
-                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Interakce</p>
-                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Interakce</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
                         {igStats?.totalInteractions.toLocaleString('cs-CZ') || 0}
                       </p>
-                      <span className="text-[7.5px] font-mono text-emerald-500 truncate block">{igStats?.engagementRate || 0}% míra</span>
+                      <span className="text-[8px] font-mono text-emerald-500">{igStats?.totalLikes || 0} ♥ · {igStats?.engagementRate || 0}% zapojení</span>
                     </div>
-                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">To se líbí</p>
-                      <p className="text-xs sm:text-sm font-mono font-medium text-pink-500 dark:text-pink-400 mt-0.5 truncate">
-                        {igStats?.totalLikes || 0} ♥
-                      </p>
-                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">lajky</span>
-                    </div>
-                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Koment./Ulož.</p>
-                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
-                        {igStats?.totalComments || 0} · {igStats?.totalSaves || 0}
-                      </p>
-                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">💬 / 🔖</span>
-                    </div>
-                    <div className="p-2 sm:p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] truncate">Dnes limit</p>
-                      <p className="text-xs sm:text-sm font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">
+                    <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dnes odesláno</p>
+                      <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-0.5">
                         {igStats?.publishedToday || 0} / {igStats?.dailyLimit || 3}
                       </p>
-                      <span className="text-[7.5px] font-mono text-[var(--text-faint)] truncate block">odesláno</span>
+                      <span className="text-[8px] font-mono text-[var(--text-faint)]">bezpečný limit</span>
                     </div>
                   </div>
 
-                  {/* VÝKONNOST FORMÁTŮ */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <div className="flex items-center justify-between text-[8px] uppercase tracking-wider text-[var(--text-faint)] mb-1">
-                        <span className="font-semibold text-purple-500 dark:text-purple-400">Reels</span>
-                        <span className="font-mono">{igStats?.reelCount || 0} post</span>
-                      </div>
-                      <div className="text-[11px] font-mono font-medium text-[var(--text-main)]">
-                        {igStats?.reelViews.toLocaleString('cs-CZ') || 0} <span className="text-[8px] font-normal text-[var(--text-faint)]">zhlédnutí</span>
-                      </div>
-                      <div className="text-[8px] text-[var(--text-faint)] mt-0.5">
-                        Průměrné sledování ~15s
-                      </div>
-                    </div>
-
-                    <div className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <div className="flex items-center justify-between text-[8px] uppercase tracking-wider text-[var(--text-faint)] mb-1">
-                        <span className="font-semibold text-cyan-600 dark:text-cyan-400">Karusely</span>
-                        <span className="font-mono">{igStats?.carouselCount || 0} post</span>
-                      </div>
-                      <div className="text-[11px] font-mono font-medium text-[var(--text-main)]">
-                        {igStats?.carouselViews.toLocaleString('cs-CZ') || 0} <span className="text-[8px] font-normal text-[var(--text-faint)]">zhlédnutí</span>
-                      </div>
-                      <div className="text-[8px] text-[var(--text-faint)] mt-0.5">
-                        +5 návštěv profilu
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* PUBLIKOVANÉ PŘÍSPĚVKY */}
+                  {/* POSLEDNÍ PŘÍSPĚVKY NA PROFILU */}
                   {igStats && igStats.publishedPosts.length > 0 && (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)]">
-                        <span>Publikované na profilu</span>
-                        <span className="font-mono text-[8.5px]">{igStats.publishedPosts.length} celkem</span>
+                    <div className="pt-2 border-t border-[var(--border-color)]">
+                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-2">
+                        <span>Příspěvky na profilu</span>
+                        <span className="font-mono text-[8.5px]">{igStats.publishedPosts.length} aktivní</span>
                       </div>
                       <div className="space-y-1.5">
-                        {igStats.publishedPosts.map(p => (
-                          <div key={p.id} className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
+                        {igStats.publishedPosts.slice(0, 2).map(p => (
+                          <div key={p.id} className="p-2.5 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 <span className={`text-[7.5px] font-mono px-1 py-0.2 border uppercase ${p.type === 'Reel' ? 'text-purple-600 dark:text-purple-400 border-purple-500/30 bg-purple-500/10' : 'text-cyan-600 dark:text-cyan-400 border-cyan-500/30 bg-cyan-500/10'}`}>
                                   {p.type}
                                 </span>
-                                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-main)] truncate">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-main)] truncate">
                                   {p.watch}
                                 </span>
                               </div>
-                              <p className="text-[8.5px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
-                                {p.views.toLocaleString('cs-CZ')} vidění · {p.likes} ♥ · {p.comments} 💬{p.saved ? ` · ${p.saved} 🔖` : ''}
+                              <p className="text-[9px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
+                                {p.views.toLocaleString('cs-CZ')} vidění · {p.likes} to se líbí{p.comments ? ` · ${p.comments} kom.` : ''}
                               </p>
                             </div>
                             {p.permalink && (
@@ -482,42 +439,15 @@ export default function DashboardPage() {
                     </div>
                   )}
 
-                  {/* FRONTA V PLÁNOVAČI */}
-                  {igStats && igStats.scheduledPosts.length > 0 && (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[9px] uppercase tracking-widest text-[var(--text-faint)]">
-                        <span>Fronta plánovače</span>
-                        <span className="font-mono text-[8.5px] text-amber-500">{igStats.scheduledPosts.length} ve frontě</span>
-                      </div>
-                      <div className="space-y-1.5">
-                        {igStats.scheduledPosts.map(s => (
-                          <div key={s.id} className="p-2 bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[7.5px] font-mono px-1 py-0.2 border uppercase text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10">
-                                  {s.type}
-                                </span>
-                                <span className="text-[10.5px] font-medium uppercase tracking-wider text-[var(--text-main)] truncate">
-                                  {s.watch}
-                                </span>
-                              </div>
-                              <p className="text-[8px] text-[var(--text-faint)] mt-0.5">
-                                {s.phase === 'FLIP' ? 'Prodej' : 'Servis'} · Připraveno v plánovači
-                              </p>
-                            </div>
-                            <Link href="/media" className="text-[8.5px] text-blue-500 dark:text-blue-400 hover:opacity-80 uppercase tracking-wider whitespace-nowrap">
-                              Spravovat &rarr;
-                            </Link>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STAV INTEGRACE */}
-                  <div className="pt-2 border-t border-[var(--border-color)] flex items-center justify-between text-[8px] font-mono text-[var(--text-faint)]">
-                    <span>Meta Graph v27.0 · Token OK</span>
-                    <span>Denní limit 3 posty</span>
+                  {/* FRONTA V PLÁNOVAČI (ČISTÝ STAVOVÝ ŘÁDEK) */}
+                  <div className="pt-2 border-t border-[var(--border-color)] flex items-center justify-between text-[9px]">
+                    <span className="uppercase tracking-widest text-[var(--text-faint)]">Fronta plánovače</span>
+                    <span className="font-mono text-[var(--text-muted)] truncate max-w-[65%] text-right">
+                      {igStats?.scheduledPosts && igStats.scheduledPosts.length > 0 
+                        ? `${igStats.scheduledPosts.length} připraveno (${igStats.scheduledPosts.map(s => s.watch).join(', ')})`
+                        : 'Žádné čekající příspěvky'
+                      }
+                    </span>
                   </div>
                 </>
               )}
