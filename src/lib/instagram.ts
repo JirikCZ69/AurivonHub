@@ -339,6 +339,15 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
       data: sameDay ? { published_today: { increment: 1 } } : { published_today: 1, last_reset_date: now },
     });
     await recordOrderEvent(asset.zakazka_id, 'ASSET_PUBLISHED', null, null, { assetId, igPostId, permalink });
+
+    // Automatické uvolnění gigabajtů surových záběrů (footage/raw a proxy) po úspěšném odeslání na Instagram
+    try {
+      const { cleanupRawFootageAfterPublish } = await import('@/lib/storageRotation');
+      await cleanupRawFootageAfterPublish(asset);
+    } catch (cleanErr) {
+      console.warn('[STORAGE ROTATION] Varování při uvolňování místa po publikaci:', cleanErr);
+    }
+
     return { permalink, igPostId };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
