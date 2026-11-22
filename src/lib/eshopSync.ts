@@ -12,21 +12,11 @@ async function atomicWriteFile(targetPath: string, content: string): Promise<voi
   await fs.mkdir(targetDir, { recursive: true });
 
   const tempPath = `${targetPath}.tmp.${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const backupPath = `${targetPath}.bak`;
 
   // 1. Write to temp file
   await fs.writeFile(tempPath, content, 'utf-8');
 
-  // 2. Backup existing file if present
-  if (fsSync.existsSync(targetPath)) {
-    try {
-      await fs.copyFile(targetPath, backupPath);
-    } catch {
-      // Backup failed non-fatally
-    }
-  }
-
-  // 3. Atomic rename with Windows fallback
+  // 2. Atomic rename with Windows fallback
   try {
     await fs.rename(tempPath, targetPath);
   } catch {
