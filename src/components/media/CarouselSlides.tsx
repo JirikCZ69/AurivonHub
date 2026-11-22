@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { RefreshCw, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Options { cover: boolean; title: string; subtitle: string; end: boolean }
 interface CJ { photoIds?: number[]; options?: Options; slides?: string[]; slides_for?: string }
@@ -12,7 +12,7 @@ const parse = (json: string | null | undefined): CJ => {
 
 /**
  * Náhled slidů carouselu přesně tak, jak půjdou na Instagram (4:5), a jejich nastavení:
- * text na první fotce, závěrečný slide. Bez slidů pro aktuální výběr fotek je vyrobí sám.
+ * text na první fotce, závěrečný slide. V lightboxu umožňuje přepínání šipkami i swipe na telefonu.
  */
 export function CarouselSlides({ asset, editable, onUpdated }: {
   asset: { id: number; kandidati_json?: string | null };
@@ -20,14 +20,81 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
   onUpdated: (asset: unknown) => void;
 }) {
   const cj = parse(asset.kandidati_json);
-  const valid = !!cj.slides?.length && !!cj.photoIds?.length && cj.slides_for === cj.photoIds.join(',');
+  const slides = cj.slides || [];
+  const totalSlides = slides.length;
+  const valid = totalSlides > 0 && !!cj.photoIds?.length && cj.slides_for === cj.photoIds.join(',');
+
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [draft, setDraft] = useState<Options | null>(null);
-  const [big, setBig] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const tried = useRef<string | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
   const opts = draft ?? cj.options ?? null;
   const changed = !!draft && JSON.stringify(draft) !== JSON.stringify(cj.options);
+
+  const currentSlide = lightboxIndex !== null && slides[lightboxIndex] ? slides[lightboxIndex] : null;
+
+  const nextSlide = useCallback(() => {
+    if (totalSlides <= 1) return;
+    setLightboxIndex(prev => (prev !== null ? (prev + 1) % totalSlides : null));
+  }, [totalSlides]);
+
+  const prevSlide = useCallback(() => {
+    if (totalSlides <= 1) return;
+    setLightboxIndex(prev => (prev !== null ? (prev - 1 + totalSlides) % totalSlides : null));
+  }, [totalSlides]);
+
+  const closeLightbox = useCallback(() => {
+    setLightboxIndex(null);
+  }, []);
+
+  // Klávesové zkratky: šipky vlevo/vpravo a Escape
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeLightbox();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, nextSlide, prevSlide, closeLightbox]);
+
+  // Dotyková gesta (Swipe) pro telefon
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      touchStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStartRef.current || e.changedTouches.length === 0) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
+    const deltaY = e.changedTouches[0].clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+
+    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 35) {
+      if (deltaX < 0) {
+        nextSlide();
+      } else {
+        prevSlide();
+      }
+    } else if (deltaY > 80 && Math.abs(deltaY) > Math.abs(deltaX)) {
+      closeLightbox();
+    }
+  };
 
   const render = async (options?: Options) => {
     setBusy(true); setErr(null);
@@ -62,15 +129,14 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold">Takhle půjde na Instagram</span>
         <span className="text-[10px] text-[var(--text-faint)]">
-          {busy ? 'Připravuji slidy…' : valid ? `${cj.slides!.length} slidů · 4:5` : ''}
+          {busy ? 'Připravuji slidy…' : valid ? `${totalSlides} slidů · 4:5` : ''}
         </span>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 snap-x">
-        {valid && !busy ? cj.slides!.map((u, i) => (
-          <button key={u} type="button" onClick={() => setBig(u)} title="Zvětšit"
-            className="relative flex-shrink-0 w-[132px] aspect-[4/5] border border-[var(--border-strong)] overflow-hidden snap-start bg-black">
-            { }
+      <div className="flex gap-2 overflow-x-auto pb-1 snap-x no-scrollbar">
+        {valid && !busy ? slides.map((u, i) => (
+          <button key={u} type="button" onClick={() => setLightboxIndex(i)} title="Zvětšit a prohlížet"
+            className="relative flex-shrink-0 w-[132px] aspect-[4/5] border border-[var(--border-strong)] overflow-hidden snap-start bg-black hover:border-blue-500 transition-colors">
             <img src={u} alt={`Slide ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
             <span className="absolute top-1 left-1 px-1 bg-black/70 text-[9px] font-mono text-white">{i + 1}</span>
           </button>
@@ -117,13 +183,88 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
       {err && <p role="alert" className="text-[10.5px] text-amber-600 dark:text-amber-300">{err}{' '}
         <button type="button" onClick={() => render()} className="underline">Zkusit znovu</button></p>}
 
-      {big && (
-        <div className="fixed inset-0 z-[99999] bg-black/90 flex items-center justify-center p-4" onClick={() => setBig(null)}>
-          { }
-          <img src={big} alt="Slide" className="max-h-full max-w-full object-contain" />
-          <button type="button" aria-label="Zavřít" className="absolute top-3 right-3 h-9 w-9 flex items-center justify-center bg-black/70 text-white">
-            <X className="w-4 h-4" />
-          </button>
+      {/* FULLSCREEN LIGHTBOX S PŘEPÍNÁNÍM ŠIPKAMI A SWIPE NA TELEFONU */}
+      {currentSlide && lightboxIndex !== null && (
+        <div
+          className="fixed inset-0 z-[99999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none"
+          onClick={closeLightbox}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Horní lišta: Počítadlo a Zavřít */}
+          <div className="absolute top-3 left-4 right-4 flex items-center justify-between pointer-events-none z-30">
+            <span className="px-2.5 py-1 bg-black/75 border border-white/15 text-[11px] font-mono text-white/95 rounded-sm shadow-md">
+              {lightboxIndex + 1} / {totalSlides}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); closeLightbox(); }}
+              aria-label="Zavřít"
+              className="pointer-events-auto h-9 w-9 flex items-center justify-center bg-black/75 hover:bg-black/90 border border-white/15 text-white/90 hover:text-white rounded-sm transition-colors touch-manipulation shadow-md"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Šipka Vlevo (Předchozí foto) */}
+          {totalSlides > 1 && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); prevSlide(); }}
+              aria-label="Předchozí fotka"
+              className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-black/70 hover:bg-black/90 border border-white/20 text-white rounded-full transition-all z-30 touch-manipulation shadow-lg"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+          )}
+
+          {/* Zobrazený Slide */}
+          <div
+            className="relative max-h-[85vh] max-w-[92vw] sm:max-w-[80vw] flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              key={currentSlide}
+              src={currentSlide}
+              alt={`Slide ${lightboxIndex + 1}`}
+              className="max-h-[82vh] max-w-full object-contain shadow-2xl transition-all duration-150 animate-in fade-in"
+              draggable={false}
+            />
+          </div>
+
+          {/* Šipka Vpravo (Další foto) */}
+          {totalSlides > 1 && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); nextSlide(); }}
+              aria-label="Další fotka"
+              className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-black/70 hover:bg-black/90 border border-white/20 text-white rounded-full transition-all z-30 touch-manipulation shadow-lg"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          )}
+
+          {/* Spodní body / tečky pro přímý skok */}
+          {totalSlides > 1 && (
+            <div
+              className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-30 bg-black/75 px-3 py-1.5 rounded-full border border-white/15 shadow-md"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setLightboxIndex(idx)}
+                  aria-label={`Přejít na slide ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all touch-manipulation ${
+                    idx === lightboxIndex
+                      ? 'w-6 bg-blue-400'
+                      : 'w-2 bg-white/35 hover:bg-white/70'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

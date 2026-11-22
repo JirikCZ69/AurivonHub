@@ -280,7 +280,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-6xl mx-auto min-h-full flex flex-col gap-4 sm:gap-6 pb-3 sm:pb-4 lg:pb-[101px] short:pb-[70px] lg:h-full lg:space-y-0 lg:gap-6 short:h-full short:space-y-0 short:gap-3">
+    <div className="p-3 sm:p-6 md:p-8 short:p-2.5 max-w-6xl mx-auto min-h-full h-full flex flex-col gap-3 sm:gap-6 lg:gap-6 short:gap-2 pb-2 sm:pb-3 lg:pb-[101px] short:pb-1.5 lg:h-full lg:space-y-0 short:h-full short:space-y-0">
       {/* Page Header - Unified Swiss Atelier Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4 lg:flex-shrink-0 short:flex-shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -348,11 +348,11 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-4 sm:gap-6 lg:gap-6 short:gap-3 flex-1 lg:min-h-0 short:min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-3 short:grid-cols-5 gap-4 sm:gap-6 lg:gap-6 short:gap-3 flex-1 min-h-0">
         
         {/* LEVÝ SLOUPEC: Instagram statistiky + upozornění */}
-        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 flex-1 lg:min-h-0 short:min-h-0">
-          <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 lg:min-h-0 short:min-h-0">
+        <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 flex-1 min-h-0">
+          <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 min-h-0">
             <div className="px-5 py-4 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)] flex items-center justify-between">
               <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
                 <InstagramIcon className="w-4 h-4 text-pink-500 flex-shrink-0" />
@@ -591,7 +591,7 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 lg:min-h-0 short:min-h-0">
+          <div className="lg:col-span-2 short:col-span-3 border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 min-h-0">
 
           <div className="p-5 short:p-3 border-b border-[var(--border-strong)] flex justify-between items-center bg-[var(--bg-main)]">
             <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)]">
