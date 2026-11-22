@@ -11,11 +11,24 @@
  *   vymyšlený výsledek, který by vypadal jako odpověď AI.
  */
 
+import { getSetting, SETTINGS } from '@/lib/settings';
+
 const getGeminiApiKey = () => process.env.GEMINI_API_KEY?.trim() || '';
 const getGeminiModel = () => process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
-const OLLAMA_BASE_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
-const OLLAMA_DEFAULT_MODEL = process.env.OLLAMA_MODEL || 'fast-model:latest';
+const OLLAMA_BASE_URL = process.env.OLLAMA_URL || process.env.NEXT_PUBLIC_OLLAMA_URL || 'http://127.0.0.1:11434';
+const OLLAMA_DEEP_MODEL = process.env.OLLAMA_DEEP_MODEL || 'deep-model:latest';
+const OLLAMA_FAST_MODEL = process.env.OLLAMA_MODEL || 'fast-model:latest';
+const VISION_SERVER_URL = process.env.VISION_URL || process.env.NEXT_PUBLIC_VISION_URL || 'http://127.0.0.1:8081';
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+export async function isOfflineOnly(): Promise<boolean> {
+  try {
+    const mode = await getSetting(SETTINGS.aiMode, 'auto');
+    return mode === 'offline' || !getGeminiApiKey();
+  } catch {
+    return !getGeminiApiKey();
+  }
+}
 
 export class LLMUnavailableError extends Error {
   constructor(message = 'AI engine není dostupný (Gemini ani lokální model neodpověděl).') {
@@ -31,6 +44,8 @@ export interface GenerateOptions {
   temperature?: number;
   jsonFormat?: boolean;
   maxOutputTokens?: number;
+  /** Pro rychlé úlohy (např. oprava diakritiky) preferovat fast-model před deep-modelem. */
+  preferFast?: boolean;
   /** Video/obrázky v nízkém rozlišení (~66 tokenů na snímek místo 258) — u videa stačí a šetří limity. */
   mediaResolution?: 'MEDIA_RESOLUTION_LOW' | 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH';
   /** Práce na pozadí (analýza videa): při přetížení Gemini víc pokusů s delšími pauzami (až ~4 min). */
@@ -168,7 +183,9 @@ export const geminiConfigured = () => Boolean(getGeminiApiKey());
 
 /** Lokální Ollama (/api/generate) jako záložní engine. */
 export async function queryOllama(prompt: string, options: GenerateOptions = {}): Promise<string> {
-  const model = options.model || OLLAMA_DEFAULT_MODEL;
+  const defaultModel = options.preferFast ? OLLAMA_FAST_MODEL : OLLAMA_DEEP_MODEL;
+  const model = options.model || defaultModel;
+  const timeoutMs = options.timeoutMs || (options.preferFast ? 45_000 : 150_000);
   const res = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -178,9 +195,12 @@ export async function queryOllama(prompt: string, options: GenerateOptions = {})
       system: options.systemPrompt,
       stream: false,
       ...(options.jsonFormat ? { format: 'json' } : {}),
-      options: { temperature: options.temperature ?? 0.7 },
+      options: {
+        temperature: options.temperature ?? 0.7,
+        num_predict: options.maxOutputTokens ?? (options.preferFast ? 300 : 700),
+      },
     }),
-    signal: AbortSignal.timeout(options.timeoutMs || 60000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
   const data = await res.json();
@@ -189,21 +209,23 @@ export async function queryOllama(prompt: string, options: GenerateOptions = {})
   return text;
 }
 
-/** Gemini → Ollama. Když selžou oba, vyhodí LLMUnavailableError. */
+/** Gemini → Lokální Deep Model (Ollama). Při režimu offline rovnou Ollama. */
 export async function queryLLM(prompt: string, options: GenerateOptions = {}): Promise<{ text: string; source: 'gemini' | 'ollama' }> {
-  if (getGeminiApiKey()) {
+  const offline = await isOfflineOnly();
+  if (!offline && getGeminiApiKey()) {
     try {
       return { text: await queryGemini(prompt, options), source: 'gemini' };
     } catch (geminiErr) {
-      console.warn('[LLM] Gemini selhalo, zkouším lokální Ollamu…', geminiErr instanceof Error ? geminiErr.message : '');
+      console.warn('[LLM] Gemini selhalo nebo je offline, zkouším lokální Deep Model (Ollama)…', geminiErr instanceof Error ? geminiErr.message : '');
     }
   }
   try {
-    // Ollama nesmí dostat Gemini název modelu.
-    // Lokální model se při prvním použití načítá do paměti — potřebuje víc času než Gemini.
-    return { text: await queryOllama(prompt, { ...options, model: undefined, timeoutMs: Math.max(60_000, options.timeoutMs || 0) }), source: 'ollama' };
+    // Ollama nesmí dostat Gemini název modelu ani krátký cloudový timeout.
+    const targetModel = options.preferFast ? OLLAMA_FAST_MODEL : OLLAMA_DEEP_MODEL;
+    const timeout = options.preferFast ? 45_000 : 150_000;
+    return { text: await queryOllama(prompt, { ...options, model: targetModel, timeoutMs: timeout }), source: 'ollama' };
   } catch (ollamaErr) {
-    console.warn('[LLM] Ollama nedostupná:', ollamaErr instanceof Error ? ollamaErr.message : ollamaErr);
+    console.warn('[LLM] Lokální Ollama nedostupná:', ollamaErr instanceof Error ? ollamaErr.message : ollamaErr);
     throw new LLMUnavailableError();
   }
 }
@@ -375,10 +397,68 @@ export interface VisionResult {
   eshop_popis_en: string;
 }
 
+/** Pomocná funkce pro přípravu a optimalizaci obrázku pro lokální Vision Model. */
+async function prepareImageForLocalVision(imageBase64: string): Promise<string> {
+  const match = imageBase64.match(/^data:image\/[a-z0-9+.-]+;base64,(.+)$/i);
+  const rawBase64 = match ? match[1] : imageBase64;
+  try {
+    const sharpMod = await import('sharp');
+    const sharp = sharpMod.default || sharpMod;
+    const buf = Buffer.from(rawBase64, 'base64');
+    // Optimalizace rozlišení na 448x448 pro rychlou a stabilní lokální VLM inferenci
+    const jpegBuf = await sharp(buf)
+      .resize(448, 448, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    return jpegBuf.toString('base64');
+  } catch (err) {
+    console.warn('[Vision] Optimalizace přes sharp selhala, posílám původní base64:', err);
+    return rawBase64;
+  }
+}
+
+/** Lokální analýza přes Llama-Server na portu 8081 (Qwen3-VL-8B). */
+export async function queryLocalVision(imageBase64: string, prompt: string, options: { timeoutMs?: number } = {}): Promise<string> {
+  const jpegB64 = await prepareImageForLocalVision(imageBase64);
+  const timeout = options.timeoutMs || 240_000;
+
+  const payload = {
+    model: 'vision-model',
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: prompt },
+          { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${jpegB64}` } }
+        ]
+      }
+    ],
+    temperature: 0.2,
+    max_tokens: 384
+  };
+
+  const res = await fetch(`${VISION_SERVER_URL}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeout)
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => '');
+    throw new Error(`Lokální Vision Server HTTP ${res.status}: ${errBody.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content || '';
+  const cleaned = cleanModelOutput(text);
+  if (!cleaned) throw new Error('Lokální Vision Server vrátil prázdný výstup');
+  return cleaned;
+}
+
 /**
- * Multimodální analýza fotky přes Gemini Vision.
- * Bez fotky nebo při výpadku vyhodí chybu — dřív vracela natvrdo „King Seiko 5626",
- * což se pak propsalo do e-shopu jako fakt.
+ * Multimodální analýza fotky: Gemini Vision s automatickým lokálním fallbackem
+ * na Llama-Server (:8081, Qwen3-VL-8B). V režimu offline volá rovnou lokální model.
  */
 export async function analyzeWatchWithVision(
   imageBase64: string,
@@ -395,14 +475,44 @@ ${metadata?.price ? `Předpokládaná cena: ${metadata.price} Kč.` : ''}
 
 Identifikuj značku, model a kalibr jen podle toho, co je na fotce skutečně vidět. Co nelze rozpoznat, vrať jako prázdný řetězec.
 Popiš ciferník a viditelný stav česky i anglicky. Nevymýšlej servisní historii.
-Vrať POUZE validní JSON v tomto tvaru:
+Vrať POUZE validní JSON v tomto tvaru bez dalších komentářů:
 {"znacka":"","model":"","kalibr":"","eshop_cifernik_cs":"","eshop_cifernik_en":"","eshop_kondice_cs":"","eshop_kondice_en":"","eshop_popis_cs":"","eshop_popis_en":""}`;
 
-  const text = await callGemini(
-    [{ inline_data: { mime_type: mime, data } }, { text: prompt }],
-    { temperature: 0.2, jsonFormat: true, timeoutMs: 30000 }
-  );
-  const parsed = JSON.parse(text) as Partial<VisionResult>;
+  let rawText = '';
+  const offline = await isOfflineOnly();
+
+  if (!offline && geminiConfigured()) {
+    try {
+      rawText = await callGemini(
+        [{ inline_data: { mime_type: mime, data } }, { text: prompt }],
+        { temperature: 0.2, jsonFormat: true, timeoutMs: 30000 }
+      );
+    } catch (geminiErr) {
+      console.warn('[Vision] Gemini selhalo nebo je offline, zkouším lokální Vision Model (llama-server)…', geminiErr instanceof Error ? geminiErr.message : '');
+    }
+  }
+
+  if (!rawText) {
+    try {
+      rawText = await queryLocalVision(imageBase64, prompt, { timeoutMs: 240_000 });
+    } catch (localErr) {
+      console.error('[Vision] Lokální Vision Server selhal:', localErr instanceof Error ? localErr.message : localErr);
+      throw new LLMUnavailableError('AI analýza hodinek není dostupná (Gemini i lokální Vision Model selhaly).');
+    }
+  }
+
+  let parsed: Partial<VisionResult> = {};
+  try {
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      parsed = JSON.parse(jsonMatch[0]) as Partial<VisionResult>;
+    } else {
+      parsed = JSON.parse(rawText) as Partial<VisionResult>;
+    }
+  } catch {
+    console.warn('[Vision] Nepodařilo se dekódovat JSON z výstupu:', rawText);
+  }
+
   const keys: (keyof VisionResult)[] = ['znacka', 'model', 'kalibr', 'eshop_cifernik_cs', 'eshop_cifernik_en', 'eshop_kondice_cs', 'eshop_kondice_en', 'eshop_popis_cs', 'eshop_popis_en'];
   return Object.fromEntries(keys.map(k => [k, typeof parsed[k] === 'string' ? parsed[k]!.trim() : ''])) as unknown as VisionResult;
 }

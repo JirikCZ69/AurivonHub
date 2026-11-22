@@ -14,4 +14,6 @@ export async function setSetting(klic: string, hodnota: string) {
 export const SETTINGS = {
   /** Fáze 2: posílat videa do Gemini (free tier) na popis a hodnocení hooků. Výchozí VYPNUTO. */
   geminiVideo: 'gemini_video',
+  /** Režim AI: 'auto' (Gemini s lokálním fallbackem) nebo 'offline' (pouze lokální Deep Model + Vision Model) */
+  aiMode: 'ai_mode',
 } as const;

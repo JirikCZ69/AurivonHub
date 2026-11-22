@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { geminiConfigured, queryGemini, queryOllama } from '@/lib/llm';
+import { queryLLM } from '@/lib/llm';
 
 export async function POST(request: Request) {
   try {
@@ -9,8 +9,6 @@ export async function POST(request: Request) {
     if (!text && (!fields || Object.keys(fields).length === 0)) {
       return NextResponse.json({ error: 'Chybí text nebo pole k opravě' }, { status: 400 });
     }
-
-    const useGemini = geminiConfigured();
 
     if (fields) {
       const activeFields: Record<string, string> = {};
@@ -41,13 +39,9 @@ ${JSON.stringify(activeFields)}`;
 
       let corrected: Record<string, string> = {};
       try {
-        if (useGemini) {
-          const raw = await queryGemini(prompt, { jsonFormat: true, temperature: 0.1, timeoutMs: 15000 });
-          corrected = JSON.parse(raw);
-        } else {
-          const raw = await queryOllama(prompt, { jsonFormat: true, temperature: 0.1, timeoutMs: 15000 });
-          corrected = JSON.parse(raw);
-        }
+        const { text: raw } = await queryLLM(prompt, { jsonFormat: true, temperature: 0.1, timeoutMs: 25000, preferFast: true });
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+        corrected = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
       } catch (err) {
         console.warn('[AI fix-text fields error]:', err);
         return NextResponse.json({ error: 'AI oprava selhala' }, { status: 500 });
@@ -73,11 +67,8 @@ ${text}`;
 
       let resultText = text;
       try {
-        if (useGemini) {
-          resultText = await queryGemini(prompt, { temperature: 0.1, timeoutMs: 15000 });
-        } else {
-          resultText = await queryOllama(prompt, { temperature: 0.1, timeoutMs: 15000 });
-        }
+        const { text: raw } = await queryLLM(prompt, { temperature: 0.1, timeoutMs: 25000, preferFast: true });
+        resultText = raw;
       } catch (err) {
         console.warn('[AI fix-text single error]:', err);
         return NextResponse.json({ error: 'AI oprava selhala' }, { status: 500 });
