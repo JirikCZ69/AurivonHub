@@ -6,7 +6,7 @@ import { Check, ChevronDown } from 'lucide-react';
 
 /** Fáze zakázky v pořadí dílny (DB hodnoty) + barva tečky v menu. */
 const FLIP_STATES: { value: string; label: string; dot: string }[] = [
-  { value: 'Přijato', label: 'Přijato', dot: 'bg-slate-400' },
+  { value: 'Přijato', label: 'Přijato', dot: 'bg-indigo-500' },
   { value: 'Diagnostika', label: 'Diagnostika', dot: 'bg-amber-500' },
   { value: 'Opravuje se', label: 'Opravuje se', dot: 'bg-blue-500' },
   { value: 'Seřizování', label: 'Seřizování', dot: 'bg-cyan-500' },
@@ -16,7 +16,7 @@ const FLIP_STATES: { value: string; label: string; dot: string }[] = [
 ];
 
 const SERVICE_STATES: { value: string; label: string; dot: string }[] = [
-  { value: 'Přijato', label: 'Přijato', dot: 'bg-slate-400' },
+  { value: 'Přijato', label: 'Přijato', dot: 'bg-indigo-500' },
   { value: 'Diagnostika', label: 'Diagnostika', dot: 'bg-amber-500' },
   { value: 'Opravuje se', label: 'Opravuje se', dot: 'bg-blue-500' },
   { value: 'Seřizování', label: 'Seřizování', dot: 'bg-cyan-500' },

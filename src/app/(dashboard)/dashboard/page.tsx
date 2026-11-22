@@ -26,7 +26,7 @@ const getStatusBadgeStyle = (stav: string | null | undefined) => {
       return 'bg-slate-200/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-400 border-slate-350 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800/80';
     case 'Přijato':
     default:
-      return 'bg-slate-100 dark:bg-slate-800/50 text-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200/80 dark:hover:bg-slate-800/70';
+      return 'bg-indigo-100/90 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-400/70 dark:border-indigo-500/40 hover:bg-indigo-100 dark:hover:bg-indigo-500/30';
   }
 };
 
