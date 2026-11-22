@@ -16,14 +16,6 @@ type Props = {
   orderId: number;
 };
 
-const ROLE_LABELS: Record<string, string> = {
-  titulni: 'Titulní foto',
-  cifernik: 'Ciferník',
-  strojek: 'Strojek',
-  dynko: 'Dýnko',
-  detail: 'Detail',
-};
-
 export function PhotoGallery({ orderId }: Props) {
   // Portál lze vykreslit až na klientu (bez setState v efektu).
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -273,38 +265,31 @@ export function PhotoGallery({ orderId }: Props) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-2.5">
+          <div className="flex gap-2 overflow-x-auto pb-1.5 snap-x no-scrollbar">
             {photos.map((photo, idx) => (
               <div
                 key={photo.id}
                 onClick={() => setLightboxIndex(idx)}
-                className="group relative aspect-square overflow-hidden rounded-sm border border-[var(--border-strong)] bg-zinc-950 cursor-pointer shadow-sm hover:border-blue-500/60 transition-all touch-manipulation"
+                className="group relative flex-shrink-0 w-[115px] sm:w-[130px] aspect-[4/5] overflow-hidden rounded-sm border border-[var(--border-strong)] bg-black cursor-pointer shadow-sm hover:border-blue-500 transition-all touch-manipulation snap-start"
               >
                 <img
                   src={photo.url_cesta}
-                  alt={`Snímek #${idx + 1}`}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 select-none"
+                  alt={`Snímek ${idx + 1}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 select-none"
                   loading="lazy"
                 />
 
                 {/* Index badge */}
-                <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 backdrop-blur-sm text-[8px] sm:text-[8.5px] font-mono text-zinc-300 border border-white/10 rounded-sm pointer-events-none">
-                  #{idx + 1}
+                <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-black/75 text-[9px] font-mono text-white rounded-sm pointer-events-none shadow-sm">
+                  {idx + 1}
                 </span>
 
-                {/* Role tag */}
-                {photo.typ && ROLE_LABELS[photo.typ] && (
-                  <span className="absolute bottom-1.5 left-1.5 max-w-[85%] truncate px-1.5 py-0.5 bg-black/75 backdrop-blur-sm text-[7.5px] sm:text-[8px] uppercase tracking-wider font-semibold text-zinc-300 border border-white/10 rounded-sm pointer-events-none">
-                    {ROLE_LABELS[photo.typ]}
-                  </span>
-                )}
-
                 {/* Hover / touch delete button */}
-                <div className="absolute top-1.5 right-1.5 z-10 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <div className="absolute top-1 right-1 z-10 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <button
                     type="button"
                     onClick={(e) => handleDelete(photo.id, e)}
-                    className="p-1 sm:p-1.5 bg-black/70 hover:bg-red-600 text-white rounded-sm transition-colors shadow-sm"
+                    className="p-1 bg-black/75 hover:bg-red-600 text-white rounded-sm transition-colors shadow-sm"
                     title="Smazat snímek"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -327,7 +312,7 @@ export function PhotoGallery({ orderId }: Props) {
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          {/* LEFT SIDE HUD: Counter, Role, Precision Zoom (+, %, -, Reset), Previous Arrow */}
+          {/* LEFT SIDE HUD: Counter, Precision Zoom (+, %, -, Reset), Previous Arrow */}
           <div
             className="absolute top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 sm:gap-2.5 z-50 pointer-events-auto"
             style={{
@@ -336,16 +321,9 @@ export function PhotoGallery({ orderId }: Props) {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Index Badge */}
-            <span className="font-mono text-[9px] sm:text-[10px] text-zinc-300 font-semibold bg-black/60 px-2 py-1 rounded-full border border-white/15 backdrop-blur-md shadow-2xl select-none">
+            <span className="font-mono text-[9px] sm:text-[10px] text-white/95 font-semibold bg-black/75 px-2.5 py-1 rounded-sm border border-white/15 backdrop-blur-md shadow-2xl select-none">
               {lightboxIndex + 1}/{photos.length}
             </span>
-
-            {/* Role Tag (if available) */}
-            {photos[lightboxIndex].typ && ROLE_LABELS[photos[lightboxIndex].typ!] && (
-              <span className="text-[8px] sm:text-[8.5px] uppercase tracking-wider px-2 py-0.5 bg-black/60 rounded-full text-zinc-300 border border-white/15 backdrop-blur-md font-medium text-center max-w-[85px] truncate shadow-2xl select-none">
-                {ROLE_LABELS[photos[lightboxIndex].typ!]}
-              </span>
-            )}
 
             {/* Vertical Precision Zoom Dock */}
             <div className="flex flex-col items-center bg-black/65 backdrop-blur-md rounded-full p-1 border border-white/20 shadow-2xl">
