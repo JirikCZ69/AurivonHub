@@ -109,9 +109,13 @@ export default function SettingsPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-4xl mx-auto space-y-4 sm:space-y-6">
-      <div className="flex items-center gap-2.5 border-b border-[var(--border-color)] pb-3 sm:pb-4">
-        <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400" aria-hidden />
-        <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.2em] uppercase text-[var(--text-main)]">Nastavení</h1>
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 sm:pb-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 flex-shrink-0" aria-hidden />
+          <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.15em] sm:tracking-[0.2em] uppercase text-[var(--text-main)] whitespace-nowrap flex-shrink-0">
+            Nastavení
+          </h1>
+        </div>
       </div>
 
       <AiVideoSettings />

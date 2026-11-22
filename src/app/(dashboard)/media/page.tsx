@@ -997,7 +997,14 @@ export default function MediaPage() {
       {scheduleModalOpen && targetAsset && typeof document !== 'undefined' && createPortal(
         <div 
           className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-3 select-none"
-          style={{ touchAction: 'none', overscrollBehavior: 'none' }}
+          style={{
+            touchAction: 'none',
+            overscrollBehavior: 'none',
+            paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
+            paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',
+            paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))',
+            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))',
+          }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setScheduleModalOpen(false);
           }}

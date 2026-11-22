@@ -295,7 +295,15 @@ export default function InventoryPage() {
       </div>
 
       {assignModal.isOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[99999] p-3 sm:p-4 select-none touch-pan-y">
+        <div 
+          className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[99999] p-3 sm:p-4 select-none touch-pan-y"
+          style={{
+            paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
+            paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',
+            paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))',
+            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))',
+          }}
+        >
           <div className="bg-[var(--bg-card)] border border-[var(--border-strong)] p-4 sm:p-6 w-full max-w-[420px] max-h-[90vh] overflow-y-auto no-scrollbar space-y-4 sm:space-y-5 animate-in fade-in zoom-in-95">
             <div className="border-b border-[var(--border-color)] pb-3">
               <h2 className="text-[13px] sm:text-[14px] font-medium tracking-[0.2em] uppercase text-[var(--text-main)] mb-1">Vydat do zakázky</h2>

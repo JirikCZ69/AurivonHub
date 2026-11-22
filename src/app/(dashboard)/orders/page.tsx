@@ -38,6 +38,7 @@ export default function OrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'done' | 'closed'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -107,12 +108,25 @@ export default function OrdersPage() {
     }
   };
 
-  const filteredOrders = orders.filter(o => 
-    o.znacka?.toLowerCase().includes(search.toLowerCase()) ||
-    o.model?.toLowerCase().includes(search.toLowerCase()) ||
-    o.zakaznik?.jmeno?.toLowerCase().includes(search.toLowerCase()) ||
-    o.stav?.toLowerCase().includes(search.toLowerCase())
-  );
+  const activeCount = orders.filter(o => o.stav !== 'Hotovo' && o.stav !== 'Prodano' && o.stav !== 'Prodáno' && o.stav !== 'Předáno' && o.stav !== 'Predano' && o.stav !== 'Odevzdáno' && o.stav !== 'Odevzdano').length;
+  const doneCount = orders.filter(o => o.stav === 'Hotovo').length;
+  const closedCount = orders.filter(o => o.stav === 'Prodano' || o.stav === 'Prodáno' || o.stav === 'Předáno' || o.stav === 'Predano' || o.stav === 'Odevzdáno' || o.stav === 'Odevzdano').length;
+
+  const filteredOrders = orders.filter(o => {
+    const matchesSearch = !search || 
+      o.znacka?.toLowerCase().includes(search.toLowerCase()) ||
+      o.model?.toLowerCase().includes(search.toLowerCase()) ||
+      o.zakaznik?.jmeno?.toLowerCase().includes(search.toLowerCase()) ||
+      o.stav?.toLowerCase().includes(search.toLowerCase());
+    if (!matchesSearch) return false;
+
+    const isClosed = o.stav === 'Prodano' || o.stav === 'Prodáno' || o.stav === 'Předáno' || o.stav === 'Predano' || o.stav === 'Odevzdáno' || o.stav === 'Odevzdano';
+    const isDone = o.stav === 'Hotovo';
+    if (statusFilter === 'active') return !isClosed && !isDone;
+    if (statusFilter === 'done') return isDone;
+    if (statusFilter === 'closed') return isClosed;
+    return true;
+  });
 
   return (
     <div className="p-4 sm:p-6 md:p-8 short:p-3.5 max-w-7xl mx-auto space-y-4 sm:space-y-6 short:space-y-3">
@@ -156,6 +170,85 @@ export default function OrdersPage() {
             <span>Nová Zakázka</span>
           </Link>
         </div>
+      </div>
+
+      {/* Tabs Navigation - Unified Atelier Equal Width Tab Bar */}
+      <div className="flex items-stretch border-b border-[var(--border-color)]">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`flex-1 py-2.5 sm:py-3 text-[10.5px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-semibold transition-all border-b-2 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
+            statusFilter === 'all'
+              ? 'border-blue-500 text-blue-500 dark:text-blue-400 bg-blue-500/5'
+              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+          }`}
+        >
+          <span>Všechny</span>
+          <span className={`px-1.5 py-0.5 rounded-sm text-[9.5px] font-mono transition-colors flex-shrink-0 leading-none ${
+            statusFilter === 'all'
+              ? 'bg-blue-500/15 text-blue-500 dark:text-blue-400 font-semibold'
+              : 'bg-[var(--bg-main)] text-[var(--text-faint)] border border-[var(--border-color)]'
+          }`}>
+            {orders.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('active')}
+          className={`flex-1 py-2.5 sm:py-3 text-[10.5px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-semibold transition-all border-b-2 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
+            statusFilter === 'active'
+              ? 'border-blue-500 text-blue-500 dark:text-blue-400 bg-blue-500/5'
+              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+          }`}
+        >
+          <span>Na ponku</span>
+          <span className={`px-1.5 py-0.5 rounded-sm text-[9.5px] font-mono transition-colors flex-shrink-0 leading-none ${
+            statusFilter === 'active'
+              ? 'bg-blue-500/15 text-blue-500 dark:text-blue-400 font-semibold'
+              : 'bg-[var(--bg-main)] text-[var(--text-faint)] border border-[var(--border-color)]'
+          }`}>
+            {activeCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('done')}
+          className={`flex-1 py-2.5 sm:py-3 text-[10.5px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-semibold transition-all border-b-2 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
+            statusFilter === 'done'
+              ? 'border-emerald-500 text-emerald-500 dark:text-emerald-400 bg-emerald-500/5'
+              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+          }`}
+        >
+          <span>Hotovo</span>
+          <span className={`px-1.5 py-0.5 rounded-sm text-[9.5px] font-mono transition-colors flex-shrink-0 leading-none ${
+            statusFilter === 'done'
+              ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 font-semibold'
+              : 'bg-[var(--bg-main)] text-[var(--text-faint)] border border-[var(--border-color)]'
+          }`}>
+            {doneCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('closed')}
+          className={`flex-1 py-2.5 sm:py-3 text-[10.5px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-semibold transition-all border-b-2 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
+            statusFilter === 'closed'
+              ? 'border-slate-500 text-slate-700 dark:text-slate-300 bg-slate-500/5'
+              : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+          }`}
+        >
+          <span>Uzavřeno</span>
+          <span className={`px-1.5 py-0.5 rounded-sm text-[9.5px] font-mono transition-colors flex-shrink-0 leading-none ${
+            statusFilter === 'closed'
+              ? 'bg-slate-500/20 text-slate-700 dark:text-slate-300 font-semibold'
+              : 'bg-[var(--bg-main)] text-[var(--text-faint)] border border-[var(--border-color)]'
+          }`}>
+            {closedCount}
+          </span>
+        </button>
       </div>
 
       {error && (

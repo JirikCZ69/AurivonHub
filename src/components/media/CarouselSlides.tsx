@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { RefreshCw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Options { cover: boolean; title: string; subtitle: string; end: boolean }
@@ -20,6 +21,7 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
   onUpdated: (asset: unknown) => void;
 }) {
   const cj = parse(asset.kandidati_json);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const slides = cj.slides || [];
   const totalSlides = slides.length;
   const valid = totalSlides > 0 && !!cj.photoIds?.length && cj.slides_for === cj.photoIds.join(',');
@@ -184,15 +186,26 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
         <button type="button" onClick={() => render()} className="underline">Zkusit znovu</button></p>}
 
       {/* FULLSCREEN LIGHTBOX S PŘEPÍNÁNÍM ŠIPKAMI A SWIPE NA TELEFONU */}
-      {currentSlide && lightboxIndex !== null && (
+      {mounted && currentSlide && lightboxIndex !== null && createPortal(
         <div
-          className="fixed inset-0 z-[99999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none"
+          className="fixed inset-0 z-[999999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none animate-in fade-in duration-150 overflow-hidden"
+          style={{
+            paddingLeft: 'var(--sal)',
+            paddingRight: 'var(--sar)',
+          }}
           onClick={closeLightbox}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
           {/* Horní lišta: Počítadlo a Zavřít */}
-          <div className="absolute top-3 left-4 right-4 flex items-center justify-between pointer-events-none z-30">
+          <div 
+            className="absolute flex items-center justify-between pointer-events-none z-30"
+            style={{
+              top: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))',
+              left: 'max(1rem, env(safe-area-inset-left, 1rem))',
+              right: 'max(1rem, env(safe-area-inset-right, 1rem))',
+            }}
+          >
             <span className="px-2.5 py-1 bg-black/75 border border-white/15 text-[11px] font-mono text-white/95 rounded-sm shadow-md">
               {lightboxIndex + 1} / {totalSlides}
             </span>
@@ -212,7 +225,10 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
               type="button"
               onClick={(e) => { e.stopPropagation(); prevSlide(); }}
               aria-label="Předchozí fotka"
-              className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-black/70 hover:bg-black/90 border border-white/20 text-white rounded-full transition-all z-30 touch-manipulation shadow-lg"
+              className="absolute top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-black/70 hover:bg-black/90 border border-white/20 text-white rounded-full transition-all z-30 touch-manipulation shadow-lg"
+              style={{
+                left: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
+              }}
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
@@ -238,7 +254,10 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
               type="button"
               onClick={(e) => { e.stopPropagation(); nextSlide(); }}
               aria-label="Další fotka"
-              className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-black/70 hover:bg-black/90 border border-white/20 text-white rounded-full transition-all z-30 touch-manipulation shadow-lg"
+              className="absolute top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center bg-black/70 hover:bg-black/90 border border-white/20 text-white rounded-full transition-all z-30 touch-manipulation shadow-lg"
+              style={{
+                right: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',
+              }}
             >
               <ChevronRight className="w-6 h-6" />
             </button>
@@ -247,7 +266,10 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
           {/* Spodní body / tečky pro přímý skok */}
           {totalSlides > 1 && (
             <div
-              className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-30 bg-black/75 px-3 py-1.5 rounded-full border border-white/15 shadow-md"
+              className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-30 bg-black/75 px-3 py-1.5 rounded-full border border-white/15 shadow-md"
+              style={{
+                bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))',
+              }}
               onClick={(e) => e.stopPropagation()}
             >
               {slides.map((_, idx) => (
@@ -265,7 +287,8 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
               ))}
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

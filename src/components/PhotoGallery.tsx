@@ -329,7 +329,10 @@ export function PhotoGallery({ orderId }: Props) {
         >
           {/* LEFT SIDE HUD: Counter, Role, Precision Zoom (+, %, -, Reset), Previous Arrow */}
           <div
-            className="absolute left-2.5 sm:left-4 md:left-6 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 sm:gap-2.5 z-50 pointer-events-auto"
+            className="absolute top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 sm:gap-2.5 z-50 pointer-events-auto"
+            style={{
+              left: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Index Badge */}
@@ -399,7 +402,10 @@ export function PhotoGallery({ orderId }: Props) {
 
           {/* RIGHT SIDE HUD: Close [X], Delete [Trash], Next Arrow */}
           <div
-            className="absolute right-2.5 sm:right-4 md:right-6 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2.5 sm:gap-3 z-50 pointer-events-auto"
+            className="absolute top-1/2 -translate-y-1/2 flex flex-col items-center gap-2.5 sm:gap-3 z-50 pointer-events-auto"
+            style={{
+              right: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Big Luxury Close Cross */}
@@ -438,6 +444,12 @@ export function PhotoGallery({ orderId }: Props) {
           {/* FULLSCREEN PHOTO VIEWPORT (Maximum area, zero margins, no top bar, no bottom bar) */}
           <div
             className="w-full h-full flex items-center justify-center overflow-hidden p-0 relative"
+            style={{
+              paddingLeft: 'env(safe-area-inset-left, 0px)',
+              paddingRight: 'env(safe-area-inset-right, 0px)',
+              paddingTop: 'env(safe-area-inset-top, 0px)',
+              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+            }}
             onWheel={handleWheel}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}

@@ -256,7 +256,7 @@ export default function NewOrderPage() {
           type="submit" 
           form="new-order-form" 
           disabled={saving} 
-          className="h-8 px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-colors disabled:opacity-50 flex-shrink-0"
+          className="h-8 px-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] sm:text-[11px] font-medium tracking-[0.15em] uppercase flex items-center gap-1.5 rounded-sm shadow-sm transition-colors disabled:opacity-50 flex-shrink-0 touch-manipulation"
         >
           <Save className="w-3.5 h-3.5" /> 
           <span>{saving ? 'Vytvářím...' : 'Uložit'}</span>
@@ -270,13 +270,34 @@ export default function NewOrderPage() {
       )}
 
       <form id="new-order-form" onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
+        {/* Typ zakázky - Unified Atelier Tab Bar */}
+        <div className="flex items-stretch border-b border-[var(--border-color)]">
+          <button
+            type="button"
+            onClick={() => setTypZakazky('Oprava')}
+            className={`flex-1 py-2.5 sm:py-3 text-[10.5px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-semibold transition-all border-b-2 flex items-center justify-center gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
+              typZakazky === 'Oprava'
+                ? 'border-blue-500 text-blue-500 dark:text-blue-400 bg-blue-500/5'
+                : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+            }`}
+          >
+            <span>Zákaznický servis</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTypZakazky('Flip')}
+            className={`flex-1 py-2.5 sm:py-3 text-[10.5px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-semibold transition-all border-b-2 flex items-center justify-center gap-2 whitespace-nowrap min-w-0 outline-none select-none -mb-px touch-manipulation leading-none ${
+              typZakazky === 'Flip'
+                ? 'border-blue-500 text-blue-500 dark:text-blue-400 bg-blue-500/5'
+                : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)] hover:bg-[var(--bg-hover)]/30'
+            }`}
+          >
+            <span>Ateliérový prodej</span>
+          </button>
+        </div>
+
         <section className="space-y-4 sm:space-y-6">
           <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-faint)] border-b border-[var(--border-color)] pb-2">Základní údaje</h2>
-          
-          <div className="mb-4 sm:mb-6 flex flex-wrap gap-2 sm:gap-4">
-             <button type="button" onClick={() => setTypZakazky('Oprava')} className={`px-4 sm:px-6 py-2.5 sm:py-3 border text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase transition-colors ${typZakazky === 'Oprava' ? 'bg-blue-600/10 border-blue-500 text-blue-400' : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-faint)]'}`}>Zákaznický servis</button>
-             <button type="button" onClick={() => setTypZakazky('Flip')} className={`px-4 sm:px-6 py-2.5 sm:py-3 border text-[10px] sm:text-[11px] font-semibold tracking-widest uppercase transition-colors ${typZakazky === 'Flip' ? 'bg-blue-600/10 border-blue-500 text-blue-400' : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-faint)]'}`}>Ateliérový prodej</button>
-          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 animate-in fade-in">
             {typZakazky === 'Oprava' && (

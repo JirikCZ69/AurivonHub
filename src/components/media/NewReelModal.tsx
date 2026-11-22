@@ -113,8 +113,16 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
   const label = 'text-[9px] uppercase tracking-[0.18em] text-[var(--text-faint)] font-semibold';
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-2 sm:p-4"
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div 
+      className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-2 sm:p-4 select-none"
+      style={{
+        paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
+        paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',
+        paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))',
+        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0.75rem))',
+      }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div className="w-full max-w-[760px] max-h-[94dvh] bg-[var(--bg-card)] border border-[var(--border-strong)] shadow-2xl flex flex-col">
         {/* Hlavička */}
         <div className="flex items-center gap-2 px-3 sm:px-4 h-11 border-b border-[var(--border-color)] flex-shrink-0">

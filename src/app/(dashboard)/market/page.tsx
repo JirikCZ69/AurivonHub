@@ -142,7 +142,7 @@ export default function ProfitAI() {
           <input
             ref={searchRef} type="search" value={q} onChange={e => setQ(e.target.value)}
             placeholder="Hledat zakázku, zákazníka, díl, kalibr, v. č.…"
-            className="w-full pl-9 pr-3 h-9 bg-[var(--bg-card)] border border-[var(--border-strong)] text-xs rounded-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] placeholder:text-[var(--text-faint)]"
+            className="w-full pl-9 pr-3 h-8 bg-[var(--bg-card)] border border-[var(--border-strong)] text-xs rounded-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] placeholder:text-[var(--text-faint)]"
           />
         </div>
       </div>
