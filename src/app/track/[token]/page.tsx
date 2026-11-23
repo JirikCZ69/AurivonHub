@@ -87,16 +87,16 @@ function OfferSection({ token, offer, onDecided }: { token: string; offer: Publi
     : { cls: 'bg-[#f6ecda] text-[#a8803f]', text: 'Čeká na vás' };
 
   return (
-    <section className={`${C.card} p-5 sm:p-6 space-y-4 ${pending ? 'ring-2 ring-[#d8b878]' : ''}`}>
+    <section className={`${C.card} p-4 sm:p-5 space-y-3.5 ${pending ? 'ring-2 ring-[#d8b878]' : ''}`}>
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className={`text-xl font-semibold ${C.ink}`} style={C.serif}>Nabídka opravy</h2>
-        <span className={`text-xs font-semibold px-3 py-1 rounded-[999px] ${badge.cls}`}>{badge.text}</span>
+        <h2 className={`text-lg sm:text-xl font-semibold ${C.ink}`} style={C.serif}>Nabídka opravy</h2>
+        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-[999px] ${badge.cls}`}>{badge.text}</span>
       </div>
-      {pending && <p className={`text-sm ${C.muted}`}>Podívejte se, co navrhujeme udělat a kolik to bude stát. Pustíme se do toho, až to schválíte.</p>}
+      {pending && <p className={`text-xs sm:text-sm ${C.muted}`}>Podívejte se, co navrhujeme udělat a kolik to bude stát. Pustíme se do toho, až to schválíte.</p>}
 
-      <ul className="divide-y divide-[#f1ebe0] rounded-[16px] border border-[#ece3d3] overflow-hidden">
+      <ul className="divide-y divide-[#f1ebe0] rounded-[14px] border border-[#ece3d3] overflow-hidden">
         {offer.polozky.map((i, idx) => (
-          <li key={idx} className="flex items-start justify-between gap-3 px-4 py-3 text-[15px] bg-white">
+          <li key={idx} className="flex items-start justify-between gap-3 px-3.5 py-2.5 text-sm bg-white">
             <span className={`min-w-0 break-words ${C.ink}`}>
               {i.popis}
               <span className={`block text-xs ${C.muted} mt-0.5`}>{i.typ === 'dil' ? 'díl' : 'práce'}{i.mnozstvi !== 1 ? ` · ${i.mnozstvi} × ${money(i.cena_kus, offer.mena)}` : ''}</span>
@@ -104,19 +104,19 @@ function OfferSection({ token, offer, onDecided }: { token: string; offer: Publi
             <span className={`whitespace-nowrap tabular-nums ${C.ink}`}>{money(i.mnozstvi * i.cena_kus, offer.mena)}</span>
           </li>
         ))}
-        <li className="flex items-center justify-between px-4 py-3.5 bg-[#fbf6ec]">
+        <li className="flex items-center justify-between px-3.5 py-3 bg-[#fbf6ec]">
           <span className={`text-sm font-semibold ${C.ink}`}>Celkem</span>
-          <span className={`text-xl font-semibold tabular-nums ${C.ink}`} style={C.serif}>{money(offer.celkem, offer.mena)}</span>
+          <span className={`text-lg sm:text-xl font-semibold tabular-nums ${C.ink}`} style={C.serif}>{money(offer.celkem, offer.mena)}</span>
         </li>
       </ul>
 
       {(offer.termin || offer.platnost_do) && (
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          {offer.termin && <div><span className={`block text-xs ${C.muted}`}>Hotovo zhruba</span><span className={C.ink}>{csDay(offer.termin)}</span></div>}
-          {offer.platnost_do && <div><span className={`block text-xs ${C.muted}`}>Nabídka platí</span><span className={C.ink}>do {csDay(offer.platnost_do)}</span></div>}
+        <div className="grid grid-cols-2 gap-2.5 text-xs sm:text-sm">
+          {offer.termin && <div><span className={`block text-[11px] sm:text-xs ${C.muted}`}>Hotovo zhruba</span><span className={C.ink}>{csDay(offer.termin)}</span></div>}
+          {offer.platnost_do && <div><span className={`block text-[11px] sm:text-xs ${C.muted}`}>Nabídka platí</span><span className={C.ink}>do {csDay(offer.platnost_do)}</span></div>}
         </div>
       )}
-      {offer.poznamka && <p className={`text-sm whitespace-pre-line leading-relaxed border-l-[3px] border-[#e2cfa6] pl-3 ${C.ink}`}>{offer.poznamka}</p>}
+      {offer.poznamka && <p className={`text-xs sm:text-sm whitespace-pre-line leading-relaxed border-l-[3px] border-[#e2cfa6] pl-3 ${C.ink}`}>{offer.poznamka}</p>}
 
       {offer.stav === 'SCHVALENO' && (
         <p className="flex items-start gap-2 text-sm text-[#4f8a66]"><CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" /> Děkujeme, nabídku jste schválili{offer.rozhodnuto ? ` ${new Date(offer.rozhodnuto).toLocaleString('cs-CZ')}` : ''}. Pustíme se do práce.</p>
@@ -253,9 +253,9 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   return shell(
     <>
       <header className="sticky top-0 z-30 bg-[#fffdf8]/90 backdrop-blur border-b border-[#ece3d3]">
-        <div className="max-w-xl mx-auto px-5 h-14 flex items-center justify-center">
+        <div className="max-w-xl mx-auto px-4 h-11 sm:h-12 flex items-center justify-center">
           <span 
-            className="text-lg sm:text-xl font-light uppercase tracking-[0.32em] text-[#2a251e]" 
+            className="text-base sm:text-lg font-light uppercase tracking-[0.32em] text-[#2a251e]" 
             style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', Georgia, serif" }}
           >
             Auri<em style={{ fontStyle: 'normal', color: '#a8803f' }}>v</em>on
@@ -263,23 +263,23 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         </div>
       </header>
 
-      <main className="max-w-xl mx-auto px-4 sm:px-5 py-6 space-y-5 pb-12">
+      <main className="max-w-xl mx-auto px-3.5 sm:px-5 py-3 sm:py-4 space-y-3 pb-8">
         {/* ÚVOD */}
-        <section className={`${C.card} p-6 text-center`}>
-          <div className="mx-auto w-36 h-36 sm:w-44 sm:h-44 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_6px_#fff,0_0_0_7px_#ece3d3,0_18px_40px_-18px_rgba(70,45,10,0.5)]">
+        <section className={`${C.card} p-4 sm:p-5 text-center`}>
+          <div className="mx-auto w-20 h-20 sm:w-24 sm:h-24 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_4px_#fff,0_0_0_5px_#ece3d3,0_10px_24px_-10px_rgba(70,45,10,0.45)]">
             {hero ? <button type="button" onClick={() => setActivePhoto(hero.url_cesta)} className="w-full h-full"><img src={hero.url_cesta} alt="" className="w-full h-full object-cover" /></button> : <Dial />}
           </div>
-          <p className={`mt-5 text-sm ${C.muted}`}>{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
-          <h1 className="tracking-normal text-[34px] leading-tight font-semibold mt-1" style={C.serif}>{title}</h1>
-          <div className={`mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-[999px] text-sm font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
-            {done ? <Check className="w-4 h-4" /> : <span className="w-2 h-2 rounded-[999px] bg-[#a8803f] animate-pulse" />}
+          <p className={`mt-2.5 text-xs sm:text-[13px] ${C.muted}`}>{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
+          <h1 className="tracking-normal text-2xl sm:text-[28px] leading-snug font-semibold mt-0.5" style={C.serif}>{title}</h1>
+          <div className={`mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-[999px] text-xs font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
+            {done ? <Check className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-[999px] bg-[#a8803f] animate-pulse" />}
             {STEPS[step - 1].now}
           </div>
           {(data.receivedAt || (!done && data.deadline)) && (
-            <div className={`mt-4 flex justify-center gap-6 text-sm ${C.muted}`}>
-              {data.receivedAt && <span>Přijato<b className={`block font-medium ${C.ink}`}>{csDay(data.receivedAt)}</b></span>}
-              {!done && data.deadline && <span>Hotovo zhruba<b className={`block font-medium ${C.ink}`}>{csDay(data.deadline)}</b></span>}
-              {done && data.completedAt && <span>Dokončeno<b className={`block font-medium ${C.ink}`}>{csDay(data.completedAt)}</b></span>}
+            <div className={`mt-2.5 flex flex-wrap justify-center items-center gap-x-4 gap-y-1 text-xs ${C.muted}`}>
+              {data.receivedAt && <span>Přijato: <b className={`font-semibold ${C.ink}`}>{csDay(data.receivedAt)}</b></span>}
+              {!done && data.deadline && <span>Termín: <b className={`font-semibold ${C.ink}`}>{csDay(data.deadline)}</b></span>}
+              {done && data.completedAt && <span>Dokončeno: <b className={`font-semibold ${C.ink}`}>{csDay(data.completedAt)}</b></span>}
             </div>
           )}
         </section>
@@ -289,53 +289,53 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         {/* SERVISNÍ ZÁZNAM (po dokončení) */}
         {data.hasProtocol && data.protocolUrl && (
           <a href={data.protocolUrl} target="_blank" rel="noreferrer"
-            className="block rounded-[22px] p-5 bg-gradient-to-br from-[#2f2a22] to-[#4a3f2e] text-[#f5ecdc] shadow-[0_18px_40px_-24px_rgba(40,25,5,0.7)] group">
+            className="block rounded-[20px] p-4 sm:p-5 bg-gradient-to-br from-[#2f2a22] to-[#4a3f2e] text-[#f5ecdc] shadow-[0_18px_40px_-24px_rgba(40,25,5,0.7)] group">
             <span className="text-xs text-[#e7c98d]">Hotovo</span>
             <span className="flex items-center justify-between gap-3 mt-1">
               <span>
-                <span className="block text-xl font-semibold text-white" style={C.serif}>Servisní záznam vašich hodinek</span>
-                <span className="block text-sm text-[#e9dfcc] mt-1">Co jsme udělali, jak teď jdou a jak se o ně starat.</span>
+                <span className="block text-lg sm:text-xl font-semibold text-white" style={C.serif}>Servisní záznam vašich hodinek</span>
+                <span className="block text-xs sm:text-sm text-[#e9dfcc] mt-1">Co jsme udělali, jak teď jdou a jak se o ně starat.</span>
               </span>
-              <span className="w-11 h-11 flex-shrink-0 rounded-[999px] bg-[#f3d79e] text-[#2a251e] flex items-center justify-center group-hover:translate-x-0.5 transition-transform"><ArrowRight className="w-5 h-5" /></span>
+              <span className="w-10 h-10 flex-shrink-0 rounded-[999px] bg-[#f3d79e] text-[#2a251e] flex items-center justify-center group-hover:translate-x-0.5 transition-transform"><ArrowRight className="w-4 h-4" /></span>
             </span>
           </a>
         )}
 
         {/* JAK TEĎ JDOU (po dokončení) */}
         {tg && r !== null && (
-          <section className={`${C.card} p-5 sm:p-6`}>
-            <h2 className="tracking-normal text-xl font-semibold" style={C.serif}>Jak teď jdou</h2>
-            <p className="text-[19px] leading-snug mt-2" style={C.serif}>
+          <section className={`${C.card} p-4 sm:p-5`}>
+            <h2 className="tracking-normal text-lg sm:text-xl font-semibold" style={C.serif}>Jak teď jdou</h2>
+            <p className="text-base sm:text-lg leading-snug mt-1.5" style={C.serif}>
               {Math.round(Math.abs(r)) === 0 ? <>Jdou <b className={C.gold}>prakticky přesně</b>.</>
                 : <>Za den se {r > 0 ? 'předběhnou' : 'opozdí'} zhruba o <b className={C.gold}>{sec(Math.round(Math.abs(r)))}</b>.</>}
             </p>
-            <div className="grid grid-cols-2 gap-2.5 mt-4">
+            <div className="grid grid-cols-2 gap-2.5 mt-3">
               {tg.amplitude !== null && (
-                <div className="rounded-[16px] border border-[#ece3d3] bg-white px-4 py-3"><span className={`block text-xs ${C.muted}`}>Síla chodu</span><b className="font-semibold">{tg.amplitude >= 250 ? 'silná a zdravá' : tg.amplitude >= 200 ? 'dobrá' : 'jemnější'}</b></div>
+                <div className="rounded-[14px] border border-[#ece3d3] bg-white px-3 py-2 text-xs sm:text-sm"><span className={`block text-[11px] ${C.muted}`}>Síla chodu</span><b className="font-semibold">{tg.amplitude >= 250 ? 'silná a zdravá' : tg.amplitude >= 200 ? 'dobrá' : 'jemnější'}</b></div>
               )}
               {tg.beatError !== null && (
-                <div className="rounded-[16px] border border-[#ece3d3] bg-white px-4 py-3"><span className={`block text-xs ${C.muted}`}>Tikání</span><b className="font-semibold">{tg.beatError <= 0.5 ? 'krásně rovnoměrné' : tg.beatError <= 1 ? 'rovnoměrné' : 'trochu nerovnoměrné'}</b></div>
+                <div className="rounded-[14px] border border-[#ece3d3] bg-white px-3 py-2 text-xs sm:text-sm"><span className={`block text-[11px] ${C.muted}`}>Tikání</span><b className="font-semibold">{tg.beatError <= 0.5 ? 'krásně rovnoměrné' : tg.beatError <= 1 ? 'rovnoměrné' : 'trochu nerovnoměrné'}</b></div>
               )}
             </div>
           </section>
         )}
 
         {/* PRŮBĚH */}
-        <section className={`${C.card} p-5 sm:p-6`}>
-          <h2 className="tracking-normal text-xl font-semibold mb-4" style={C.serif}>Kde právě jsou</h2>
+        <section className={`${C.card} p-4 sm:p-5`}>
+          <h2 className="tracking-normal text-lg sm:text-xl font-semibold mb-3" style={C.serif}>Kde právě jsou</h2>
           <ol className="relative">
             {STEPS.map((s, i) => {
               const n = i + 1, isDone = step > n || (done && n === 5), isNow = step === n && !done;
               return (
-                <li key={s.label} className="relative flex gap-4 pb-5 last:pb-0">
-                  {i < STEPS.length - 1 && <span className={`absolute left-[13px] top-8 bottom-0 w-0.5 ${step > n ? 'bg-[#a8c9b2]' : 'bg-[#ece3d3]'}`} aria-hidden />}
-                  <span className={`relative z-10 w-7 h-7 flex-shrink-0 rounded-[999px] flex items-center justify-center text-xs font-semibold ${
-                    isDone ? 'bg-[#e7f1e9] text-[#4f8a66]' : isNow ? 'bg-[#a8803f] text-white shadow-[0_0_0_5px_#f6ecda]' : 'bg-white border-2 border-[#ece3d3] text-[#b8ad9b]'}`}>
-                    {isDone ? <Check className="w-4 h-4" /> : n}
+                <li key={s.label} className="relative flex gap-3.5 pb-2.5 sm:pb-3.5 last:pb-0">
+                  {i < STEPS.length - 1 && <span className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step > n ? 'bg-[#a8c9b2]' : 'bg-[#ece3d3]'}`} aria-hidden />}
+                  <span className={`relative z-10 w-6 h-6 flex-shrink-0 rounded-[999px] flex items-center justify-center text-[11px] font-semibold ${
+                    isDone ? 'bg-[#e7f1e9] text-[#4f8a66]' : isNow ? 'bg-[#a8803f] text-white shadow-[0_0_0_4px_#f6ecda]' : 'bg-white border-2 border-[#ece3d3] text-[#b8ad9b]'}`}>
+                    {isDone ? <Check className="w-3.5 h-3.5" /> : n}
                   </span>
-                  <span className="pt-0.5">
-                    <span className={`block text-[15px] font-semibold ${isDone || isNow ? C.ink : 'text-[#b0a592]'}`}>{s.label}{isNow && <span className="ml-2 text-xs font-medium text-[#a8803f]">teď</span>}</span>
-                    <span className={`block text-sm ${isNow ? C.muted : 'text-[#b8ad9b]'}`}>{s.desc}</span>
+                  <span className="pt-0.5 min-w-0">
+                    <span className={`block text-sm sm:text-[15px] font-semibold leading-tight ${isDone || isNow ? C.ink : 'text-[#b0a592]'}`}>{s.label}{isNow && <span className="ml-2 text-[11px] font-medium text-[#a8803f]">teď</span>}</span>
+                    <span className={`block text-xs ${isNow ? C.muted : 'text-[#b8ad9b]'} mt-0.5`}>{s.desc}</span>
                   </span>
                 </li>
               );
@@ -345,11 +345,11 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
 
         {/* FOTKY */}
         {data.photos.length > 0 && (
-          <section className={`${C.card} p-5 sm:p-6`}>
-            <h2 className="tracking-normal text-xl font-semibold mb-3" style={C.serif}>Fotky z dílny</h2>
+          <section className={`${C.card} p-4 sm:p-5`}>
+            <h2 className="tracking-normal text-lg sm:text-xl font-semibold mb-2.5" style={C.serif}>Fotky z dílny</h2>
             <div className="grid grid-cols-3 gap-2">
               {data.photos.map((ph, idx) => (
-                <button key={idx} type="button" onClick={() => setActivePhoto(ph.url_cesta)} className="aspect-square rounded-[16px] overflow-hidden bg-[#f6ecda] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8803f]">
+                <button key={idx} type="button" onClick={() => setActivePhoto(ph.url_cesta)} className="aspect-square rounded-[14px] overflow-hidden bg-[#f6ecda] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#a8803f]">
                   <img src={ph.url_cesta} alt={`Fotka ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" />
                 </button>
               ))}
@@ -357,7 +357,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           </section>
         )}
 
-        <footer className="pt-8 pb-10 text-center space-y-2 border-t border-[#ece3d3]/80">
+        <footer className="pt-5 pb-8 text-center space-y-1.5 border-t border-[#ece3d3]/80">
           <p className="text-xs font-mono uppercase tracking-wider text-[#857b6c]">
             Zakázka č. {data.orderId}
           </p>
