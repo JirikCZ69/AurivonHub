@@ -176,7 +176,15 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
     try {
       document.documentElement.classList.remove('dark');
       document.documentElement.style.backgroundColor = '#f1e9dc';
-      if (document.body) document.body.style.backgroundColor = '#f1e9dc';
+      document.documentElement.style.position = 'static';
+      document.documentElement.style.overflowY = 'auto';
+      document.documentElement.style.height = 'auto';
+      if (document.body) {
+        document.body.style.backgroundColor = '#f1e9dc';
+        document.body.style.position = 'static';
+        document.body.style.overflowY = 'auto';
+        document.body.style.height = 'auto';
+      }
     } catch (e) {}
   }, []);
 
@@ -261,7 +269,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           <div className="mx-auto w-36 h-36 sm:w-44 sm:h-44 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_6px_#fff,0_0_0_7px_#ece3d3,0_18px_40px_-18px_rgba(70,45,10,0.5)]">
             {hero ? <button type="button" onClick={() => setActivePhoto(hero.url_cesta)} className="w-full h-full"><img src={hero.url_cesta} alt="" className="w-full h-full object-cover" /></button> : <Dial />}
           </div>
-          <p className={`mt-5 text-sm ${C.muted}`}>{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom</p>
+          <p className={`mt-5 text-sm ${C.muted}`}>{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
           <h1 className="tracking-normal text-[34px] leading-tight font-semibold mt-1" style={C.serif}>{title}</h1>
           <div className={`mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-[999px] text-sm font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
             {done ? <Check className="w-4 h-4" /> : <span className="w-2 h-2 rounded-[999px] bg-[#a8803f] animate-pulse" />}

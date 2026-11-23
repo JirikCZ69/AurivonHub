@@ -26,13 +26,36 @@ export const viewport: Viewport = {
 export default function TrackLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <style>{`
+        html, body {
+          position: static !important;
+          inset: auto !important;
+          width: 100% !important;
+          height: auto !important;
+          min-height: 100% !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          -webkit-overflow-scrolling: touch !important;
+          background-color: #f1e9dc !important;
+          overscroll-behavior-y: auto !important;
+          touch-action: pan-y !important;
+        }
+      `}</style>
       <script
         dangerouslySetInnerHTML={{
           __html: `
             try {
               document.documentElement.classList.remove('dark');
               document.documentElement.style.backgroundColor = '#f1e9dc';
-              if (document.body) document.body.style.backgroundColor = '#f1e9dc';
+              document.documentElement.style.position = 'static';
+              document.documentElement.style.overflowY = 'auto';
+              document.documentElement.style.height = 'auto';
+              if (document.body) {
+                document.body.style.backgroundColor = '#f1e9dc';
+                document.body.style.position = 'static';
+                document.body.style.overflowY = 'auto';
+                document.body.style.height = 'auto';
+              }
             } catch(e) {}
           `,
         }}
