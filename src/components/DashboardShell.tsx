@@ -12,7 +12,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     >
       {/* Physical Left Bezel Frame - Pushes content away from phone notch/edges on mobile */}
       <div 
-        className="flex-shrink-0 bg-[var(--bg-main)] border-r border-[var(--border-color)] lg:hidden z-30 relative transition-colors duration-200 bezel-frame"
+        className="flex-shrink-0 bg-[var(--bg-main)] lg:hidden z-30 relative transition-colors duration-200 bezel-frame"
         style={{
           width: 'max(2.5rem, env(safe-area-inset-left, 2.5rem))',
         }}
