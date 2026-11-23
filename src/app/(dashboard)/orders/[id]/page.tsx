@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, Save, ExternalLink, Wrench, DollarSign, 
-  Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, CheckCircle, Printer, Camera 
+  Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, CheckCircle, Printer, Camera, Copy 
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { RecordingPanel } from '@/components/RecordingPanel';
@@ -125,6 +125,19 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
   const handleRemoveDil = (index: number) => {
     setDilyList(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const [copiedTrack, setCopiedTrack] = useState(false);
+  const handleCopyTrackLink = async () => {
+    if (!order?.trackingToken) return;
+    const url = `https://track.aurivon.cz/track/${order.trackingToken}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Zkopírujte odkaz pro zákazníka:', url);
+    }
+    setCopiedTrack(true);
+    setTimeout(() => setCopiedTrack(false), 2000);
   };
   
   // Finance & Commerce
@@ -535,16 +548,36 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <ProtocolButton orderId={order.id} />
 
           {typZakazky !== 'Flip' && order.trackingToken && (
-            <a
-              href={`/track/${order.trackingToken}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 touch-manipulation min-w-[76px]"
-              title="Veřejný odkaz pro zákazníka"
-            >
-              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" /> 
-              <span>Sledování</span>
-            </a>
+            <div className="inline-flex items-stretch h-8 rounded-sm border border-[var(--border-color)] overflow-hidden shadow-sm flex-shrink-0">
+              <a
+                href={`https://track.aurivon.cz/track/${order.trackingToken}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 justify-center px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] sm:text-[11px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors flex items-center gap-1.5 touch-manipulation"
+                title="Otevřít veřejné sledování pro zákazníka"
+              >
+                <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" /> 
+                <span>Sledování</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyTrackLink}
+                className="px-2 border-l border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] sm:text-[11px] font-semibold tracking-[0.1em] uppercase text-[var(--text-main)] transition-colors flex items-center justify-center gap-1 touch-manipulation"
+                title="Kopírovat odkaz na sledování pro zákazníka (WhatsApp / SMS)"
+              >
+                {copiedTrack ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    <span className="text-emerald-500 font-mono">Zkopírováno</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[var(--text-faint)]" />
+                    <span className="hidden sm:inline text-[var(--text-faint)]">Kopírovat</span>
+                  </>
+                )}
+              </button>
+            </div>
           )}
 
           <button
