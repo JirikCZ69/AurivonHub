@@ -17,10 +17,25 @@ const PUBLIC_PREFIXES = [
   '/login', '/api/auth/', '/track/', '/api/track/', '/uploads/',
   '/api/media/public/', // podepsané odkazy pro Meta Graph API (HMAC + expirace ověřuje route)
 ];
-const PUBLIC_FILES = new Set(['/manifest.json', '/apple-touch-icon.png', '/favicon.ico']);
+const PUBLIC_FILES = new Set([
+  '/manifest.json', 
+  '/apple-touch-icon.png', 
+  '/favicon.ico', 
+  '/icon.png', 
+  '/apple-icon.png', 
+  '/logo.webp', 
+  '/logo.png',
+  '/favicon-16.webp', 
+  '/favicon-32.webp', 
+  '/favicon-48.webp', 
+  '/favicon-180.webp',
+  '/favicon-32.png'
+]);
 
 function isPublic(pathname: string): boolean {
-  return PUBLIC_FILES.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p));
+  if (PUBLIC_FILES.has(pathname)) return true;
+  if (/\.(ico|png|webp|svg)$/.test(pathname)) return true;
+  return PUBLIC_PREFIXES.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p));
 }
 
 export function proxy(request: NextRequest) {
