@@ -37,7 +37,7 @@ export function Sidebar() {
   ];
 
   return (
-    <aside className="w-52 sm:w-56 lg:w-60 short:w-14 bg-[var(--bg-card)] border-r border-[var(--border-color)] flex flex-col h-full flex-shrink-0 relative select-none">
+    <aside className="w-52 sm:w-56 lg:w-60 short:w-14 bg-[var(--bg-card)] border-l border-r border-[var(--border-color)] flex flex-col h-full flex-shrink-0 relative select-none">
       {/* Header / Brand */}
       <div className="h-12 sm:h-14 lg:h-16 short:h-12 flex items-center justify-center px-5 sm:px-7 short:px-0 border-b border-[var(--border-color)] flex-shrink-0">
         {/* Logotyp roztažený přes celou šířku menu — písmena rozložená rovnoměrně na každém displeji */}
