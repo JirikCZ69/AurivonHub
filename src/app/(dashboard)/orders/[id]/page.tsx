@@ -562,19 +562,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <button
                 type="button"
                 onClick={handleCopyTrackLink}
-                className="px-2 border-l border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] sm:text-[11px] font-semibold tracking-[0.1em] uppercase text-[var(--text-main)] transition-colors flex items-center justify-center gap-1 touch-manipulation"
-                title="Kopírovat odkaz na sledování pro zákazníka (WhatsApp / SMS)"
+                className="w-8 sm:w-9 border-l border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center touch-manipulation"
+                title={copiedTrack ? "Zkopírováno do schránky!" : "Kopírovat odkaz na sledování pro zákazníka"}
+                aria-label="Kopírovat odkaz na sledování"
               >
                 {copiedTrack ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                    <span className="text-emerald-500 font-mono">Zkopírováno</span>
-                  </>
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
                 ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-[var(--text-faint)]" />
-                    <span className="hidden sm:inline text-[var(--text-faint)]">Kopírovat</span>
-                  </>
+                  <Copy className="w-3.5 h-3.5 text-[var(--text-faint)] hover:text-[var(--text-main)]" />
                 )}
               </button>
             </div>
