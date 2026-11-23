@@ -205,9 +205,9 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
     <div className="min-h-screen w-full bg-[#f1e9dc] text-[#2a251e] relative"
       style={{ backgroundImage: 'radial-gradient(circle at 10% 0%, #f8f2e6 0, transparent 45%), radial-gradient(circle at 100% 100%, #e6d9c2 0, transparent 50%)', backgroundColor: '#f1e9dc', fontFamily: 'Inter, "Segoe UI", Helvetica, Arial, sans-serif' }}>
       <title>Aurivon Tracking</title>
-      <link rel="icon" type="image/webp" href="/logo.webp" />
-      <link rel="icon" type="image/webp" sizes="32x32" href="/favicon-32.webp" />
-      <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.webp" />
+      <link rel="icon" type="image/png" href="/icon.png" />
+      <link rel="shortcut icon" href="/favicon.ico" />
+      <link rel="apple-touch-icon" href="/apple-icon.png" />
       {/* Písma jen pro tuto veřejnou stránku (stejná jako na webu a v servisním záznamu). */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" precedence="default" />
@@ -246,19 +246,12 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
     <>
       <header className="sticky top-0 z-30 bg-[#fffdf8]/90 backdrop-blur border-b border-[#ece3d3]">
         <div className="max-w-xl mx-auto px-5 h-14 flex items-center justify-center">
-          <div className="flex items-center gap-2.5">
-            <img 
-              src="/logo.webp" 
-              alt="Aurivon Atelier" 
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shadow-[0_0_0_1px_rgba(184,150,106,0.35),0_0_12px_rgba(184,150,106,0.25)]" 
-            />
-            <span 
-              className="text-lg sm:text-xl font-light uppercase tracking-[0.32em] text-[#2a251e]" 
-              style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', Georgia, serif" }}
-            >
-              Auri<em style={{ fontStyle: 'normal', color: '#a8803f' }}>v</em>on
-            </span>
-          </div>
+          <span 
+            className="text-lg sm:text-xl font-light uppercase tracking-[0.32em] text-[#2a251e]" 
+            style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', Georgia, serif" }}
+          >
+            Auri<em style={{ fontStyle: 'normal', color: '#a8803f' }}>v</em>on
+          </span>
         </div>
       </header>
 

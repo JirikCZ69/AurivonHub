@@ -5,15 +5,12 @@ export const metadata: Metadata = {
   description: 'Sledování stavu zakázky v ateliéru Aurivon',
   icons: {
     icon: [
-      { url: '/logo.webp', type: 'image/webp' },
-      { url: '/favicon-32.webp', sizes: '32x32', type: 'image/webp' },
-      { url: '/favicon-16.webp', sizes: '16x16', type: 'image/webp' },
+      { url: '/icon.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico' },
     ],
     apple: [
-      { url: '/favicon-180.webp', sizes: '180x180', type: 'image/webp' },
-      { url: '/logo.webp', type: 'image/webp' },
+      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
     ],
-    shortcut: '/logo.webp',
   },
 };
 
