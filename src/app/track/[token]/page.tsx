@@ -173,20 +173,44 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    try {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.backgroundColor = '#f1e9dc';
+      if (document.body) document.body.style.backgroundColor = '#f1e9dc';
+    } catch (e) {}
+  }, []);
+
+  useEffect(() => {
     let alive = true;
+    document.title = 'Aurivon Tracking';
     fetch(`/api/track/${token}`, { cache: 'no-store' })
       .then(res => { if (!res.ok) throw new Error('Zakázka nebyla nalezena'); return res.json(); })
-      .then(json => { if (alive) { setData(json); setLoading(false); } })
+      .then(json => { 
+        if (alive) { 
+          setData(json); 
+          setLoading(false);
+          if (json?.brand || json?.model) {
+            const watchName = json.model && json.model.toLowerCase().startsWith((json.brand || '').toLowerCase()) 
+              ? json.model 
+              : `${json.brand} ${json.model}`.trim();
+            document.title = `Aurivon Tracking — ${watchName}`;
+          }
+        } 
+      })
       .catch(err => { if (alive) { setError(err.message); setLoading(false); } });
     return () => { alive = false; };
   }, [token, reloadKey]);
 
   const shell = (children: React.ReactNode) => (
-    <div className={`fixed inset-0 overflow-y-auto ${C.bg} ${C.ink} touch-pan-y overscroll-contain`}
-      style={{ backgroundImage: 'radial-gradient(circle at 10% 0%, #f8f2e6 0, transparent 45%), radial-gradient(circle at 100% 100%, #e6d9c2 0, transparent 50%)', fontFamily: 'Inter, "Segoe UI", Helvetica, Arial, sans-serif' }}>
-      {/* Písma jen pro tuto veřejnou stránku (stejná jako servisní záznam). */}
+    <div className="min-h-screen w-full bg-[#f1e9dc] text-[#2a251e] relative"
+      style={{ backgroundImage: 'radial-gradient(circle at 10% 0%, #f8f2e6 0, transparent 45%), radial-gradient(circle at 100% 100%, #e6d9c2 0, transparent 50%)', backgroundColor: '#f1e9dc', fontFamily: 'Inter, "Segoe UI", Helvetica, Arial, sans-serif' }}>
+      <title>Aurivon Tracking</title>
+      <link rel="icon" type="image/webp" href="/logo.webp" />
+      <link rel="icon" type="image/webp" sizes="32x32" href="/favicon-32.webp" />
+      <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.webp" />
+      {/* Písma jen pro tuto veřejnou stránku (stejná jako na webu a v servisním záznamu). */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" precedence="default" />
       {children}
     </div>
   );
@@ -220,10 +244,21 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
 
   return shell(
     <>
-      <header className="sticky top-0 z-30 bg-[#fffdf8]/85 backdrop-blur border-b border-[#ece3d3]">
-        <div className="max-w-xl mx-auto px-5 h-14 flex items-center justify-between">
-          <span className="text-[15px] tracking-[0.32em]" style={C.serif}>AURIVON</span>
-          <span className={`text-xs ${C.muted}`}>Zakázka č. {data.orderId}</span>
+      <header className="sticky top-0 z-30 bg-[#fffdf8]/90 backdrop-blur border-b border-[#ece3d3]">
+        <div className="max-w-xl mx-auto px-5 h-14 flex items-center justify-center">
+          <div className="flex items-center gap-2.5">
+            <img 
+              src="/logo.webp" 
+              alt="Aurivon Atelier" 
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shadow-[0_0_0_1px_rgba(184,150,106,0.35),0_0_12px_rgba(184,150,106,0.25)]" 
+            />
+            <span 
+              className="text-lg sm:text-xl font-light uppercase tracking-[0.32em] text-[#2a251e]" 
+              style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', Georgia, serif" }}
+            >
+              Auri<em style={{ fontStyle: 'normal', color: '#a8803f' }}>v</em>on
+            </span>
+          </div>
         </div>
       </header>
 
@@ -321,7 +356,14 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           </section>
         )}
 
-        <p className={`text-center text-xs ${C.muted} pt-2`}>Aurivon Atelier · hodinářský ateliér · Česká republika</p>
+        <footer className="pt-8 pb-10 text-center space-y-2 border-t border-[#ece3d3]/80">
+          <p className="text-xs font-mono uppercase tracking-wider text-[#857b6c]">
+            Zakázka č. {data.orderId}
+          </p>
+          <p className="text-[11px] uppercase tracking-widest text-[#a49987]">
+            Aurivon Atelier &bull; Hodinářský ateliér &bull; Česká republika
+          </p>
+        </footer>
       </main>
 
       {activePhoto && (
