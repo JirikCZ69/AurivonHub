@@ -291,22 +291,22 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
 
       <main className={`w-full max-w-xl mx-auto px-3.5 sm:px-5 ${
         lockScroll 
-          ? 'flex-1 min-h-0 flex flex-col justify-between py-2 sm:py-2.5 gap-2 sm:gap-2.5 overflow-hidden' 
+          ? 'flex-1 flex flex-col justify-center py-2 sm:py-3 space-y-2.5 sm:space-y-3 overflow-hidden' 
           : 'py-4 sm:py-6 space-y-4 pb-12 flex-1'
       }`}>
         {/* ÚVOD */}
-        <section className={`${C.card} flex-shrink-0 ${lockScroll ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5'} text-center`}>
-          <div className={`mx-auto ${lockScroll ? 'w-14 h-14 sm:w-16 sm:h-16' : 'w-20 h-20 sm:w-24 sm:h-24'} rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_3px_#fff,0_0_0_4px_#ece3d3,0_8px_18px_-8px_rgba(70,45,10,0.4)]`}>
+        <section className={`${C.card} flex-shrink-0 p-3.5 sm:p-4 text-center`}>
+          <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_3px_#fff,0_0_0_4px_#ece3d3,0_8px_18px_-8px_rgba(70,45,10,0.4)]">
             {hero ? <button type="button" onClick={() => setActivePhoto(hero.url_cesta)} className="w-full h-full"><img src={hero.url_cesta} alt="" className="w-full h-full object-cover" /></button> : <Dial />}
           </div>
-          <p className={`${lockScroll ? 'mt-1.5 text-xs' : 'mt-2.5 text-xs sm:text-[13px]'} ${C.muted}`}>{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
-          <h1 className={`tracking-normal ${lockScroll ? 'text-lg sm:text-xl' : 'text-2xl sm:text-[28px]'} leading-snug font-semibold mt-0.5`} style={C.serif}>{title}</h1>
-          <div className={`${lockScroll ? 'mt-1.5 px-2.5 py-0.5 text-[11px]' : 'mt-2.5 px-3 py-1 text-xs'} inline-flex items-center gap-1.5 rounded-[999px] font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
+          <p className="mt-2 text-xs sm:text-[13px] text-[#857b6c]">{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
+          <h1 className="tracking-normal text-xl sm:text-2xl leading-snug font-semibold mt-0.5" style={C.serif}>{title}</h1>
+          <div className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[999px] text-xs font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
             {done ? <Check className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-[999px] bg-[#a8803f] animate-pulse" />}
             {STEPS[step - 1].now}
           </div>
           {(data.receivedAt || (!done && data.deadline)) && (
-            <div className={`${lockScroll ? 'mt-1 text-[11px]' : 'mt-2.5 text-xs'} flex flex-wrap justify-center items-center gap-x-3 gap-y-0.5 ${C.muted}`}>
+            <div className="mt-1.5 flex flex-wrap justify-center items-center gap-x-3.5 gap-y-0.5 text-xs text-[#857b6c]">
               {data.receivedAt && <span>Přijato: <b className={`font-semibold ${C.ink}`}>{csDay(data.receivedAt)}</b></span>}
               {!done && data.deadline && <span>Termín: <b className={`font-semibold ${C.ink}`}>{csDay(data.deadline)}</b></span>}
               {done && data.completedAt && <span>Dokončeno: <b className={`font-semibold ${C.ink}`}>{csDay(data.completedAt)}</b></span>}
@@ -350,29 +350,28 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
           </section>
         )}
 
-        {/* PRŮBĚH - PROTAŽENÝ PŘES CELÝ DISPLEJ */}
-        <section className={`${C.card} ${lockScroll ? 'flex-1 min-h-0 flex flex-col justify-between p-3.5 sm:p-4' : 'p-4 sm:p-5'}`}>
-          <h2 className={`flex-shrink-0 tracking-normal ${lockScroll ? 'text-base mb-1.5 sm:mb-2' : 'text-lg sm:text-xl mb-3'} font-semibold`} style={C.serif}>Kde právě jsou</h2>
-          <ol className={`relative ${lockScroll ? 'flex-1 min-h-0 flex flex-col justify-between py-1' : 'space-y-3'}`}>
-            {/* Spojovací linka na pozadí */}
-            <div className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-[#ece3d3]" aria-hidden>
-              <div 
-                className="w-full bg-[#a8c9b2] transition-all duration-500" 
-                style={{ height: `${Math.min(100, Math.max(0, ((step - 1) / (STEPS.length - 1)) * 100))}%` }} 
-              />
-            </div>
+        {/* PRŮBĚH */}
+        <section className={`${C.card} p-3.5 sm:p-4`}>
+          <h2 className="tracking-normal text-base sm:text-lg font-semibold mb-2 sm:mb-2.5" style={C.serif}>Kde právě jsou</h2>
+          <ol className="relative">
             {STEPS.map((s, i) => {
               const n = i + 1, isDone = step > n || (done && n === 5), isNow = step === n && !done;
               return (
-                <li key={s.label} className={`relative z-10 flex gap-2.5 sm:gap-3 items-center ${!lockScroll ? 'pb-2 sm:pb-3 last:pb-0' : ''}`}>
-                  <span className={`w-6 h-6 flex-shrink-0 rounded-[999px] flex items-center justify-center text-[11px] font-semibold transition-all ${
-                    isDone ? 'bg-[#e7f1e9] text-[#4f8a66] ring-2 ring-[#fffdf8]' : isNow ? 'bg-[#a8803f] text-white shadow-[0_0_0_3.5px_#f6ecda] ring-2 ring-[#fffdf8]' : 'bg-[#fffdf8] border-2 border-[#ece3d3] text-[#b8ad9b]'}`}>
+                <li key={s.label} className="relative flex gap-3 pb-2.5 sm:pb-3 last:pb-0">
+                  {i < STEPS.length - 1 && (
+                    <span 
+                      className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step > n ? 'bg-[#a8c9b2]' : 'bg-[#ece3d3]'}`} 
+                      aria-hidden 
+                    />
+                  )}
+                  <span className={`relative z-10 w-6 h-6 flex-shrink-0 rounded-[999px] flex items-center justify-center text-[11px] font-semibold transition-all ${
+                    isDone ? 'bg-[#e7f1e9] text-[#4f8a66]' : isNow ? 'bg-[#a8803f] text-white shadow-[0_0_0_3.5px_#f6ecda]' : 'bg-white border-2 border-[#ece3d3] text-[#b8ad9b]'}`}>
                     {isDone ? <Check className="w-3.5 h-3.5" /> : n}
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="pt-0.5 min-w-0 flex-1">
                     <span className={`block text-xs sm:text-[14px] font-semibold leading-tight ${isDone || isNow ? C.ink : 'text-[#b0a592]'}`}>
                       {s.label}
-                      {isNow && <span className="ml-1.5 text-[10px] sm:text-[11px] font-medium text-[#a8803f] uppercase tracking-wider bg-[#f6ecda] px-1.5 py-0.5 rounded-[999px]">teď</span>}
+                      {isNow && <span className="ml-2 text-[10px] sm:text-[11px] font-medium text-[#a8803f] uppercase tracking-wider bg-[#f6ecda] px-1.5 py-0.5 rounded-[999px]">teď</span>}
                     </span>
                     <span className={`block text-[11px] sm:text-xs ${isNow ? C.muted : 'text-[#b8ad9b]'} leading-tight mt-0.5`}>
                       {s.desc}
