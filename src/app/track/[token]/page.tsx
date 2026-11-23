@@ -210,7 +210,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   }, [token, reloadKey]);
 
   const shell = (children: React.ReactNode) => (
-    <div className="min-h-screen w-full bg-[#f1e9dc] text-[#2a251e] relative"
+    <div className="min-h-screen w-full bg-[#f1e9dc] text-[#2a251e] relative touch-pan-y"
       style={{ backgroundImage: 'radial-gradient(circle at 10% 0%, #f8f2e6 0, transparent 45%), radial-gradient(circle at 100% 100%, #e6d9c2 0, transparent 50%)', backgroundColor: '#f1e9dc', fontFamily: 'Inter, "Segoe UI", Helvetica, Arial, sans-serif' }}>
       <title>Aurivon Tracking</title>
       <link rel="icon" type="image/png" href="/icon.png" />

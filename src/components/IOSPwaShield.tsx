@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 /**
  * iOS / Safari PWA shield & Instant Luminous Touch Feedback.
@@ -9,7 +10,14 @@ import { useEffect } from 'react';
  * - Eliminates dropped taps by keeping event handling uncancelled on interactive elements.
  */
 export function IOSPwaShield() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    // CRITICAL: Never intercept touch events on public customer tracking pages
+    if (pathname?.startsWith('/track')) {
+      return;
+    }
+
     let touchStartY = 0;
     let touchStartX = 0;
 
@@ -96,7 +104,11 @@ export function IOSPwaShield() {
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
     };
-  }, []);
+  }, [pathname]);
+
+  if (pathname?.startsWith('/track')) {
+    return null;
+  }
 
   return null;
 }
