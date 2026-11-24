@@ -1,5 +1,12 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    if (!process.env.AUTH_SECRET) {
+      console.error('[AUTH] AUTH_SECRET není nastaven v .env.local — přihlášení nebude fungovat.');
+    }
+
+    // Testovací Hub: bez plánovače, úklidu a zpracování záznamů (nesmí zasáhnout ostrá data).
+    if (process.env.HUB_BACKGROUND_JOBS === 'off') return;
+
     const { runStartupSweeper } = await import('@/lib/startupSweeper');
     runStartupSweeper()
       .catch((err) => console.error('[INSTRUMENTATION] Startup sweeper error:', err))
@@ -14,9 +21,5 @@ export async function register() {
         const { startIngest } = await import('@/lib/ingestQueue');
         startIngest().catch(err => console.error('[INSTRUMENTATION] Ingest start error:', err));
       });
-
-    if (!process.env.AUTH_SECRET) {
-      console.error('[AUTH] AUTH_SECRET není nastaven v .env.local — přihlášení nebude fungovat.');
-    }
   }
 }

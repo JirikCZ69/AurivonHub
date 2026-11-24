@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 
 /** Kořen pracovních složek zakázek. Rozložené na části kvůli Turbopack AST analýze. */
-export const workspaceBase = () => ['C:', 'Aurivon', 'Workspace'].join(path.sep);
+export const workspaceBase = () =>
+  path.normalize(/*turbopackIgnore: true*/ process.env.AURIVON_WORKSPACE_ROOT || ['C:', 'Aurivon', 'Workspace'].join(path.sep));
 
 /** ASCII slug bez diakritiky: „Prim Šupina" → „prim-supina". Nikdy neobsahuje oddělovače cest. */
 export function orderSlug(znacka: string | null | undefined, model: string | null | undefined): string {

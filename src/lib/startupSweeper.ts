@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
+import { workspaceBase } from '@/lib/workspace';
 
 export interface RecoveryReport {
   recoveredAssets: number;
@@ -9,7 +10,7 @@ export interface RecoveryReport {
   timestamp: string;
 }
 
-export async function runStartupSweeper(workspacePath = 'C:\\Aurivon\\Workspace'): Promise<RecoveryReport> {
+export async function runStartupSweeper(workspacePath = workspaceBase()): Promise<RecoveryReport> {
   const details: string[] = [];
   let recoveredAssets = 0;
   let cleanedTempFiles = 0;

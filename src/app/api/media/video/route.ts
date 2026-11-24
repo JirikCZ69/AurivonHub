@@ -3,12 +3,13 @@ import prisma from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
 import { isInside, streamFile } from '@/lib/videoStream';
+import { workspaceBase } from '@/lib/workspace';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 // Rozložené na části, aby se Turbopack nepokoušel bundlovat externí složky Windows.
-const workspaceRoot = () => ['C:', 'Aurivon', 'Workspace'].join(path.sep);
+const workspaceRoot = workspaceBase;
 const uploadsRoot = () => path.join(process.cwd(), 'public', 'uploads');
 
 /** Přehrání videa v Hubu (za přihlášením). ?assetId=… nebo ?path=… (jen uvnitř Workspace/uploads). */
