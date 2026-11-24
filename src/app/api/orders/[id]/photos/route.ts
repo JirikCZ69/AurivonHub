@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import fs from 'fs/promises';
 import path from 'path';
+import sharp from 'sharp';
 import { nextPhotoSlot } from '@/lib/photoSlot';
 import { syncToWeb } from '@/lib/eshopSync';
 import { isRequestAuthorized } from '@/lib/auth';
@@ -53,6 +54,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (file.size > MAX_PHOTO_BYTES) throw new UploadError(`${file.name}: překračuje ${MAX_PHOTO_BYTES / 1024 / 1024} MB`, 413);
       return { file, filename: randomName('photo', safeExtension(file.name, PHOTO_EXT)) };
     });
+
+    // Soubor musí být opravdu obrázek. HEIC z iPhonu knihovna číst neumí, ten se jen uloží.
+    for (const { file, filename } of prepared) {
+      if (/\.hei[cf]$/i.test(filename)) continue;
+      const readable = await sharp(Buffer.from(await file.arrayBuffer())).metadata().then(m => Boolean(m.width), () => false);
+      if (!readable) throw new UploadError(`${file.name}: soubor není čitelná fotka`);
+    }
 
     const created = [];
     for (const { file, filename } of prepared) {

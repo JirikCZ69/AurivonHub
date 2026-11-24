@@ -40,7 +40,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     const mean = (k: 'd' | 'a' | 'b') => { const v = readings.map(r => r[k]).filter((x): x is number => x !== null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
 
     // Interní jméno „Interní Flip" zákazníkovi nikdy neukazujeme.
-    const customerName = order.zakaznik?.jmeno && order.zakaznik.jmeno !== 'Interní Flip' ? order.zakaznik.jmeno : null;
+    // Ven jde jen křestní jméno pro pozdrav; příjmení veřejná stránka nepotřebuje.
+    const customerName = order.zakaznik?.jmeno && order.zakaznik.jmeno !== 'Interní Flip' ? order.zakaznik.jmeno.trim().split(/\s+/)[0] : null;
     // Oslovení v 5. pádě („Dobrý den, Ado"); '' = jméno není osobní (pozdrav bez jména).
     const greeting = greetingName(stored);
 
