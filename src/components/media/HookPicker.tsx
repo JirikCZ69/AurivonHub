@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { Bot, Cpu } from 'lucide-react';
 
 /** Hook z fáze 2 (viz src/lib/videoAI.ts → ReelHook). */
@@ -21,6 +22,22 @@ export function parseHooks(json: string | null | undefined): { stored: StoredHoo
 }
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Náhled ve smyčce; hraje jen když je vidět a uživatel si nevypnul animace. */
+function HookClip({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) el.play().catch(() => { /* prohlížeč přehrání nepovolil, zůstane první snímek */ });
+      else el.pause();
+    }, { threshold: 0.25 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [src]);
+  return <video ref={ref} src={src} className="absolute inset-0 w-full h-full object-cover" muted loop playsInline preload="metadata" />;
+}
 
 /**
  * 3 kandidáti na úvodní záběr: náhled ve smyčce, skóre, důvod, návrh textu.
@@ -68,11 +85,7 @@ export function HookPicker({ json, selected, current = null, disabled, onPick }:
             >
               <div className="relative h-28 sm:h-32 bg-black">
                 {h.clip ? (
-                  <video
-                    src={`/api/media/video?path=${encodeURIComponent(h.clip)}`}
-                    className="absolute inset-0 w-full h-full object-cover"
-                    autoPlay muted loop playsInline preload="metadata"
-                  />
+                  <HookClip src={`/api/media/video?path=${encodeURIComponent(h.clip)}`} />
                 ) : (
                   <span className="absolute inset-0 flex items-center justify-center text-[9px] text-zinc-500">bez náhledu</span>
                 )}
