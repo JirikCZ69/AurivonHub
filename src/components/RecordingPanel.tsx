@@ -183,7 +183,8 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
             {files.length > 0 && (
               <ul className="divide-y divide-[var(--border-color)] border border-[var(--border-color)]">
                 {files.map(f => {
-                  const fs = STAV[f.stav] ?? STAV.UPLOADED;
+                  const archived = f.stav === 'FAILED' && f.chyba?.startsWith('Originál smazán');
+                  const fs = archived ? { label: 'Archivováno', cls: STAV.UPLOADED.cls } : STAV[f.stav] ?? STAV.UPLOADED;
                   const fKey = `file:${f.id}`;
                   return (
                     <li key={f.id} className="p-2 space-y-1">
@@ -203,7 +204,7 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
                       {f.stav === 'UPLOADING' && (
                         <p className="text-[10px] text-[var(--text-faint)]">Nedokončeno.</p>
                       )}
-                      {f.chyba && <p className="text-[10px] text-red-400 break-words">{f.chyba}</p>}
+                      {f.chyba && <p className={`text-[10px] break-words ${archived ? 'text-[var(--text-muted)]' : 'text-red-400'}`}>{f.chyba}</p>}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {others.length > 0 && (
                           <select

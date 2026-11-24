@@ -37,8 +37,9 @@ export async function runStartupSweeper({ workspacePath = workspaceBase(), minAg
       await prisma.marketingAsset.update({
         where: { id: asset.id },
         data: {
-          stav: 'PENDING', // Reset to PENDING so it can be re-run
-          chyba_zprava: 'Úloha byla přerušena pádem/restartem serveru. Automaticky obnoveno na PENDING.'
+          // Přerušený přestřih: předchozí hotové video zůstává ke schválení.
+          stav: asset.video_cesta ? 'READY_FOR_REVIEW' : 'PENDING',
+          chyba_zprava: 'Střih přerušil restart Hubu. Spusťte ho prosím znovu.'
         }
       });
 

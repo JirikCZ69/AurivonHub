@@ -8,9 +8,9 @@ Kód: `src/lib/eshopSync.ts`. Kořen webu určuje `STATIC_SITE_INVENTORY_PATH`, 
 | Soubor | Obsah |
 |---|---|
 | `assets/data/inventory.json`, `assets/js/inventory.js` | katalog hodinek |
-| `assets/img/watches/watch_<id>[_n].jpg` | fotky bez EXIF (bez polohy), nejvýš 2400 px |
+| `assets/img/watches/watch_<id>.jpg` | fotky bez EXIF (bez polohy), nejvýš 2400 px |
 | `assets/img/watches/*.jpg.src` | značka verze originálu, aby se fotka nevyráběla znovu |
-| `assets/data/tracking.json`, `assets/data/tracking_data.js`, `assets/js/tracking_data.js` | vždy prázdné; osobní údaje a tokeny na web nesmí |
+| `assets/data/tracking.json`, `assets/data/tracking_data.js`, `assets/js/tracking_data.js` | Hub je při každé synchronizaci smaže; osobní údaje a tokeny na web nesmí |
 
 ## Položka katalogu
 `id, brand, brandLabel, name, year, price, currency, condition, status, badge, image, images, desc_en, desc_cs, specs`

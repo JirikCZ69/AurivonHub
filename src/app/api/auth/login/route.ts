@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Server nemá nastavený AUTH_SECRET (.env.local).' }, { status: 500 });
   }
 
-  const throttleKey = clientIp(request);
+  const throttleKey = `${request.headers.has('cf-connecting-ip') ? 'cf' : 'lan'}:${clientIp(request)}`;
   const throttle = loginThrottle(throttleKey);
   if (throttle.blocked) {
     return NextResponse.json({ error: `Příliš mnoho pokusů. Zkuste to znovu za ${Math.ceil(throttle.retryAfterS / 60)} min.` }, { status: 429 });

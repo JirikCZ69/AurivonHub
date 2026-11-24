@@ -38,6 +38,11 @@ describe('přihlášení', () => {
   it('poškozená cookie je nepřihlášeno, ne chyba', () => {
     expect(isRequestAuthorized(new Request('http://x', { headers: { cookie: `${SESSION_COOKIE}=%E0%A4%A` } }))).toBe(false);
   });
+  it('pokusy z internetu nezablokují přihlášení z dílny', () => {
+    for (let i = 0; i < 60; i++) registerLoginFailure(`cf:${i}`);
+    expect(loginThrottle('cf:nova').blocked).toBe(true);
+    expect(loginThrottle('lan:nova').blocked).toBe(false);
+  });
   it('limit platí pro adresu i celkem', () => {
     for (let i = 0; i < 5; i++) registerLoginFailure('a');
     expect(loginThrottle('a').blocked).toBe(true);

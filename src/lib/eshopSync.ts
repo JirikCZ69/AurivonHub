@@ -61,6 +61,9 @@ function resolveWebTargets(): WebTargets | null {
   };
 }
 
+/** Roky u starších zakázek, které nemají vyplněné eshop_rok (Hub pro něj nemá pole). */
+const LEGACY_YEARS: Record<number, string> = { 8: '1973', 9: 'cca 1978', 10: 'cca 1962', 20: 'cca 1955', 21: 'cca 1970' };
+
 const formatPrice = (price: number | null) =>
   price ? Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : 'Na dotaz';
 
@@ -140,7 +143,9 @@ async function runSync(): Promise<SyncResult> {
       const imageList: string[] = [];
 
       if (photos.length > 0 && watchImgDir) {
-        const cover = photos.find(f => f.typ === 'titulni') || photos[0];
+        // HEIC prohlížeče ani knihovna na obrázky neotevřou, na web jde nejbližší jiná fotka.
+        const usable = photos.filter(f => !/\.hei[cf]$/i.test(f.url_cesta));
+        const cover = usable.find(f => f.typ === 'titulni') || usable[0] || photos[0];
         const hubPhotoPath = path.join(process.cwd(), 'public', ...cover.url_cesta.replace(/^[/\\]+/, '').split(/[/\\]/));
         const webFilename = `watch_${order.id}.jpg`;
         const webPhotoPath = path.join(watchImgDir, webFilename);
@@ -159,7 +164,7 @@ async function runSync(): Promise<SyncResult> {
         imageList.push(`assets/img/watches/watch_${order.id}.jpg?v=${Math.round(fsSync.statSync(oldPhoto).mtimeMs).toString(36)}`);
       }
 
-      const year = order.eshop_rok || '';
+      const year = order.eshop_rok || LEGACY_YEARS[order.id] || '';
       const watchName = (order.znacka && order.model && (order.model.toLowerCase().startsWith(order.znacka.toLowerCase()) || order.model.toLowerCase().startsWith('king seiko')))
         ? order.model
         : `${order.znacka || ''} ${order.model || ''}`.trim();

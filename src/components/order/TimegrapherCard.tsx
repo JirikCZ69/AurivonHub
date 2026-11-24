@@ -29,15 +29,15 @@ export function TimegrapherCard({ tgIn, tgOut, phase, onPhase, onChange }: {
 
       {/* Vstupní vs. výstupní měření */}
       <div className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm" role="tablist" aria-label="Fáze měření">
-        {([['in', 'Vstup (příjem)', tgIn], ['out', 'Výstup (po seřízení)', tgOut]] as const).map(([phase, label, rec]) => (
+        {([['in', 'Vstup (příjem)', tgIn], ['out', 'Výstup (po seřízení)', tgOut]] as const).map(([p, label, rec]) => (
           <button
-            key={phase}
+            key={p}
             type="button"
             role="tab"
-            aria-selected={phase === phase}
-            onClick={() => onPhase(phase)}
+            aria-selected={phase === p}
+            onClick={() => onPhase(p)}
             className={`h-7 text-[9.5px] uppercase tracking-wider font-semibold rounded-sm transition-colors flex items-center justify-center gap-1.5 touch-manipulation ${
-              phase === phase ? 'bg-[var(--bg-card)] text-[var(--text-main)] shadow-sm border border-[var(--border-strong)]' : 'text-[var(--text-faint)] hover:text-[var(--text-main)]'
+              phase === p ? 'bg-[var(--bg-card)] text-[var(--text-main)] shadow-sm border border-[var(--border-strong)]' : 'text-[var(--text-faint)] hover:text-[var(--text-main)]'
             }`}
           >
             {label}

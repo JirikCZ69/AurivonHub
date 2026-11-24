@@ -117,11 +117,12 @@ export function sessionCookieOptions(request: Request) {
  */
 const MAX_PER_KEY = 5;
 const MAX_TOTAL = 50;
-const TOTAL_KEY = '*';
+// Pokusy z internetu (klíč „cf:“) nesmí zablokovat majitele v dílně nebo přes Tailscale.
+const totalKey = (key: string) => (key.startsWith('cf:') ? '*cf' : '*lan');
 const attempts = new Map<string, { count: number; until: number }>();
 export function loginThrottle(key: string): { blocked: boolean; retryAfterS: number } {
   const now = Date.now();
-  for (const [k, max] of [[key, MAX_PER_KEY], [TOTAL_KEY, MAX_TOTAL]] as const) {
+  for (const [k, max] of [[key, MAX_PER_KEY], [totalKey(key), MAX_TOTAL]] as const) {
     const rec = attempts.get(k);
     if (rec && rec.until > now && rec.count >= max) return { blocked: true, retryAfterS: Math.ceil((rec.until - now) / 1000) };
   }
@@ -130,7 +131,7 @@ export function loginThrottle(key: string): { blocked: boolean; retryAfterS: num
 export function registerLoginFailure(key: string) {
   const now = Date.now();
   for (const [k, rec] of attempts) if (rec.until < now) attempts.delete(k);
-  for (const k of [key, TOTAL_KEY]) {
+  for (const k of [key, totalKey(key)]) {
     const rec = attempts.get(k);
     attempts.set(k, { count: (rec?.count ?? 0) + 1, until: rec?.until ?? now + 15 * 60_000 });
   }

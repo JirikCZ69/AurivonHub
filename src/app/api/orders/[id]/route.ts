@@ -153,7 +153,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
     const order = await prisma.zakazka.findUnique({
       where: { id },
-      select: { zakaznik_id: true, ebay_stav: true, ebayItemId: true, aukro_vystaveno: true, aukro_stazeno_kdy: true, dily: true },
+      select: { stav: true, zakaznik_id: true, ebay_stav: true, ebayItemId: true, aukro_vystaveno: true, aukro_stazeno_kdy: true, dily: true },
     });
     if (!order) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
     // Smazáním by zmizela jediná stopa po živém inzerátu (hrozí prodej hodinek, které Hub nezná).
@@ -165,9 +165,13 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     }
 
     await prisma.$transaction(async (tx) => {
-      // Vydané díly se vrátí na sklad.
-      for (const d of order.dily) {
-        await tx.dil.update({ where: { id: d.dil_id }, data: { skladem: { increment: d.mnozstvi } } });
+      // U rozpracované zakázky se vydané díly vrátí na sklad; u hotové jsou už v hodinkách.
+      const state = normalizeOrderState(order.stav);
+      const finished = state === 'Na prodej' || CLOSED_STATES.some(s => s === state);
+      if (!finished) {
+        for (const d of order.dily) {
+          await tx.dil.update({ where: { id: d.dil_id }, data: { skladem: { increment: d.mnozstvi } } });
+        }
       }
       await tx.zakazkaDil.deleteMany({ where: { zakazka_id: id } });
       await tx.fotka.deleteMany({ where: { zakazka_id: id } });

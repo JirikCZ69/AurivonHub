@@ -82,6 +82,14 @@ describe('díly a mazání zakázky', () => {
     expect((await orderDelete(json('DELETE', {}), ctx(o.id))).status).toBe(200);
     expect((await prisma.dil.findUniqueOrThrow({ where: { id: dil.id } })).skladem).toBe(3);
   });
+  it('smazání hotové zakázky díly nevrací (jsou už v hodinkách)', async () => {
+    const o = await order();
+    const dil = await prisma.dil.create({ data: { nazev: 'Těsnění', skladem: 3 } as never });
+    await assign(json('POST', { partId: dil.id, orderId: o.id, quantity: 1 }));
+    await prisma.zakazka.update({ where: { id: o.id }, data: { stav: 'Hotovo' } });
+    expect((await orderDelete(json('DELETE', {}), ctx(o.id))).status).toBe(200);
+    expect((await prisma.dil.findUniqueOrThrow({ where: { id: dil.id } })).skladem).toBe(2);
+  });
   it('souběžné vydání nepošle sklad do mínusu', async () => {
     const o = await order();
     const dil = await prisma.dil.create({ data: { nazev: 'Osa', skladem: 1 } as never });
