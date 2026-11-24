@@ -2,13 +2,12 @@
 
 import React from 'react';
 import { Check } from 'lucide-react';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 
 export interface PickerPhoto {
   id: number;
   url_cesta: string;
 }
-
-export const isJpeg = (p: PickerPhoto) => /\.jpe?g$/i.test(p.url_cesta);
 
 /** Výběr z kandidati_json karuselu ({ photoIds }); bez výběru null. */
 export function selectionFromJson(json: string | null | undefined): number[] | null {
@@ -34,7 +33,7 @@ export function PhotoPicker({
   disabled?: boolean;
 }) {
   const toggle = (p: PickerPhoto) => {
-    if (disabled || !isJpeg(p)) return;
+    if (disabled || !isCarouselPhoto(p)) return;
     if (selected.includes(p.id)) onChange(selected.filter(id => id !== p.id));
     else if (selected.length < max) onChange([...selected, p.id]);
   };
@@ -44,7 +43,7 @@ export function PhotoPicker({
       {photos.map((p, i) => {
         const order = selected.indexOf(p.id);
         const on = order !== -1;
-        const usable = isJpeg(p);
+        const usable = isCarouselPhoto(p);
         return (
           <button
             key={p.id}
@@ -52,8 +51,8 @@ export function PhotoPicker({
             onClick={() => toggle(p)}
             disabled={disabled || !usable}
             aria-pressed={on}
-            aria-label={`Fotka ${i + 1}${on ? `, ${order + 1}. v postu` : ''}${usable ? '' : ', není JPEG'}`}
-            title={usable ? undefined : 'Instagram v karuselu bere jen JPEG'}
+            aria-label={`Fotka ${i + 1}${on ? `, ${order + 1}. v postu` : ''}${usable ? '' : ', nepodporovaný formát'}`}
+            title={usable ? undefined : 'Formát HEIC do postu nejde, nahrajte JPG nebo PNG'}
             className={`relative aspect-[4/5] w-full overflow-hidden border transition-all touch-manipulation ${
               on ? 'border-blue-400 ring-2 ring-blue-400/60' : 'border-[var(--border-strong)] hover:border-blue-400/60'
             } ${usable ? '' : 'opacity-35 cursor-not-allowed'} ${disabled ? 'cursor-default' : ''}`}

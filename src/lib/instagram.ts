@@ -14,6 +14,7 @@ import fs from 'fs';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import prisma from '@/lib/prisma';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 import { withRetry } from '@/lib/retry';
 import { recordOrderEvent } from '@/lib/orderEvents';
 import { currentSlides, parseCarouselJson, renderCarousel } from '@/lib/carousel';
@@ -309,10 +310,10 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
         // Slidy z náhledu v Hubu (ořez na hodinky, barvy, text, závěr) — co hodinář viděl, to jde ven.
         // Bez platných slidů (starý post / změněný výběr) se vyrobí teď se stejným nastavením jako náhled.
         let cj = parseCarouselJson(asset.kandidati_json);
-        const ids = cj.photoIds?.length ? cj.photoIds : asset.zakazka.fotky.filter(f => /\.jpe?g$/i.test(f.url_cesta)).slice(0, 10).map(f => f.id);
+        const ids = cj.photoIds?.length ? cj.photoIds : asset.zakazka.fotky.filter(isCarouselPhoto).slice(0, 10).map(f => f.id);
         if (!currentSlides(cj, ids)) cj = parseCarouselJson((await renderCarousel(asset.id)).kandidati_json);
         const slides = currentSlides(cj, cj.photoIds ?? []);
-        if (!slides || slides.length < 2) throw new PublishBlockedError('Carousel potřebuje alespoň 2 fotky JPEG u zakázky (max. 10).');
+        if (!slides || slides.length < 2) throw new PublishBlockedError('Carousel potřebuje alespoň 2 fotky u zakázky (max. 10).');
         const children: string[] = [];
         for (let i = 0; i < Math.min(slides.length, 10); i++) {
           const { id } = await graph('POST', `${igUser}/media`, {

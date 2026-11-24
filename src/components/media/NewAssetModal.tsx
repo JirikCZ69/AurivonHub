@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { useDialog } from '@/components/ui/useDialog';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-import { PhotoPicker, isJpeg, type PickerPhoto } from './PhotoPicker';
+import { PhotoPicker, type PickerPhoto } from './PhotoPicker';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 
 interface OrderRow {
   id: number;
@@ -69,7 +70,7 @@ export function NewAssetModal({
   }, [orders, orderQuery]);
 
   const order = orders?.find(o => o.id === orderId) || null;
-  const jpegCount = photos?.filter(isJpeg).length ?? 0;
+  const usableCount = photos?.filter(isCarouselPhoto).length ?? 0;
   const carouselInvalid = type === 'CAROUSEL' && (selected.length < 2 || selected.length > 10);
   const canCreate = !!orderId && !busy && !carouselInvalid;
 
@@ -148,9 +149,9 @@ export function NewAssetModal({
                 <span className={`text-[10px] font-mono ${carouselInvalid ? 'text-amber-500' : 'text-[var(--text-faint)]'}`}>{selected.length} / 2–10</span>
               </div>
               {!photos && <p className="text-[11px] text-[var(--text-faint)]">Načítám fotky…</p>}
-              {photos && jpegCount < 2 && (
+              {photos && usableCount < 2 && (
                 <p className="text-[11px] p-2.5 border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300">
-                  Zakázka {order ? `${order.znacka} ${order.model || ''}` : ''} má {jpegCount} použitelných fotek JPEG — karusel potřebuje aspoň 2. Nahrajte je přes iPhone Drop.
+                  Zakázka {order ? `${order.znacka} ${order.model || ''}` : ''} má {usableCount} použitelných fotek (JPG, PNG, WebP) — karusel potřebuje aspoň 2. Nahrajte je přes iPhone Drop.
                 </p>
               )}
               {photos && photos.length > 0 && <PhotoPicker photos={photos} selected={selected} onChange={setSelected} />}

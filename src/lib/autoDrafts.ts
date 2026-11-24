@@ -15,6 +15,7 @@
  *  - restart Hubu uprostřed: požadavek bez DONE se zpracuje znovu, střih převezme stejný reel.
  */
 import prisma from '@/lib/prisma';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 import { recordOrderEvent } from '@/lib/orderEvents';
 import { normalizeOrderState } from '@/lib/orderStates';
 import { generatePostCaption } from '@/lib/postCaption';
@@ -81,8 +82,8 @@ async function draftCarousel(orderId: number): Promise<Outcome> {
     where: { id: orderId }, include: { dily: { include: { dil: true } }, fotky: { orderBy: { orderIndex: 'asc' } } },
   });
   if (!order) return { skipped: 'Zakázka neexistuje.' };
-  const jpgs = order.fotky.filter(f => /\.jpe?g$/i.test(f.url_cesta));
-  if (jpgs.length < 2) return { skipped: 'Zakázka nemá aspoň 2 fotky JPEG.' };
+  const usable = order.fotky.filter(isCarouselPhoto);
+  if (usable.length < 2) return { skipped: 'Zakázka nemá aspoň 2 použitelné fotky.' };
   const existing = await prisma.marketingAsset.findFirst({
     where: { zakazka_id: orderId, typ: 'CAROUSEL', stav: { notIn: ['REJECTED'] } }, select: { id: true },
   });
@@ -93,7 +94,7 @@ async function draftCarousel(orderId: number): Promise<Outcome> {
     data: {
       zakazka_id: orderId, faze: normalizeOrderState(order.stav) === 'Na prodej' ? 'FLIP' : 'SERVIS', typ: 'CAROUSEL',
       stav: 'READY_FOR_REVIEW', hook_index: 0, titulek: caption, hashtagy: hashtags, chyba_zprava: note,
-      kandidati_json: JSON.stringify({ photoIds: jpgs.slice(0, 10).map(f => f.id) }),
+      kandidati_json: JSON.stringify({ photoIds: usable.slice(0, 10).map(f => f.id) }),
     },
   });
   try { await renderCarousel(asset.id); } catch (e) {

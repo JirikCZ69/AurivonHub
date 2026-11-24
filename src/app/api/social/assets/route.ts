@@ -3,12 +3,13 @@ import prisma from '@/lib/prisma';
 import { reelSourceLabel } from '@/lib/recordings';
 import { generatePostCaption } from '@/lib/postCaption';
 import { parseCarouselJson } from '@/lib/carousel';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 
 const EDITABLE_STATES = new Set(['PENDING', 'READY_FOR_REVIEW', 'REJECTED']);
 
 /**
- * Výběr fotek pro karusel (pořadí = pořadí v postu). Fotky musí patřit k zakázce a být JPEG
- * (Instagram API jiné formáty v karuselu nebere); 2–10 kusů. Vrací chybu nebo JSON pro kandidati_json.
+ * Výběr fotek pro karusel (pořadí = pořadí v postu). Fotky musí patřit k zakázce a být JPG, PNG nebo WebP
+ * (ven jdou vždy slidy v JPEG); 2–10 kusů. Vrací chybu nebo JSON pro kandidati_json.
  */
 async function validatePhotoSelection(orderId: number, raw: unknown): Promise<{ error: string } | { json: string }> {
   if (!Array.isArray(raw)) return { error: 'photoIds musí být pole ID fotek' };
@@ -18,7 +19,7 @@ async function validatePhotoSelection(orderId: number, raw: unknown): Promise<{ 
   if (ids.length < 2 || ids.length > 10) return { error: 'Karusel potřebuje 2–10 fotek' };
   const photos = await prisma.fotka.findMany({ where: { id: { in: ids }, zakazka_id: orderId }, select: { id: true, url_cesta: true } });
   if (photos.length !== ids.length) return { error: 'Některá fotka nepatří k této zakázce' };
-  if (photos.some(p => !/\.jpe?g$/i.test(p.url_cesta))) return { error: 'Do karuselu jdou jen fotky JPEG' };
+  if (!photos.every(isCarouselPhoto)) return { error: 'Do karuselu jdou jen fotky JPG, PNG a WebP' };
   return { json: JSON.stringify({ photoIds: ids }) };
 }
 
@@ -141,6 +142,7 @@ export async function PATCH(request: NextRequest) {
     if (body.stav !== undefined) {
       if (!EDITABLE_STATES.has(body.stav)) return NextResponse.json({ error: 'Tento stav nelze nastavit ručně' }, { status: 400 });
       data.stav = body.stav;
+      data.schvaleno_kdy = null; // zrušený plán si nesmí nechat starý čas
     }
 
     // Obsah i stav jde měnit jen před publikací. Zápis je podmíněný, aby souběžná publikace nevydala post dvakrát.
@@ -174,7 +176,9 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Publikovaný podklad nelze smazat (zůstává jako záznam o publikaci)' }, { status: 409 });
     }
 
-    await prisma.marketingAsset.delete({ where: { id } });
+    // Podmíněně: plánovač mohl mezitím začít publikovat.
+    const gone = await prisma.marketingAsset.deleteMany({ where: { id, stav: { notIn: ['PUBLISHED', 'PUBLISHING'] } } });
+    if (gone.count !== 1) return NextResponse.json({ error: 'Příspěvek se právě publikuje, už ho nejde smazat' }, { status: 409 });
     return NextResponse.json({ success: true, id });
   } catch (error) {
     console.error('Failed to delete marketing asset:', error);

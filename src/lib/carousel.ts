@@ -13,6 +13,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import prisma from '@/lib/prisma';
 import { withCustomerTexts } from '@/lib/customerTexts';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 
 const execFileAsync = promisify(execFile);
 const BUILDER = 'C:\\Aurivon\\pipeline\\carousel_builder.py';
@@ -89,7 +90,7 @@ export function currentSlides(cj: CarouselJson, photoIds: number[]): string[] | 
 export const diskPath = (url: string) => path.join(PUBLIC_DIR, ...url.replace(/^[/\\]+/, '').split(/[/\\]/));
 
 /**
- * Vyrobí slidy pro podklad (výběr fotek z kandidati_json, jinak všechny JPEG fotky zakázky).
+ * Vyrobí slidy pro podklad (výběr fotek z kandidati_json, jinak všechny použitelné fotky zakázky).
  * options = změny nastavení (uloží se). Staré slidy podkladu smaže.
  */
 export async function renderCarousel(assetId: number, options?: Partial<CarouselOptions>) {
@@ -102,10 +103,10 @@ export async function renderCarousel(assetId: number, options?: Partial<Carousel
   if (['PUBLISHING', 'PUBLISHED'].includes(asset.stav)) throw new Error('Post už je na Instagramu — slidy se nemění.');
 
   const cj = parseCarouselJson(asset.kandidati_json);
-  const jpgs = asset.zakazka.fotky.filter(f => /\.jpe?g$/i.test(f.url_cesta));
-  const picked = (cj.photoIds?.length ? cj.photoIds.map(id => jpgs.find(f => f.id === id)) : jpgs.slice(0, 10))
+  const usable = asset.zakazka.fotky.filter(isCarouselPhoto);
+  const picked = (cj.photoIds?.length ? cj.photoIds.map(id => usable.find(f => f.id === id)) : usable.slice(0, 10))
     .filter((f): f is NonNullable<typeof f> => !!f);
-  if (picked.length < 2) throw new Error('Carousel potřebuje aspoň 2 fotky JPEG.');
+  if (picked.length < 2) throw new Error('Carousel potřebuje aspoň 2 fotky (JPG, PNG, WebP).');
 
   const opts = effectiveOptions({ ...cj, options: { ...cj.options, ...options } }, asset.zakazka, asset.faze);
   const igDir = path.join(PUBLIC_DIR, 'uploads', 'orders', String(asset.zakazka_id), 'ig');

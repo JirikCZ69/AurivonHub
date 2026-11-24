@@ -10,6 +10,7 @@ import { InstagramIcon } from '@/components/ui/InstagramIcon';
 import { NewAssetModal } from '@/components/media/NewAssetModal';
 import { NewReelModal } from '@/components/media/NewReelModal';
 import { ScheduleDialog } from '@/components/media/ScheduleDialog';
+import { isCarouselPhoto } from '@/lib/carouselPhoto';
 import { ReelEditor, type ReelRenderOptions } from '@/components/media/ReelEditor';
 import { PhotoPicker, selectionFromJson } from '@/components/media/PhotoPicker';
 import { PostStats } from '@/components/media/PostStats';
@@ -346,8 +347,29 @@ export default function MediaPage() {
 
   const [rejectingId, setRejectingId] = useState<number | null>(null);
 
-  const handleReject = async (assetId: number) => {
-    if (!confirm('Opravdu chcete tento návrh odmítnout a smazat?')) return;
+  // Naplánovaný příspěvek zpátky mezi návrhy: neodejde, ale text a fotky zůstanou.
+  const handleUnschedule = async (assetId: number) => {
+    setRejectingId(assetId);
+    try {
+      const res = await fetch('/api/social/assets', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: assetId, stav: 'READY_FOR_REVIEW' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.asset) throw new Error(data.error);
+      setAssets(prev => prev.map(a => (a.id === assetId ? { ...a, ...data.asset } : a)));
+      setFeedbackMsg({ type: 'info', text: 'Plán je zrušený, příspěvek je zpátky mezi návrhy.' });
+    } catch (e) {
+      setFeedbackMsg({ type: 'error', text: (e instanceof Error && e.message) || 'Plán se nepodařilo zrušit.' });
+    } finally {
+      setRejectingId(null);
+      setTimeout(() => setFeedbackMsg(null), 4000);
+    }
+  };
+
+  const handleReject = async (assetId: number, scheduled = false) => {
+    if (!confirm(scheduled ? 'Opravdu smazat naplánovaný příspěvek? Na Instagram neodejde a nejde to vrátit.' : 'Opravdu chcete tento návrh odmítnout a smazat?')) return;
     try {
       setRejectingId(assetId);
       const res = await fetch(`/api/social/assets?id=${assetId}`, {
@@ -355,7 +377,7 @@ export default function MediaPage() {
       });
       if (res.ok) {
         setAssets(prev => prev.filter(a => a.id !== assetId));
-        setFeedbackMsg({ type: 'info', text: 'Návrh byl odmítnut a odstraněn.' });
+        setFeedbackMsg({ type: 'info', text: scheduled ? 'Naplánovaný příspěvek je smazaný.' : 'Návrh byl odmítnut a odstraněn.' });
       } else {
         const data = await res.json();
         setFeedbackMsg({ type: 'error', text: data.error || 'Odmítnutí selhalo.' });
@@ -723,7 +745,7 @@ export default function MediaPage() {
                     {(() => {
                       const all = asset.zakazka?.fotky ?? [];
                       const saved = selectionFromJson(asset.kandidati_json);
-                      const sel = selectionEdits[asset.id] ?? saved ?? all.filter(f => /\.jpe?g$/i.test(f.url_cesta)).slice(0, 10).map(f => f.id);
+                      const sel = selectionEdits[asset.id] ?? saved ?? all.filter(isCarouselPhoto).slice(0, 10).map(f => f.id);
                       const bad = sel.length < 2 || sel.length > 10;
                       return (
                         <div className="space-y-2">
@@ -899,7 +921,7 @@ export default function MediaPage() {
                   )}
 
                   {/* Bottom Bar: Status pill & Reschedule action */}
-                  <div className="flex items-center justify-between gap-3 text-[10px] pt-0.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[10px] pt-0.5">
                     {igStatus?.ready ? (
                       <div className="flex items-center gap-2 text-emerald-500 font-mono">
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -912,13 +934,30 @@ export default function MediaPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => openScheduleModal(asset)}
-                        className="text-[10px] text-blue-400 hover:text-blue-300 uppercase tracking-wider font-semibold hover:underline touch-manipulation"
+                        disabled={rejectingId === asset.id}
+                        className="h-9 px-2.5 text-[10px] text-blue-400 border border-blue-500/30 hover:bg-blue-500/10 uppercase tracking-wider font-semibold touch-manipulation disabled:opacity-50"
                       >
                         Změnit čas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUnschedule(asset.id)}
+                        disabled={rejectingId === asset.id}
+                        className="h-9 px-2.5 text-[10px] text-[var(--text-muted)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)] uppercase tracking-wider font-semibold touch-manipulation disabled:opacity-50"
+                      >
+                        Zrušit plán
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReject(asset.id, true)}
+                        disabled={rejectingId === asset.id}
+                        className="h-9 px-2.5 text-[10px] text-red-500 border border-red-500/40 hover:bg-red-500/10 uppercase tracking-wider font-semibold touch-manipulation disabled:opacity-50"
+                      >
+                        Smazat
                       </button>
                     </div>
                   </div>
