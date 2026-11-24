@@ -64,6 +64,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         },
       }));
     }
+    // Non-blocking synchronizace na web (pokud jde o prodejní/prodané hodinky nebo sledování zakázky)
+    import('@/lib/eshopSync').then(m => m.syncToWeb()).catch(err => console.error('[SYNC TRIGGER]', err));
     return NextResponse.json({ success: true, count: created.length, photos: created });
   } catch (error) {
     // Uklidit soubory, ke kterým nevznikl záznam v DB.

@@ -183,32 +183,8 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
       if (document.body) {
         document.body.style.backgroundColor = '#f1e9dc';
       }
-      if (lockScroll) {
-        document.documentElement.style.overflow = 'hidden';
-        document.documentElement.style.height = '100%';
-        document.body.style.overflow = 'hidden';
-        document.body.style.height = '100%';
-        document.body.style.touchAction = 'none';
-        document.body.style.overscrollBehavior = 'none';
-
-        const preventScroll = (e: TouchEvent) => {
-          if ((e.target as HTMLElement)?.closest?.('.allow-scroll')) return;
-          e.preventDefault();
-        };
-        window.addEventListener('touchmove', preventScroll, { passive: false });
-        return () => {
-          window.removeEventListener('touchmove', preventScroll);
-        };
-      } else {
-        document.documentElement.style.overflow = 'auto';
-        document.documentElement.style.height = 'auto';
-        document.body.style.overflow = 'auto';
-        document.body.style.height = 'auto';
-        document.body.style.touchAction = 'auto';
-        document.body.style.overscrollBehavior = 'auto';
-      }
     } catch (e) {}
-  }, [lockScroll]);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -231,12 +207,8 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
     return () => { alive = false; };
   }, [token, reloadKey]);
 
-  const shell = (children: React.ReactNode, isLocked: boolean = false) => (
-    <div className={`w-full bg-[#f1e9dc] text-[#2a251e] ${
-      isLocked 
-        ? 'h-[100dvh] max-h-[100dvh] fixed inset-0 overflow-hidden flex flex-col justify-between touch-none select-none overscroll-none' 
-        : 'min-h-screen relative flex flex-col justify-between'
-    }`}
+  const shell = (children: React.ReactNode) => (
+    <div className="w-full min-h-screen min-h-[100dvh] bg-[#f1e9dc] text-[#2a251e] flex flex-col justify-between relative" 
       style={{ backgroundImage: 'radial-gradient(circle at 10% 0%, #f8f2e6 0, transparent 45%), radial-gradient(circle at 100% 100%, #e6d9c2 0, transparent 50%)', backgroundColor: '#f1e9dc', fontFamily: 'Inter, "Segoe UI", Helvetica, Arial, sans-serif' }}>
       <title>Aurivon Tracking</title>
       <link rel="icon" type="image/png" href="/icon.png" />
@@ -250,23 +222,17 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   );
 
   if (loading) {
-    return shell(
-      <div className="min-h-full flex flex-col items-center justify-center p-6 flex-1">
+    return shell(<div className="min-h-full flex flex-col items-center justify-center p-6 flex-1">
         <div className="w-10 h-10 border-2 border-[#e2cfa6] border-t-[#a8803f] rounded-[999px] animate-spin mb-4" />
         <p className={`text-sm ${C.muted}`}>Načítám, jak jsou na tom vaše hodinky…</p>
-      </div>,
-      true,
-    );
+      </div>);
   }
   if (error || !data) {
-    return shell(
-      <div className="min-h-full flex flex-col items-center justify-center p-6 text-center flex-1">
+    return shell(<div className="min-h-full flex flex-col items-center justify-center p-6 text-center flex-1">
         <div className="w-16 h-16 mb-5 opacity-70"><Dial /></div>
         <h1 className="tracking-normal text-2xl font-semibold mb-2" style={C.serif}>Zakázku jsme nenašli</h1>
         <p className={`text-sm ${C.muted} max-w-xs`}>Zkontrolujte prosím odkaz ze zprávy, nebo se nám ozvěte.</p>
-      </div>,
-      true,
-    );
+      </div>);
   }
 
   const title = data.model && data.model.toLowerCase().startsWith((data.brand || '').toLowerCase()) ? data.model : `${data.brand} ${data.model}`.trim();
@@ -289,29 +255,24 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         </div>
       </header>
 
-      <main className={`w-full max-w-xl mx-auto px-3.5 sm:px-5 ${
-        lockScroll 
-          ? 'flex-1 flex flex-col justify-center py-2 sm:py-3 space-y-2.5 sm:space-y-3 overflow-hidden' 
-          : 'py-4 sm:py-6 space-y-4 pb-12 flex-1'
-      }`}>
+      <main className="w-full max-w-lg mx-auto px-4 sm:px-6 py-2.5 sm:py-5 flex-1 flex flex-col justify-center gap-2.5 sm:gap-4">
         {/* ÚVOD */}
-        <section className={`${C.card} flex-shrink-0 p-3.5 sm:p-4 text-center`}>
-          <div className="mx-auto w-16 h-16 sm:w-20 sm:h-20 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_3px_#fff,0_0_0_4px_#ece3d3,0_8px_18px_-8px_rgba(70,45,10,0.4)]">
+        <section className={`${C.card} p-3.5 sm:p-5 text-center`}>
+          <div className="mx-auto w-14 h-14 sm:w-18 sm:h-18 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_3px_#fff,0_0_0_4px_#ece3d3,0_8px_18px_-8px_rgba(70,45,10,0.4)]">
             {hero ? <button type="button" onClick={() => setActivePhoto(hero.url_cesta)} className="w-full h-full"><img src={hero.url_cesta} alt="" className="w-full h-full object-cover" /></button> : <Dial />}
           </div>
-          <p className="mt-2 text-xs sm:text-[13px] text-[#857b6c]">{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
+          <p className="mt-1.5 text-xs sm:text-[13px] text-[#857b6c]">{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
           <h1 className="tracking-normal text-xl sm:text-2xl leading-snug font-semibold mt-0.5" style={C.serif}>{title}</h1>
-          <div className={`mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-[999px] text-xs font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
+          <div className={`mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[999px] text-xs font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
             {done ? <Check className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-[999px] bg-[#a8803f] animate-pulse" />}
             {STEPS[step - 1].now}
           </div>
-          {(data.receivedAt || (!done && data.deadline)) && (
-            <div className="mt-1.5 flex flex-wrap justify-center items-center gap-x-3.5 gap-y-0.5 text-xs text-[#857b6c]">
-              {data.receivedAt && <span>Přijato: <b className={`font-semibold ${C.ink}`}>{csDay(data.receivedAt)}</b></span>}
-              {!done && data.deadline && <span>Termín: <b className={`font-semibold ${C.ink}`}>{csDay(data.deadline)}</b></span>}
-              {done && data.completedAt && <span>Dokončeno: <b className={`font-semibold ${C.ink}`}>{csDay(data.completedAt)}</b></span>}
-            </div>
-          )}
+          <div className="mt-1.5 flex flex-wrap justify-center items-center gap-x-3.5 gap-y-0.5 text-xs text-[#857b6c]">
+            <span>Zakázka č. <b className={`font-mono font-semibold ${C.ink}`}>{data.orderId}</b></span>
+            {data.receivedAt && <span>• Přijato: <b className={`font-semibold ${C.ink}`}>{csDay(data.receivedAt)}</b></span>}
+            {!done && data.deadline && <span>• Termín: <b className={`font-semibold ${C.ink}`}>{csDay(data.deadline)}</b></span>}
+            {done && data.completedAt && <span>• Dokončeno: <b className={`font-semibold ${C.ink}`}>{csDay(data.completedAt)}</b></span>}
+          </div>
         </section>
 
         {data.offer && <OfferSection token={token} offer={data.offer} onDecided={() => setReloadKey(k => k + 1)} />}
@@ -351,19 +312,19 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         )}
 
         {/* PRŮBĚH */}
-        <section className={`${C.card} p-3.5 sm:p-4`}>
-          <h2 className="tracking-normal text-base sm:text-lg font-semibold mb-2 sm:mb-2.5" style={C.serif}>Kde právě jsou</h2>
-          <ol className="relative">
+        <section className={`${C.card} p-3.5 sm:p-5`}>
+          <h2 className="tracking-normal text-base sm:text-lg font-semibold mb-2 sm:mb-3" style={C.serif}>Kde právě jsou</h2>
+          <ol className="relative space-y-2 sm:space-y-3">
+            <div className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-[#ece3d3]" aria-hidden>
+              <div 
+                className="w-full bg-[#a8c9b2] transition-all duration-500" 
+                style={{ height: `${Math.min(100, Math.max(0, ((step - 1) / (STEPS.length - 1)) * 100))}%` }} 
+              />
+            </div>
             {STEPS.map((s, i) => {
               const n = i + 1, isDone = step > n || (done && n === 5), isNow = step === n && !done;
               return (
-                <li key={s.label} className="relative flex gap-3 pb-2.5 sm:pb-3 last:pb-0">
-                  {i < STEPS.length - 1 && (
-                    <span 
-                      className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step > n ? 'bg-[#a8c9b2]' : 'bg-[#ece3d3]'}`} 
-                      aria-hidden 
-                    />
-                  )}
+                <li key={s.label} className="relative flex gap-3.5 items-start">
                   <span className={`relative z-10 w-6 h-6 flex-shrink-0 rounded-[999px] flex items-center justify-center text-[11px] font-semibold transition-all ${
                     isDone ? 'bg-[#e7f1e9] text-[#4f8a66]' : isNow ? 'bg-[#a8803f] text-white shadow-[0_0_0_3.5px_#f6ecda]' : 'bg-white border-2 border-[#ece3d3] text-[#b8ad9b]'}`}>
                     {isDone ? <Check className="w-3.5 h-3.5" /> : n}
@@ -398,9 +359,8 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         )}
       </main>
 
-      {/* JEDNOŘÁDKOVÝ MALÝ FOOTER */}
-      <footer className="flex-shrink-0 py-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-center text-[10px] sm:text-[11px] text-[#857b6c] tracking-wider uppercase border-t border-[#ece3d3]/50">
-        <div className="max-w-xl mx-auto px-4 flex items-center justify-center gap-2 truncate">
+            <footer className="py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[10px] sm:text-[11px] text-[#857b6c] tracking-wider uppercase border-t border-[#ece3d3]/40">
+        <div className="max-w-lg mx-auto px-4 flex items-center justify-center gap-2 truncate">
           <span className="font-mono font-medium">Zakázka č. {data.orderId}</span>
           <span className="text-[#c5baa7]">&bull;</span>
           <span className="tracking-widest text-[#9d9280]">Aurivon Atelier</span>

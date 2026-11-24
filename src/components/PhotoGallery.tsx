@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, Trash2, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { Camera, Trash2, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, UploadCloud, Plus, Loader2, CheckCircle2 } from 'lucide-react';
 import { Card } from './ui/Card';
 
 type PhotoItem = {
@@ -34,6 +34,13 @@ export function PhotoGallery({ orderId }: Props) {
   // Touch swipe support for mobile
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
+  // Upload and Drag & Drop state
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Změna fotky v lightboxu vždy resetuje zoom a posun (dřív to dělal efekt → kaskádové rendery).
   const setLightboxIndex = useCallback((next: number | null | ((prev: number | null) => number | null)) => {
@@ -80,6 +87,65 @@ export function PhotoGallery({ orderId }: Props) {
       }
     } catch {
       alert('Chyba spojení při mazání');
+    }
+  };
+
+  const handleUploadFiles = async (files: FileList | File[]) => {
+    const fileArray = Array.from(files).filter(
+      (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
+    );
+    if (fileArray.length === 0) return;
+
+    if (photos.length + fileArray.length > 40) {
+      setError(`Zakázka může mít nejvýše 40 fotek (teď ${photos.length}, vybráno ${fileArray.length}).`);
+      return;
+    }
+
+    const oversized = fileArray.filter((f) => f.size > 40 * 1024 * 1024);
+    if (oversized.length > 0) {
+      setError(`Snímek ${oversized.map((f) => f.name).join(', ')} přesahuje limit 40 MB.`);
+      return;
+    }
+
+    setUploading(true);
+    setError('');
+    setSuccessMsg(null);
+    setUploadProgress(
+      `Nahrávám ${fileArray.length} ${fileArray.length === 1 ? 'snímek' : fileArray.length < 5 ? 'snímky' : 'snímků'}...`
+    );
+
+    try {
+      const formData = new FormData();
+      for (const file of fileArray) {
+        formData.append('files', file);
+      }
+
+      const res = await fetch(`/api/orders/${orderId}/photos`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Nahrání fotografií selhalo');
+      }
+
+      await loadPhotos();
+      setSuccessMsg(
+        `Úspěšně nahráno: ${fileArray.length} ${
+          fileArray.length === 1 ? 'nový snímek' : fileArray.length < 5 ? 'nové snímky' : 'nových snímků'
+        }`
+      );
+      setTimeout(() => setSuccessMsg(null), 4000);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Nahrávání fotografií selhalo';
+      setError(message);
+    } finally {
+      setUploading(false);
+      setUploadProgress(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -232,37 +298,157 @@ export function PhotoGallery({ orderId }: Props) {
 
   return (
     <>
-      <Card className="p-3 sm:p-4 md:p-5 space-y-3">
-        {/* Gallery Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2.5">
-          <div className="flex items-center gap-2">
-            <Camera className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
-            <h2 className="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)]">
-              Fotografie zakázky
-            </h2>
-          </div>
-          <span className="text-[9.5px] sm:text-[10px] font-mono px-2 py-0.5 rounded-sm bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-muted)]">
-            {photos.length} {photos.length === 1 ? 'snímek' : photos.length < 5 && photos.length > 0 ? 'snímky' : 'snímků'}
-          </span>
-        </div>
+      <input
+        id="photo-gallery-file-input"
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/*,.heic,.heif"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            handleUploadFiles(e.target.files);
+          }
+        }}
+        className="hidden"
+      />
 
-        {error && (
-          <div className="p-2.5 text-xs bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 rounded-sm">
-            {error}
+      <div
+        id="order-photo-gallery"
+        className="relative"
+        onDragOver={(e: React.DragEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(true);
+        }}
+        onDragEnter={(e: React.DragEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(true);
+        }}
+        onDragLeave={(e: React.DragEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(false);
+        }}
+        onDrop={(e: React.DragEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(false);
+          if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleUploadFiles(e.dataTransfer.files);
+          }
+        }}
+      >
+        <Card
+          className={`p-3 sm:p-4 md:p-5 space-y-3 transition-colors ${
+            isDragOver ? 'border-blue-500 bg-blue-500/5' : ''
+          }`}
+        >
+        {/* Drag & Drop Visual Overlay */}
+        {isDragOver && (
+          <div className="absolute inset-0 z-30 bg-blue-600/10 border-2 border-dashed border-blue-500 rounded-sm flex flex-col items-center justify-center backdrop-blur-sm pointer-events-none animate-in fade-in duration-100">
+            <UploadCloud className="w-9 h-9 text-blue-500 mb-1.5 animate-bounce" />
+            <p className="text-xs font-bold uppercase tracking-wider text-blue-500">
+              Přetáhněte fotografie sem pro nahrání
+            </p>
           </div>
         )}
 
-        {/* Gallery Grid */}
+        {/* Gallery Header */}
+        <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2.5 gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Camera className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
+            <h2 className="text-[10px] sm:text-[10.5px] font-bold uppercase tracking-widest text-[var(--text-main)] truncate">
+              Fotografie zakázky
+            </h2>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-[9.5px] sm:text-[10px] font-mono px-2 py-0.5 rounded-sm bg-[var(--bg-main)] border border-[var(--border-color)] text-[var(--text-muted)]">
+              {photos.length} {photos.length === 1 ? 'snímek' : photos.length < 5 && photos.length > 0 ? 'snímky' : 'snímků'}
+            </span>
+            <button
+              id="photo-gallery-upload-btn"
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="h-6 sm:h-7 px-2.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:opacity-50 text-white text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-wider rounded-sm flex items-center gap-1.5 transition-colors touch-manipulation cursor-pointer shadow-sm"
+              title="Vybrat a nahrát fotografie k zakázce"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />
+                  <span>Nahrávám...</span>
+                </>
+              ) : (
+                <>
+                  <UploadCloud className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>Nahrát foto</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Upload Progress Indicator */}
+        {uploadProgress && (
+          <div className="p-2 text-xs bg-blue-500/10 border border-blue-500/30 text-blue-500 dark:text-blue-400 rounded-sm flex items-center gap-2 animate-in fade-in">
+            <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
+            <span className="text-[11px] font-medium">{uploadProgress}</span>
+          </div>
+        )}
+
+        {/* Success Toast */}
+        {successMsg && (
+          <div className="p-2 text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 rounded-sm flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="text-[11px] font-medium">{successMsg}</span>
+          </div>
+        )}
+
+        {/* Error Alert */}
+        {error && (
+          <div className="p-2.5 text-xs bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 rounded-sm flex items-center justify-between gap-2">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError('')}
+              className="text-red-400 hover:text-red-200"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Gallery Content */}
         {loading ? (
           <div className="py-8 text-center text-[10px] uppercase tracking-widest text-[var(--text-faint)]">
             Načítám fotografie...
           </div>
         ) : photos.length === 0 ? (
-          <div className="py-8 px-4 text-center border border-dashed border-[var(--border-color)] rounded-sm bg-[var(--bg-main)]/50">
-            <Camera className="w-6 h-6 text-[var(--text-faint)] mx-auto mb-2 opacity-50" />
-            <p className="text-[10.5px] uppercase tracking-wider text-[var(--text-muted)] font-medium">
-              Zatím žádné fotografie
-            </p>
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className="py-8 px-4 text-center border-2 border-dashed border-[var(--border-strong)] hover:border-blue-500/80 rounded-sm bg-[var(--bg-main)]/40 hover:bg-blue-500/5 transition-all cursor-pointer group touch-manipulation"
+          >
+            {uploading ? (
+              <div className="flex flex-col items-center gap-2">
+                <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
+                <p className="text-[11px] uppercase tracking-wider text-[var(--text-main)] font-semibold">
+                  {uploadProgress || 'Nahrávám fotografie...'}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center">
+                <div className="w-10 h-10 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] group-hover:border-blue-500 flex items-center justify-center mb-2 transition-colors">
+                  <UploadCloud className="w-5 h-5 text-[var(--text-faint)] group-hover:text-blue-500 transition-colors" />
+                </div>
+                <p className="text-[11px] uppercase tracking-wider text-[var(--text-main)] font-semibold group-hover:text-blue-500 transition-colors">
+                  Klikněte pro nahrání nebo přetáhněte fotografie sem
+                </p>
+                <p className="text-[9.5px] font-mono text-[var(--text-muted)] mt-1">
+                  JPG, PNG, WEBP, HEIC z iPhonu • Max 40 MB na snímek
+                </p>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex gap-2 overflow-x-auto pb-1.5 snap-x no-scrollbar">
@@ -284,6 +470,13 @@ export function PhotoGallery({ orderId }: Props) {
                   {idx + 1}
                 </span>
 
+                {/* Type role badge */}
+                {photo.typ && photo.typ !== 'detail' && (
+                  <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/75 text-[8.5px] font-mono uppercase text-amber-300 rounded-sm pointer-events-none shadow-sm">
+                    {photo.typ === 'titulni' ? 'Titulní' : photo.typ === 'cifernik' ? 'Ciferník' : photo.typ === 'strojek' ? 'Strojek' : photo.typ}
+                  </span>
+                )}
+
                 {/* Hover / touch delete button */}
                 <div className="absolute top-1 right-1 z-10 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   <button
@@ -297,9 +490,37 @@ export function PhotoGallery({ orderId }: Props) {
                 </div>
               </div>
             ))}
+
+            {/* Add Photo Tile button at the end of the carousel */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="group/add relative flex-shrink-0 w-[115px] sm:w-[130px] aspect-[4/5] overflow-hidden rounded-sm border-2 border-dashed border-[var(--border-strong)] hover:border-blue-500 bg-[var(--bg-main)]/40 hover:bg-blue-500/5 cursor-pointer flex flex-col items-center justify-center gap-2 transition-all touch-manipulation disabled:opacity-40 snap-start"
+              title="Přidat další fotografie"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-blue-500 font-semibold px-2 text-center">
+                    Nahrávám...
+                  </span>
+                </>
+              ) : (
+                <>
+                  <div className="w-8 h-8 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] group-hover/add:border-blue-500 flex items-center justify-center transition-colors">
+                    <Plus className="w-4 h-4 text-[var(--text-muted)] group-hover/add:text-blue-500 transition-colors" />
+                  </div>
+                  <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)] group-hover/add:text-blue-500 transition-colors">
+                    Přidat foto
+                  </span>
+                </>
+              )}
+            </button>
           </div>
         )}
       </Card>
+      </div>
 
       {/* Luxury Fullscreen Lightbox Modal (Mounted to body for true 100vw x 100vh with Macro Zoom & Pan) */}
       {mounted && lightboxIndex !== null && photos[lightboxIndex] && createPortal(

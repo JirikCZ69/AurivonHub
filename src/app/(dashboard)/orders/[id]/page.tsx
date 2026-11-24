@@ -535,14 +535,25 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
         {/* Action Header Buttons - Clean, Uncluttered Luxury Actions */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-start lg:justify-end min-w-0">
-          <Link
-            href={`/drop?orderId=${order.id}`}
+          <button
+            type="button"
+            onClick={() => {
+              if (activeTab !== 'workbench') setActiveTab('workbench');
+              const input = document.getElementById('photo-gallery-file-input') as HTMLInputElement | null;
+              if (input) {
+                input.click();
+              }
+              const gallery = document.getElementById('order-photo-gallery');
+              if (gallery) {
+                gallery.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            }}
             className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[10px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center gap-1.5 touch-manipulation min-w-[68px]"
-            title="Nahrát fotografie pro tuto zakázku"
+            title="Nahrát fotografie k zakázce přímo zde"
           >
             <Camera className="w-3.5 h-3.5 flex-shrink-0" /> 
             <span>Foto</span>
-          </Link>
+          </button>
 
           {/* Protokol k tisku — jazyk se přepíná tlačítkem CZ/EN */}
           <ProtocolButton orderId={order.id} />

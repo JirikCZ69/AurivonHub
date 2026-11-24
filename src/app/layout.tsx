@@ -9,14 +9,19 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "Aurivon Hub",
   description: "Advanced Management & AI Content Pipeline",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=aurivon2026",
   icons: {
     icon: [
-      { url: '/icon.png', sizes: '32x32', type: 'image/png' },
-      { url: '/favicon.ico' },
+      { url: '/favicon-32.png?v=aurivon2026', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16.png?v=aurivon2026', sizes: '16x16', type: 'image/png' },
+      { url: '/icon.png?v=aurivon2026', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico?v=aurivon2026' },
     ],
     apple: [
-      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-touch-icon.png?v=aurivon2026', sizes: '180x180', type: 'image/png' },
+    ],
+    shortcut: [
+      { url: '/favicon-32.png?v=aurivon2026', type: 'image/png' },
     ],
   },
   appleWebApp: {
@@ -43,8 +48,12 @@ export default function RootLayout({
   return (
     <html lang="cs" suppressHydrationWarning className="dark">
       <head>
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=aurivon2026" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=aurivon2026" />
+        <link rel="icon" href="/icon.png?v=aurivon2026" />
+        <link rel="shortcut icon" href="/favicon.ico?v=aurivon2026" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=aurivon2026" />
+        <link rel="manifest" href="/manifest.json?v=aurivon2026" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Aurivon Hub" />

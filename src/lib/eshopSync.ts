@@ -141,8 +141,15 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
     // ─────────────────────────────────────────────────────────────
     const saleOrders = await prisma.zakazka.findMany({
       where: { stav: { in: ['Na prodej', 'Prodano', 'Prodáno'] } },
+      include: {
+        fotky: {
+          orderBy: { orderIndex: 'asc' },
+        },
+      },
       orderBy: { id: 'asc' },
     });
+
+    const watchImgDir = web ? path.join(web.root, 'assets', 'img', 'watches') : null;
 
     const inventoryItems = saleOrders.map(withCustomerTexts).map((order) => {
       const isSold = order.stav === 'Prodano' || order.stav === 'Prodáno';
@@ -157,24 +164,67 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
         else if (order.eshop_vybrane) badge = 'featured';
       }
 
+      // Fotky hodinek: synchronizace 1 hlavní fotky do AurivonWeb
+      const photos = order.fotky || [];
+      const imageList: string[] = [];
+
+      if (photos.length > 0 && watchImgDir) {
+        const cover = photos.find(f => f.typ === 'titulni') || photos[0];
+        const hubPhotoPath = path.join(process.cwd(), 'public', ...cover.url_cesta.replace(/^[/\\]+/, '').split(/[/\\]/));
+        const webFilename = `watch_${order.id}.jpg`;
+        const webPhotoPath = path.join(watchImgDir, webFilename);
+
+        if (fsSync.existsSync(hubPhotoPath)) {
+          try {
+            const needCopy = !fsSync.existsSync(webPhotoPath) || fsSync.statSync(hubPhotoPath).size !== fsSync.statSync(webPhotoPath).size;
+            if (needCopy) {
+              fsSync.copyFileSync(hubPhotoPath, webPhotoPath);
+            }
+            imageList.push(`assets/img/watches/${webFilename}?v=20261123v13`);
+          } catch (err) {
+            console.warn(`[SYNC] Failed to copy photo ${hubPhotoPath} to ${webPhotoPath}:`, err);
+          }
+        }
+      }
+
+      if (imageList.length === 0) {
+        imageList.push(`assets/img/watches/watch_${order.id}.jpg?v=20261123v13`);
+      }
+
+      const defaultYears: Record<number, string> = {
+        8: '1973',
+        9: 'cca 1978',
+        10: 'cca 1962',
+        20: 'cca 1955',
+        21: 'cca 1970',
+      };
+      const year = (order as any).eshop_rok || defaultYears[order.id] || '';
+      const watchName = (order.znacka && order.model && (order.model.toLowerCase().startsWith(order.znacka.toLowerCase()) || order.model.toLowerCase().startsWith('king seiko')))
+        ? order.model
+        : `${order.znacka || ''} ${order.model || ''}`.trim();
+
+      const cleanMovement = (order.kalibr || '').replace(/\s*\([^)]*\)/g, '').trim();
+
       return {
         id: order.id,
         brand: order.znacka || '',
         brandLabel: order.znacka || '',
-        name: `${order.znacka || ''} ${order.model || ''}`.trim(),
-        year: '',
+        name: watchName,
+        year: year,
         price: formatPrice(order.cena_odhad),
         currency: 'CZK',
         condition: order.eshop_kondice_en || '',
         status: status,
         badge: badge,
-        image: `assets/img/watches/watch_${order.id}.jpg`,
+        image: imageList[0],
+        images: [imageList[0]],
         desc_en: order.eshop_popis_en || '',
         desc_cs: order.eshop_popis_cs || '',
         specs: {
-          Movement: order.kalibr || '',
+          Movement: cleanMovement || order.kalibr || '',
           Case: order.eshop_velikost || '',
           Dial: order.eshop_cifernik_cs || '',
+          Year: year,
           Condition: order.eshop_kondice_cs || '',
           Serial: order.serial_number || '',
         },
