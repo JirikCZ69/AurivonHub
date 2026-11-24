@@ -49,3 +49,9 @@ next-env.d.ts
 
 # Prisma 7 generated client
 /src/generated/
+
+# ziva data: databaze, fotky zakazniků a generovany katalog (nikdy do gitu)
+*.db
+/public/uploads/
+/public/inventory.js
+/public/inventory.json
