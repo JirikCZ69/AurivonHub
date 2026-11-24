@@ -119,14 +119,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Reel se právě stříhá, nebo je naplánovaný či publikovaný — ten už se nepřestříhává.' }, { status: 409 });
   }
 
-  const asset = (await prisma.marketingAsset.findUnique({ where: { id: assetId }, include: { zakazka: true, zaznam: true } }))!;
+  // Chyba hned po zamčení nesmí nechat reel navždy ve stavu „stříhá se".
+  const prepared = await Promise.all([
+    prisma.marketingAsset.findUniqueOrThrow({ where: { id: assetId }, include: { zakazka: true, zaznam: true } }),
+    getReelDefaults(),
+  ]).catch(async err => {
+    console.error('[Render] Příprava selhala:', err);
+    await prisma.marketingAsset.updateMany({ where: { id: assetId, stav: 'PROCESSING' }, data: { stav: 'FAILED', chyba_zprava: 'Příprava střihu selhala' } }).catch(() => {});
+    return null;
+  });
+  if (!prepared) return NextResponse.json({ error: 'Příprava střihu selhala' }, { status: 500 });
+  const [asset, learned] = prepared;
   // Texty opravené AI (diakritika, velká písmena) — viz lib/customerTexts.ts; bez nich originál.
   const z = withCustomerTexts(asset.zakazka);
   // Bez volby (tlačítka v Návrzích) se drží materiál posledního střihu, ne údaj ze zakázky.
   const material = String(body.material || asset.material || z.material_pouzdra || 'ocel');
   const template: 'servis' | 'asmr' = body.template ?? (asset.sablona === 'asmr' ? 'asmr' : 'servis');
   // Výchozí hodnoty střihu schválené v Hubu (samo-učení) — konec jen pro reel, který ho ještě nemá.
-  const learned = await getReelDefaults();
   const tuning = template === 'servis' ? tuningFor(learned) : null;
   const ending: 'card' | 'loop' = body.ending ?? (asset.zakonceni === 'loop' ? 'loop' : asset.zakonceni === 'card' ? 'card' : learned.ending);
   const targetSeconds = requestedSeconds ?? asset.delka_s ?? DEFAULT_REEL_SECONDS;

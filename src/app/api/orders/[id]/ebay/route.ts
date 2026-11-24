@@ -47,7 +47,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         const sold = isSoldState(o.stav);
         await prisma.zakazka.update({
           where: { id },
-          data: { ebayItemId: null, ebay_stav: 'ENDED', ebay_chyba: null, ...(sold ? {} : { listingStatus: 'UNLISTED', listedAt: null }) },
+          data: { ebayItemId: null, ebay_stav: 'ENDED', ebay_chyba: null, listingStatus: sold ? 'SOLD_DELISTED' : 'UNLISTED', ...(sold ? {} : { listedAt: null }) },
         });
         await recordOrderEvent(id, 'EBAY_ENDED_MANUAL', null, null, { listingId: o.ebayItemId });
       }

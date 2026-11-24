@@ -166,7 +166,7 @@ export async function exchangeCode(code: string) {
   const t = await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: c.ruName });
   if (!t.refresh_token) throw new EbayError('eBay nevrátil refresh token', 502);
   await saveMeta(
-    { refreshToken: t.refresh_token, refreshExpiresAt: new Date(Date.now() + (t.refresh_token_expires_in || 0) * 1000).toISOString(), env: ebayEnv() },
+    { refreshToken: t.refresh_token, refreshExpiresAt: new Date(Date.now() + (t.refresh_token_expires_in || 47_304_000) * 1000).toISOString(), env: ebayEnv() },
     { access: t.access_token, expiresAt: new Date(Date.now() + t.expires_in * 1000) },
   );
 }
