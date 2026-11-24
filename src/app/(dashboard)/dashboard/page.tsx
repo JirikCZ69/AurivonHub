@@ -5,31 +5,6 @@ import Link from 'next/link';
 import { ArrowUpRight, Clock, AlertCircle, LayoutDashboard, Plus, Printer, CheckCircle, ExternalLink } from 'lucide-react';
 import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
-const getStatusBadgeStyle = (stav: string | null | undefined) => {
-  const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
-  switch (s) {
-    case 'Hotovo':
-      return 'bg-emerald-100/90 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-400/70 dark:border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-500/30';
-    case 'Opravuje se':
-      return 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40 hover:bg-blue-100 dark:hover:bg-blue-500/30';
-    case 'Diagnostika':
-      return 'bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-400/70 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/30';
-    case 'Seřizování':
-      return 'bg-cyan-100/90 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border-cyan-400/70 dark:border-cyan-500/40 hover:bg-cyan-100 dark:hover:bg-cyan-500/30';
-    case 'Na prodej':
-      return 'bg-purple-100/90 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-400/70 dark:border-purple-500/40 hover:bg-purple-100 dark:hover:bg-purple-500/30';
-    case 'Prodano':
-    case 'Předáno':
-    case 'Predano':
-    case 'Odevzdáno':
-    case 'Odevzdano':
-      return 'bg-slate-200/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-400 border-slate-350 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800/80';
-    case 'Přijato':
-    default:
-      return 'bg-indigo-100/90 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-400/70 dark:border-indigo-500/40 hover:bg-indigo-100 dark:hover:bg-indigo-500/30';
-  }
-};
-
 type DashboardStats = {
   monthlyProfit?: number; revenue?: number; expenses?: number; activeOrders?: number;
 };
@@ -58,6 +33,8 @@ type ScheduledPostItem = {
   phase: string;
 };
 
+type DayBar = { day: string; fullDay: string; val: number; h: string };
+
 type IgStats = {
   connected: boolean;
   username: string;
@@ -78,13 +55,14 @@ type IgStats = {
   carouselViews: number;
   publishedPosts: IgPostItem[];
   scheduledPosts: ScheduledPostItem[];
+  week: DayBar[];
 };
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
   const [igStats, setIgStats] = useState<IgStats | null>(null);
-  const [hoveredBar, setHoveredBar] = useState<{ day: string; fullDay: string; val: number } | null>(null);
+  const [hoveredBar, setHoveredBar] = useState<DayBar | null>(null);
   const [loading, setLoading] = useState(true);
   const [recentProtocol, setRecentProtocol] = useState<{ id: number; title?: string; timeRemaining: number } | null>(null);
   const [statusError, setStatusError] = useState('');
@@ -130,13 +108,15 @@ export default function DashboardPage() {
   useEffect(() => {
     let isMounted = true;
     Promise.all([
-      fetch('/api/stats').then(res => res.ok ? res.json() : null),
-      fetch('/api/orders').then(res => res.ok ? res.json() : []),
-      fetch('/api/social/status').then(res => res.ok ? res.json() : null),
-      fetch('/api/social/assets').then(res => res.ok ? res.json() : null),
+      // Výpadek jedné části nesmí shodit ostatní, ale ani se tvářit jako nula.
+      fetch('/api/stats').then(res => res.ok ? res.json() : null).catch(() => null),
+      fetch('/api/orders').then(res => res.ok ? res.json() : null).catch(() => null),
+      fetch('/api/social/status').then(res => res.ok ? res.json() : null).catch(() => null),
+      fetch('/api/social/assets').then(res => res.ok ? res.json() : null).catch(() => null),
     ]).then(([statsData, ordersData, socialStatus, socialAssets]) => {
       if (!isMounted) return;
       if (statsData) setStats(statsData);
+      if (!statsData || !Array.isArray(ordersData) || !socialAssets) setStatusError('Část přehledu se nepodařilo načíst. Zkuste stránku obnovit.');
       if (Array.isArray(ordersData)) {
         setRecentOrders(ordersData.slice(0, 5));
       }
@@ -148,6 +128,7 @@ export default function DashboardPage() {
         typ: string;
         faze?: string | null;
         permalink?: string | null;
+        publikovano_kdy?: string | null;
         metriky_json: string | null;
         zakazka_id: number;
         zakazka?: { znacka?: string | null; model?: string | null };
@@ -226,9 +207,25 @@ export default function DashboardPage() {
         }
       }
 
+      // Skutečná čísla: kolik zhlédnutí mají příspěvky vydané v posledních sedmi dnech, podle dne vydání.
+      const dayKey = (d: Date) => d.toLocaleDateString('sv-SE');
+      const byDay = new Map<string, number>();
+      for (const a of assets) {
+        if (a.stav !== 'PUBLISHED' || !a.publikovano_kdy) continue;
+        const k = dayKey(new Date(a.publikovano_kdy));
+        byDay.set(k, (byDay.get(k) ?? 0) + (publishedPosts.find(p => p.id === a.id)?.views ?? 0));
+      }
+      const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+      const max = Math.max(1, ...days.map(d => byDay.get(dayKey(d)) ?? 0));
+      const week: DayBar[] = days.map(d => {
+        const val = byDay.get(dayKey(d)) ?? 0;
+        const name = (f: 'short' | 'long') => { const t = d.toLocaleDateString('cs-CZ', { weekday: f }); return t.charAt(0).toUpperCase() + t.slice(1); };
+        return { day: name('short'), fullDay: name('long'), val, h: val ? `${Math.max(6, Math.round((val / max) * 100))}%` : '2px' };
+      });
+
       const engRate = reach > 0 ? Math.round((interactions / reach) * 1000) / 10 : 0;
 
-      setIgStats({
+      if (socialAssets) setIgStats({
         connected: !!socialStatus?.ready,
         username: socialStatus?.username || 'aurivon.watch',
         dailyLimit: socialStatus?.dailyLimit || 3,
@@ -248,6 +245,7 @@ export default function DashboardPage() {
         carouselViews,
         publishedPosts,
         scheduledPosts,
+        week,
       });
 
       setLoading(false);
@@ -315,7 +313,7 @@ export default function DashboardPage() {
             <ArrowUpRight className="w-3.5 h-3.5 flex-shrink-0 text-emerald-400" />
           </div>
           <div className={`text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium truncate mt-1 ${(stats?.monthlyProfit ?? 0) < 0 ? 'text-red-400' : 'text-[var(--text-main)]'}`}>
-            {loading ? '--' : `${stats?.monthlyProfit?.toLocaleString('cs-CZ') || 0} Kč`}
+            {stats?.monthlyProfit == null ? '—' : `${stats.monthlyProfit.toLocaleString('cs-CZ')} Kč`}
           </div>
         </div>
         
@@ -324,7 +322,7 @@ export default function DashboardPage() {
             <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Obrat · 30 d</span>
           </div>
           <div className="text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium text-[var(--text-main)] truncate mt-1">
-            {loading ? '--' : `${stats?.revenue?.toLocaleString('cs-CZ') || 0} Kč`}
+            {stats?.revenue == null ? '—' : `${stats.revenue.toLocaleString('cs-CZ')} Kč`}
           </div>
         </div>
 
@@ -333,7 +331,7 @@ export default function DashboardPage() {
             <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.15em] font-semibold truncate">Náklady · 30 d</span>
           </div>
           <div className="text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium text-red-400/90 truncate mt-1">
-            {loading ? '--' : `${stats?.expenses?.toLocaleString('cs-CZ') || 0} Kč`}
+            {stats?.expenses == null ? '—' : `${stats.expenses.toLocaleString('cs-CZ')} Kč`}
           </div>
         </div>
 
@@ -343,7 +341,7 @@ export default function DashboardPage() {
             <Clock className="w-3.5 h-3.5 flex-shrink-0 text-[var(--text-muted)]" />
           </div>
           <div className="text-sm sm:text-lg md:text-xl short:text-sm font-mono font-medium text-[var(--text-main)] truncate mt-1">
-            {loading ? '--' : stats?.activeOrders || 0}
+            {stats?.activeOrders ?? '—'}
           </div>
         </div>
       </div>
@@ -371,25 +369,25 @@ export default function DashboardPage() {
                     <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                       <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dosah</p>
                       <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-1">
-                        {igStats?.totalReach.toLocaleString('cs-CZ') || 0}
+                        {igStats?.totalReach.toLocaleString('cs-CZ') ?? '—'}
                       </p>
                     </div>
                     <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                       <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Zhlédnutí</p>
                       <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-1">
-                        {igStats?.totalViews.toLocaleString('cs-CZ') || 0}
+                        {igStats?.totalViews.toLocaleString('cs-CZ') ?? '—'}
                       </p>
                     </div>
                     <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                       <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Interakce</p>
                       <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-1">
-                        {igStats?.totalInteractions.toLocaleString('cs-CZ') || 0}
+                        {igStats?.totalInteractions.toLocaleString('cs-CZ') ?? '—'}
                       </p>
                     </div>
                     <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                       <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dnes odesláno</p>
                       <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-1">
-                        {igStats?.publishedToday || 0} / {igStats?.dailyLimit || 3}
+                        {igStats?.publishedToday ?? '—'} / {igStats?.dailyLimit || 3}
                       </p>
                     </div>
                   </div>
@@ -397,7 +395,7 @@ export default function DashboardPage() {
                   {/* MINIMALISTICKÝ SLOUPCOVÝ GRAF ZA 7 DNÍ S INTERAKTIVNÍM HOVEREM */}
                   <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                     <div className="flex items-center justify-between text-[8.5px] uppercase tracking-widest mb-2 h-4">
-                      <span className="text-[var(--text-faint)]">Aktivita · 7 dní</span>
+                      <span className="text-[var(--text-faint)]">Zhlédnutí nových postů · 7 dní</span>
                       {hoveredBar ? (
                         <div className="flex items-center gap-1.5 font-mono text-[9px] text-blue-400 animate-in fade-in duration-150">
                           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_rgba(34,211,238,0.8)]" />
@@ -406,20 +404,12 @@ export default function DashboardPage() {
                         </div>
                       ) : (
                         <span className="font-mono text-[var(--text-muted)] text-[8.5px]">
-                          {igStats?.totalViews.toLocaleString('cs-CZ') || 0} celkem
+                          {(igStats?.week ?? []).reduce((n, b) => n + b.val, 0).toLocaleString('cs-CZ')} celkem
                         </span>
                       )}
                     </div>
                     <div className="h-14 sm:h-16 flex items-end justify-between gap-1.5 sm:gap-2 pt-2 pb-1 border-b border-[var(--border-color)] relative">
-                      {[
-                        { day: 'Po', fullDay: 'Pondělí', val: 65, h: '22%' },
-                        { day: 'Út', fullDay: 'Úterý', val: 140, h: '38%' },
-                        { day: 'St', fullDay: 'Středa', val: 195, h: '48%' },
-                        { day: 'Čt', fullDay: 'Čtvrtek', val: 310, h: '68%' },
-                        { day: 'Pá', fullDay: 'Pátek', val: 968, h: '100%' },
-                        { day: 'So', fullDay: 'Sobota', val: 240, h: '55%' },
-                        { day: 'Ne', fullDay: 'Neděle', val: 110, h: '30%' },
-                      ].map((bar) => {
+                      {(igStats?.week ?? []).map((bar) => {
                         const isHovered = hoveredBar?.day === bar.day;
                         return (
                           <div 
@@ -484,7 +474,7 @@ export default function DashboardPage() {
                                 </span>
                               </div>
                               <p className="text-[9px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
-                                {p.views.toLocaleString('cs-CZ')} · {p.likes} ♥{p.comments ? ` · ${p.comments} 💬` : ''}
+                                {p.views.toLocaleString('cs-CZ')} zhl. · {p.likes} líbí se{p.comments ? ` · ${p.comments} kom.` : ''}
                               </p>
                             </div>
                             {p.permalink && (
@@ -621,7 +611,7 @@ export default function DashboardPage() {
                       </td>
                       <td className="px-4 sm:px-6 short:px-3 py-3 lg:py-2.5 short:py-2 text-center whitespace-nowrap w-28 sm:w-32 align-middle">
                         <div className="flex items-center justify-end sm:justify-center">
-                          <StatusMenu value={order.stav} orderType={order.typ_zakazky} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
+                          <StatusMenu value={order.stav} orderType={order.typ_zakazky} onChange={next => handleStatusChange(order.id, next)} className="mx-auto" />
                         </div>
                       </td>
                     </tr>

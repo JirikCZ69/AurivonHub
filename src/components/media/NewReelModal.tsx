@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialog } from '@/components/ui/useDialog';
 import Link from 'next/link';
 import {
   AlertTriangle, ArrowLeft, Check, Clapperboard, ExternalLink, Film, Loader2, RefreshCw, Search, Sparkles, X,
@@ -45,6 +46,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
   const [captionState, setCaptionState] = useState<'idle' | 'loading' | 'ok' | 'failed'>('idle');
   const [captionKey, setCaptionKey] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialog(true, onClose);
 
   useEffect(() => {
     fetch('/api/media/reel-setup')
@@ -53,7 +55,9 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
       .catch(() => setError('Zakázky se nepodařilo načíst.'));
   }, []);
 
+  const captionRequest = useRef(0);
   const writeCaption = useCallback(async (oid: number, ids: number[]) => {
+    const request = ++captionRequest.current;
     setCaptionState('loading');
     setCaptionKey(JSON.stringify(ids));
     try {
@@ -63,11 +67,12 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
+      if (request !== captionRequest.current) return; // mezitím jiná zakázka nebo nový pokus
       setCaption(d.caption || '');
       setHashtags(d.hashtags || '');
       setCaptionState(d.note ? 'failed' : 'ok');
     } catch {
-      setCaptionState('failed');
+      if (request === captionRequest.current) setCaptionState('failed');
     }
   }, []);
 
@@ -81,6 +86,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
         if (!alive) return null;
         setSetup(null);
         setError(null);
+        captionRequest.current++;
         setCaption('');
         setCaptionState('idle');
         return fetch(`/api/media/reel-setup?orderId=${orderId}`);
@@ -114,7 +120,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
 
   return createPortal(
     <div 
-      className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-2 sm:p-4 select-none"
+      ref={dialogRef} role="dialog" aria-modal="true" aria-label="Nový reel" tabIndex={-1} className="outline-none fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-2 sm:p-4 select-none"
       style={{
         paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
         paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',

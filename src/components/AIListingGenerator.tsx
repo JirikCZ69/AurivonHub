@@ -189,10 +189,10 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
           <div className="mt-3 space-y-3.5 pt-1 animate-in fade-in duration-200">
             {/* Custom AI Instruction */}
             <div>
-              <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
+              <label htmlFor="f-dodatecne-instrukce-pro-" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
                 Dodatečné instrukce pro AI:
               </label>
-              <input
+              <input id="f-dodatecne-instrukce-pro-"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -201,9 +201,9 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
               />
               <div className="flex flex-wrap gap-1 mt-1.5">
                 {[
-                  { label: '✨ Zdůraznit patinu', text: 'Zdůrazni přirozenou sběratelskou patinu ciferníku.' },
-                  { label: '⚙️ Po servisu', text: 'Zdůrazni provedený servis podle zapsaných prací a naměřených hodnot.' },
-                  { label: '📱 Zkrátit text', text: 'Zkrať popisek na 2 stručné odstavce.' },
+                  { label: 'Zdůraznit patinu', text: 'Zdůrazni přirozenou sběratelskou patinu ciferníku.' },
+                  { label: 'Po servisu', text: 'Zdůrazni provedený servis podle zapsaných prací a naměřených hodnot.' },
+                  { label: 'Zkrátit text', text: 'Zkrať popisek na 2 stručné odstavce.' },
                 ].map((chip, i) => (
                   <button
                     key={i}
@@ -220,11 +220,11 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
             {/* Platform Identifiers */}
             <div className="pt-2 border-t border-[var(--border-color)] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
+                <label htmlFor="f-ebay-item-id" className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
                   eBay Item ID
                 </label>
                 <div className="flex gap-1">
-                  <input
+                  <input id="f-ebay-item-id"
                     type="text"
                     value={ebayId}
                     onChange={(e) => setEbayId(e.target.value)}
@@ -244,11 +244,11 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
 
 
               <div>
-                <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
+                <label htmlFor="f-instagram-url" className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">
                   Instagram URL
                 </label>
                 <div className="flex gap-1">
-                  <input
+                  <input id="f-instagram-url"
                     type="text"
                     value={igUrl}
                     onChange={(e) => setIgUrl(e.target.value)}

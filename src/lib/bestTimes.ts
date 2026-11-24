@@ -124,7 +124,7 @@ export function analyze(posts: Post[], current: SlotConfig): Omit<Analysis, 'com
 
   const after: SlotConfig = { days: [...sel], time };
   const changed = time !== current.time || after.days.length !== current.days.length || after.days.some(d => !current.days.includes(d));
-  return { posts: scored.length, hours: hours.map(({ off: _off, ...h }) => h), days, before: current, after, changed, summary: `Podle ${posts_(scored.length)}: ${notes.join('; ')}.` };
+  return { posts: scored.length, hours: hours.map(h => ({ hour: h.hour, n: h.n, score: h.score })), days, before: current, after, changed, summary: `Podle ${posts_(scored.length)}: ${notes.join('; ')}.` };
 }
 
 const posts_ = (n: number) => `${n} ${n === 1 ? 'příspěvku' : 'příspěvků'}`; // „podle 1 příspěvku / 5 příspěvků“, „o … (4 příspěvků)“

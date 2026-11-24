@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useSyncExternalStore, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialog } from '@/components/ui/useDialog';
 import { Camera, Trash2, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, UploadCloud, Plus, Loader2, CheckCircle2 } from 'lucide-react';
 import { Card } from './ui/Card';
 
@@ -167,6 +168,8 @@ export function PhotoGallery({ orderId }: Props) {
   };
 
   // Lock body scroll and handle keyboard when lightbox is open
+  const dialogRef = useDialog(mounted && lightboxIndex !== null, () => setLightboxIndex(null));
+
   useEffect(() => {
     if (lightboxIndex === null) return;
 
@@ -425,45 +428,48 @@ export function PhotoGallery({ orderId }: Props) {
             Načítám fotografie...
           </div>
         ) : photos.length === 0 ? (
-          <div
+          <button
+            type="button"
+            disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="py-8 px-4 text-center border-2 border-dashed border-[var(--border-strong)] hover:border-blue-500/80 rounded-sm bg-[var(--bg-main)]/40 hover:bg-blue-500/5 transition-all cursor-pointer group touch-manipulation"
+            className="w-full py-8 px-4 text-center border-2 border-dashed border-[var(--border-strong)] hover:border-blue-500/80 rounded-sm bg-[var(--bg-main)]/40 hover:bg-blue-500/5 transition-all cursor-pointer group touch-manipulation"
           >
             {uploading ? (
-              <div className="flex flex-col items-center gap-2">
+              <span className="flex flex-col items-center gap-2">
                 <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
-                <p className="text-[11px] uppercase tracking-wider text-[var(--text-main)] font-semibold">
+                <span className="block text-[11px] uppercase tracking-wider text-[var(--text-main)] font-semibold">
                   {uploadProgress || 'Nahrávám fotografie...'}
-                </p>
-              </div>
+                </span>
+              </span>
             ) : (
-              <div className="flex flex-col items-center">
-                <div className="w-10 h-10 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] group-hover:border-blue-500 flex items-center justify-center mb-2 transition-colors">
+              <span className="flex flex-col items-center">
+                <span className="w-10 h-10 rounded-full bg-[var(--bg-card)] border border-[var(--border-color)] group-hover:border-blue-500 flex items-center justify-center mb-2 transition-colors">
                   <UploadCloud className="w-5 h-5 text-[var(--text-faint)] group-hover:text-blue-500 transition-colors" />
-                </div>
-                <p className="text-[11px] uppercase tracking-wider text-[var(--text-main)] font-semibold group-hover:text-blue-500 transition-colors">
+                </span>
+                <span className="block text-[11px] uppercase tracking-wider text-[var(--text-main)] font-semibold group-hover:text-blue-500 transition-colors">
                   Klikněte pro nahrání nebo přetáhněte fotografie sem
-                </p>
-                <p className="text-[9.5px] font-mono text-[var(--text-muted)] mt-1">
+                </span>
+                <span className="block text-[9.5px] font-mono text-[var(--text-muted)] mt-1">
                   JPG, PNG, WEBP, HEIC z iPhonu • Max 40 MB na snímek
-                </p>
-              </div>
+                </span>
+              </span>
             )}
-          </div>
+          </button>
         ) : (
           <div className="flex gap-2 overflow-x-auto pb-1.5 snap-x no-scrollbar">
             {photos.map((photo, idx) => (
               <div
                 key={photo.id}
-                onClick={() => setLightboxIndex(idx)}
-                className="group relative flex-shrink-0 w-[115px] sm:w-[130px] aspect-[4/5] overflow-hidden rounded-sm border border-[var(--border-strong)] bg-black cursor-pointer shadow-sm hover:border-blue-500 transition-all touch-manipulation snap-start"
+                className="group relative flex-shrink-0 w-[115px] sm:w-[130px] aspect-[4/5] overflow-hidden rounded-sm border border-[var(--border-strong)] bg-black shadow-sm hover:border-blue-500 focus-within:border-blue-500 transition-all touch-manipulation snap-start"
               >
+                <button type="button" onClick={() => setLightboxIndex(idx)} aria-label={`Zvětšit snímek ${idx + 1}`} className="block w-full h-full cursor-pointer">
                 <img
                   src={photo.url_cesta}
                   alt={`Snímek ${idx + 1}`}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 select-none"
                   loading="lazy"
                 />
+                </button>
 
                 {/* Index badge */}
                 <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-black/75 text-[9px] font-mono text-white rounded-sm pointer-events-none shadow-sm">
@@ -473,17 +479,18 @@ export function PhotoGallery({ orderId }: Props) {
                 {/* Type role badge */}
                 {photo.typ && photo.typ !== 'detail' && (
                   <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/75 text-[8.5px] font-mono uppercase text-amber-300 rounded-sm pointer-events-none shadow-sm">
-                    {photo.typ === 'titulni' ? 'Titulní' : photo.typ === 'cifernik' ? 'Ciferník' : photo.typ === 'strojek' ? 'Strojek' : photo.typ}
+                    {photo.typ === 'titulni' ? 'Titulní' : photo.typ === 'cifernik' ? 'Číselník' : photo.typ === 'strojek' ? 'Strojek' : photo.typ}
                   </span>
                 )}
 
                 {/* Hover / touch delete button */}
-                <div className="absolute top-1 right-1 z-10 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <div className="absolute top-1 right-1 z-10 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                   <button
                     type="button"
                     onClick={(e) => handleDelete(photo.id, e)}
-                    className="p-1 bg-black/75 hover:bg-red-600 text-white rounded-sm transition-colors shadow-sm"
+                    className="h-8 w-8 flex items-center justify-center bg-black/75 hover:bg-red-600 text-white rounded-sm transition-colors shadow-sm"
                     title="Smazat snímek"
+                    aria-label={`Smazat snímek ${idx + 1}`}
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -525,7 +532,7 @@ export function PhotoGallery({ orderId }: Props) {
       {/* Luxury Fullscreen Lightbox Modal (Mounted to body for true 100vw x 100vh with Macro Zoom & Pan) */}
       {mounted && lightboxIndex !== null && photos[lightboxIndex] && createPortal(
         <div
-          className="fixed inset-0 z-[999999] bg-black/95 backdrop-blur-xl flex items-center justify-center select-none animate-in fade-in duration-150 overflow-hidden"
+          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Prohlížení fotek" tabIndex={-1} className="outline-none fixed inset-0 z-[999999] bg-black/95 backdrop-blur-xl flex items-center justify-center select-none animate-in fade-in duration-150 overflow-hidden"
           onClick={() => {
             if (zoom === 1) setLightboxIndex(null);
           }}
@@ -554,6 +561,7 @@ export function PhotoGallery({ orderId }: Props) {
                 disabled={zoom >= 4}
                 className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white hover:bg-white/20 active:bg-white/30 disabled:opacity-30 transition-colors touch-manipulation cursor-pointer"
                 title="Přiblížit (+)"
+                aria-label="Přiblížit"
               >
                 <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -571,6 +579,7 @@ export function PhotoGallery({ orderId }: Props) {
                 disabled={zoom <= 1}
                 className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white hover:bg-white/20 active:bg-white/30 disabled:opacity-30 transition-colors touch-manipulation cursor-pointer"
                 title="Oddálit (-)"
+                aria-label="Oddálit"
               >
                 <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -580,6 +589,7 @@ export function PhotoGallery({ orderId }: Props) {
                   onClick={handleResetZoom}
                   className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-blue-400 hover:bg-white/20 active:bg-white/30 transition-colors touch-manipulation border-t border-white/15 mt-0.5 cursor-pointer"
                   title="Reset 1:1"
+                aria-label="Reset 1:1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -593,6 +603,7 @@ export function PhotoGallery({ orderId }: Props) {
                 onClick={() => setLightboxIndex((prev) => (prev !== null ? (prev - 1 + photos.length) % photos.length : null))}
                 className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/65 hover:bg-black/90 active:bg-white/20 text-white flex items-center justify-center border border-white/20 backdrop-blur-md shadow-2xl transition-all hover:scale-105 active:scale-95 touch-manipulation cursor-pointer mt-1"
                 title="Předchozí foto (Šipka vlevo)"
+                aria-label="Předchozí foto"
               >
                 <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
@@ -613,6 +624,7 @@ export function PhotoGallery({ orderId }: Props) {
               onClick={() => setLightboxIndex(null)}
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/20 hover:bg-white/35 active:bg-white/50 text-white flex items-center justify-center border border-white/30 backdrop-blur-md transition-all shadow-2xl hover:scale-105 active:scale-95 touch-manipulation cursor-pointer"
               title="Zavřít galerii (Esc)"
+                aria-label="Zavřít galerii"
             >
               <X className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.5} />
             </button>
@@ -634,6 +646,7 @@ export function PhotoGallery({ orderId }: Props) {
                 onClick={() => setLightboxIndex((prev) => (prev !== null ? (prev + 1) % photos.length : null))}
                 className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/65 hover:bg-black/90 active:bg-white/20 text-white flex items-center justify-center border border-white/20 backdrop-blur-md shadow-2xl transition-all hover:scale-105 active:scale-95 touch-manipulation cursor-pointer mt-1"
                 title="Další foto (Šipka vpravo)"
+                aria-label="Další foto"
               >
                 <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>

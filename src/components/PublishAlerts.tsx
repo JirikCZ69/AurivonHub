@@ -62,12 +62,15 @@ export function PublishAlerts() {
     }
   };
 
-  const hide = (a: Alert) => {
-    const v = [...hidden, a.key]; setHidden(v); writeHidden(v);
+  const hide = async (a: Alert) => {
     if (a.ack) {
-      fetch(a.ack.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a.ack.body) })
-        .catch(() => { /* zkusí se při dalším křížku */ });
+      // Skryje se až po uložení potvrzení, jinak by upozornění zmizelo jen na tomhle zařízení.
+      const res = await fetch(a.ack.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a.ack.body) }).catch(() => null);
+      if (!res?.ok) { setResult({ ok: false, text: 'Potvrzení se neuložilo, zkuste to znovu.' }); setTimeout(() => setResult(null), 8000); return; }
     }
+    const v = [...readHidden(), a.key];
+    setHidden(v);
+    writeHidden(v);
   };
   const visible = alerts.filter(a => !hidden.includes(a.key));
   if (!visible.length && !result) return null;
@@ -110,7 +113,7 @@ export function PublishAlerts() {
                   IG Návrhy
                 </Link>
               )}
-              <button type="button" onClick={() => hide(a)} className="h-6 w-6 flex items-center justify-center hover:bg-current/10 touch-manipulation" title={a.ack ? 'Beru na vědomí' : 'Skrýt (do další chyby)'}>
+              <button type="button" onClick={() => hide(a)} className="h-6 w-6 flex items-center justify-center hover:bg-current/10 touch-manipulation" title={a.ack ? 'Beru na vědomí' : 'Skrýt (do další chyby)'} aria-label={a.ack ? 'Beru na vědomí' : 'Skrýt upozornění'}>
                 <X className="w-3.5 h-3.5" aria-hidden />
               </button>
             </div>

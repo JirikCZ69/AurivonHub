@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialog } from '@/components/ui/useDialog';
 import { Loader2, Sparkles, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { PhotoPicker, isJpeg, type PickerPhoto } from './PhotoPicker';
@@ -38,6 +39,7 @@ export function NewAssetModal({
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialog(true, () => { if (!busy) onClose(); });
 
   useEffect(() => {
     fetch('/api/orders')
@@ -95,7 +97,7 @@ export function NewAssetModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-3 select-none"
+      ref={dialogRef} role="dialog" aria-modal="true" aria-label="Nový post" tabIndex={-1} className="outline-none fixed inset-0 bg-black/80 backdrop-blur-md z-[99999] flex items-center justify-center p-3 select-none"
       style={{
         paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0.75rem))',
         paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0.75rem))',

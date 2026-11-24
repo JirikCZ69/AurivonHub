@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialog } from '@/components/ui/useDialog';
 import { RefreshCw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface Options { cover: boolean; title: string; subtitle: string; end: boolean }
@@ -51,6 +52,8 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
   const closeLightbox = useCallback(() => {
     setLightboxIndex(null);
   }, []);
+
+  const dialogRef = useDialog(currentSlide !== null && mounted, closeLightbox);
 
   // Klávesové zkratky: šipky vlevo/vpravo a Escape
   useEffect(() => {
@@ -188,7 +191,7 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
       {/* FULLSCREEN LIGHTBOX S PŘEPÍNÁNÍM ŠIPKAMI A SWIPE NA TELEFONU */}
       {mounted && currentSlide && lightboxIndex !== null && createPortal(
         <div
-          className="fixed inset-0 z-[999999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none animate-in fade-in duration-150 overflow-hidden"
+          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Prohlížení slidů" tabIndex={-1} className="outline-none fixed inset-0 z-[999999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none animate-in fade-in duration-150 overflow-hidden"
           style={{
             paddingLeft: 'var(--sal)',
             paddingRight: 'var(--sar)',

@@ -1,55 +1,11 @@
 'use client';
 import { CASE_MATERIALS } from '@/lib/caseMaterials';
+import { autoFixField } from '@/lib/autoFixField';
+import { CustomToggle } from '@/components/order/CustomToggle';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Save, Check, Plus, X, Watch } from 'lucide-react';
-
-const CustomToggle = ({ 
-  label, 
-  checked, 
-  onChange,
-  onDelete,
-}: { 
-  label: string; 
-  checked: boolean; 
-  onChange: (val: boolean) => void;
-  onDelete?: () => void;
-}) => (
-  <div className="relative flex items-stretch min-w-0">
-    <button 
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`flex-1 flex items-center gap-2 sm:gap-2.5 p-2 sm:p-2.5 border transition-all text-left min-w-0 touch-manipulation ${
-        checked 
-          ? 'bg-blue-600/15 border-blue-500 text-blue-400' 
-          : 'bg-[var(--bg-card)] border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-slate-500'
-      }`}
-    >
-      <div className={`w-4 h-4 flex-shrink-0 flex items-center justify-center border ${
-        checked ? 'border-blue-500 bg-blue-600/30' : 'border-[var(--border-strong)] bg-[var(--bg-main)]'
-      }`}>
-        {checked && <Check className="w-3 h-3 text-blue-400" />}
-      </div>
-      <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase leading-tight break-words select-none">
-        {label}
-      </span>
-    </button>
-    {onDelete && (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete();
-        }}
-        className="w-7 bg-[var(--bg-card)] hover:bg-red-500/20 text-[var(--text-faint)] hover:text-red-400 border-y border-r border-[var(--border-strong)] flex items-center justify-center transition-colors touch-manipulation flex-shrink-0"
-        title="Odebrat vlastní položku"
-      >
-        <X className="w-3 h-3" />
-      </button>
-    )}
-  </div>
-);
+import { ArrowLeft, Save, Plus, X, Watch } from 'lucide-react';
 
 export default function NewOrderPage() {
   const router = useRouter();
@@ -107,28 +63,6 @@ export default function NewOrderPage() {
   };
 
   // Automatická tichá oprava pole po dopsání (onBlur)
-  const autoFixField = async (value: string, setter: (update: (current: string) => string) => void) => {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length < 2) return;
-    const needsFix = !/[áčďéěíňóřšťúůýž]/i.test(trimmed) || /^[a-z]/.test(trimmed);
-    if (!needsFix) return;
-    try {
-      const res = await fetch('/api/ai/fix-text', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: trimmed }),
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.text && data.text !== trimmed) {
-          // Jen když hodinář mezitím nepsal dál.
-          setter(current => (current.trim() === trimmed ? data.text : current));
-        }
-      }
-    } catch { /* tichý fallback */ }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -304,8 +238,8 @@ export default function NewOrderPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 animate-in fade-in">
             {typZakazky === 'Oprava' && (
               <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Zákazník</label>
-                <input 
+                <label htmlFor="f-zakaznik" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Zákazník</label>
+                <input id="f-zakaznik" 
                   required 
                   type="text" 
                   value={zakaznikJmeno} 
@@ -317,8 +251,8 @@ export default function NewOrderPage() {
               </div>
             )}
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Značka</label>
-              <input 
+              <label htmlFor="f-znacka" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Značka</label>
+              <input id="f-znacka" 
                 required 
                 type="text" 
                 value={znacka} 
@@ -329,8 +263,8 @@ export default function NewOrderPage() {
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Model</label>
-              <input 
+              <label htmlFor="f-model" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Model</label>
+              <input id="f-model" 
                 type="text" 
                 value={model} 
                 onChange={e => setModel(e.target.value)} 
@@ -340,12 +274,12 @@ export default function NewOrderPage() {
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Kalibr</label>
-              <input type="text" value={kalibr} onChange={e => setKalibr(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" placeholder="Kalibr" />
+              <label htmlFor="f-kalibr" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Kalibr</label>
+              <input id="f-kalibr" type="text" value={kalibr} onChange={e => setKalibr(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" placeholder="Kalibr" />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Pouzdro</label>
-              <select 
+              <label htmlFor="f-pouzdro" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">Pouzdro</label>
+              <select id="f-pouzdro" 
                 value={isCustomMaterial ? 'Jiny' : material} 
                 onChange={e => {
                   if (e.target.value === 'Jiny') {
@@ -381,11 +315,11 @@ export default function NewOrderPage() {
             
             {typZakazky === 'Oprava' && (
               <div className="md:col-span-2 lg:col-span-3 space-y-2">
-                <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)]">
+                <label htmlFor="f-chybejici-soucastky" className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)]">
                   Chybějící součástky
                 </label>
                 <div className="flex gap-2">
-                  <input
+                  <input id="f-chybejici-soucastky"
                     type="text"
                     value={novyDil}
                     onChange={e => setNovyDil(e.target.value)}

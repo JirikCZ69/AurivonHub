@@ -31,6 +31,7 @@ export function EbaySettings() {
   const load = useCallback(async () => {
     try {
       const r = await fetch('/api/settings/ebay', { cache: 'no-store' });
+      if (!r.ok) throw new Error();
       const d = await r.json();
       apply(d.status); setMarkets(d.marketplaces || {});
     } catch { setMsg({ kind: 'error', text: 'Nastavení eBay se nepodařilo načíst.' }); }
@@ -55,7 +56,7 @@ export function EbaySettings() {
     finally { setBusy(false); }
   };
 
-  if (!status) return null;
+  if (!status) return msg ? <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{msg.text}</p> : null;
   const sel = (key: keyof Status['settings'], opts: Option[] | undefined, title: string) => (
     <div>
       <label className={labelCls}>{title}</label>
@@ -109,19 +110,19 @@ export function EbaySettings() {
       {status.connected && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className={labelCls}>Marketplace</label>
-            <select value={form.marketplaceId || ''} onChange={e => setForm({ ...form, marketplaceId: e.target.value })} className={inputCls}>
+            <label htmlFor="f-marketplace" className={labelCls}>Marketplace</label>
+            <select id="f-marketplace" value={form.marketplaceId || ''} onChange={e => setForm({ ...form, marketplaceId: e.target.value })} className={inputCls}>
               <option value="">— vyberte —</option>
               {Object.entries(markets).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Kategorie (31387 = Wristwatches)</label>
-            <input value={form.categoryId || ''} onChange={e => setForm({ ...form, categoryId: e.target.value })} className={inputCls} />
+            <label htmlFor="f-kategorie-31387-wristwat" className={labelCls}>Kategorie (31387 = Wristwatches)</label>
+            <input id="f-kategorie-31387-wristwat" value={form.categoryId || ''} onChange={e => setForm({ ...form, categoryId: e.target.value })} className={inputCls} />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Oddělení (povinné u hodinek na eBay)</label>
-            <select value={form.department || ''} onChange={e => setForm({ ...form, department: e.target.value })} className={inputCls}>
+            <label htmlFor="f-oddeleni-povinne-u-hodin" className={labelCls}>Oddělení (povinné u hodinek na eBay)</label>
+            <select id="f-oddeleni-povinne-u-hodin" value={form.department || ''} onChange={e => setForm({ ...form, department: e.target.value })} className={inputCls}>
               <option value="">— vyberte —</option>
               <option value="men">Pánské</option>
               <option value="women">Dámské</option>

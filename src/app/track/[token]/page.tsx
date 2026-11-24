@@ -174,7 +174,6 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
 
   const step = Math.min(5, Math.max(1, data?.currentStep || 1));
   const done = Boolean(data && step >= 5);
-  const lockScroll = Boolean(data && !done && !data.offer);
 
   useEffect(() => {
     try {
@@ -183,7 +182,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
       if (document.body) {
         document.body.style.backgroundColor = '#f1e9dc';
       }
-    } catch (e) {}
+    } catch { /* vzhled stránky není nutný */ }
   }, []);
 
   useEffect(() => {

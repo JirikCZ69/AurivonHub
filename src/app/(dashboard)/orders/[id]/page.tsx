@@ -1,6 +1,12 @@
 'use client';
 import { CASE_MATERIALS } from '@/lib/caseMaterials';
 import { partsCost as partsCostOf, saleIncomeCzk, servicePrice, totalCost as totalCostOf } from '@/lib/orderFinance';
+import { autoFixField } from '@/lib/autoFixField';
+import { emptyTg, hasMeasurement, parseTg, type TgRecord } from '@/lib/tgRecord';
+import { CustomToggle } from '@/components/order/CustomToggle';
+import { FIN, MoneyInput } from '@/components/order/MoneyInput';
+import { ProtocolButton } from '@/components/order/ProtocolButton';
+import { TimegrapherCard } from '@/components/order/TimegrapherCard';
 import type { Order, OrderPartAssignment } from '@/types/domain';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -10,7 +16,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, Save, ExternalLink, Wrench, DollarSign, 
-  Activity, ChevronDown, ChevronUp, Sparkles, Plus, X, Watch, Trash2, Film, Check, CheckCircle, Printer, Camera, Copy 
+  Sparkles, Plus, X, Watch, Trash2, Check, CheckCircle, Camera, Copy 
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { RecordingPanel } from '@/components/RecordingPanel';
@@ -20,54 +26,7 @@ import { OfferPanel } from '@/components/OfferPanel';
 import { SalesChannels } from '@/components/SalesChannels';
 import { Card } from '@/components/ui/Card';
 
-const CustomToggle = ({ 
-  label, 
-  checked, 
-  onChange,
-}: { 
-  label: string; 
-  checked: boolean; 
-  onChange: (val: boolean) => void; 
-}) => (
-  <button 
-    type="button"
-    onClick={() => onChange(!checked)}
-    className={`flex items-center gap-2 sm:gap-2.5 p-2 sm:p-2.5 border transition-all text-left min-w-0 touch-manipulation rounded-sm ${
-      checked 
-        ? 'bg-blue-600/15 border-blue-500 text-blue-500 dark:text-blue-400 font-semibold' 
-        : 'bg-[var(--bg-main)] border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-slate-500'
-    }`}
-  >
-    <div className={`w-4 h-4 flex-shrink-0 flex items-center justify-center border rounded-sm ${
-      checked ? 'border-blue-500 bg-blue-600/30' : 'border-[var(--border-strong)] bg-[var(--bg-card)]'
-    }`}>
-      {checked && <Check className="w-3 h-3 text-blue-500 dark:text-blue-400" />}
-    </div>
-    <span className="text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase leading-tight select-none break-words hyphens-auto" lang="cs">
-      {label}
-    </span>
-  </button>
-);
-
-type TgRecord = Record<string, { d: string; a: string; b: string }>;
-const TG_POSITIONS = ['DU', 'DD', 'CL', 'CR', 'CU', 'CD'] as const;
-const emptyTg = (): TgRecord => Object.fromEntries(TG_POSITIONS.map(p => [p, { d: '', a: '', b: '' }]));
-const parseTg = (raw: unknown): TgRecord => {
-  const base = emptyTg();
-  if (typeof raw !== 'string' || !raw) return base;
-  try {
-    const parsed = JSON.parse(raw);
-    for (const p of TG_POSITIONS) {
-      const v = parsed?.[p];
-      if (v) base[p] = { d: String(v.d ?? ''), a: String(v.a ?? ''), b: String(v.b ?? '') };
-    }
-  } catch { /* poškozený JSON → prázdné měření */ }
-  return base;
-};
 const dayToIso = (day: string) => (day ? new Date(`${day}T12:00:00`).toISOString() : null);
-const hasMeasurement = (rec: TgRecord) =>
-  Object.values(rec).some(p => p.d.trim() !== '' || p.a.trim() !== '' || p.b.trim() !== '');
-
 export default function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const resolvedParams = use(params);
@@ -79,7 +38,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'workbench' | 'market'>('workbench');
-  const [showAllTgPositions, setShowAllTgPositions] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   /** Stav, který mezitím posunul Hub sám (měření z TG, schválená nabídka, natáčení). */
   const [autoNote, setAutoNote] = useState('');
@@ -96,28 +54,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [novyDil, setNovyDil] = useState('');
 
   // Automatická tichá oprava pole po dopsání (onBlur)
-  const autoFixField = async (value: string, setter: (update: (current: string) => string) => void) => {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length < 2) return;
-    const needsFix = !/[áčďéěíňóřšťúůýž]/i.test(trimmed) || /^[a-z]/.test(trimmed);
-    if (!needsFix) return;
-    try {
-      const res = await fetch('/api/ai/fix-text', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: trimmed }),
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.text && data.text !== trimmed) {
-          // Jen když hodinář mezitím nepsal dál.
-          setter(current => (current.trim() === trimmed ? data.text : current));
-        }
-      }
-    } catch { /* tichý fallback */ }
-  };
-
   const handleAddDil = () => {
     const trimmed = novyDil.trim();
     if (!trimmed) return;
@@ -173,7 +109,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [tgPhase, setTgPhase] = useState<'in' | 'out'>('in');
   const [tgIn, setTgIn] = useState<TgRecord>(emptyTg);
   const [tgOut, setTgOut] = useState<TgRecord>(emptyTg);
-  const tg = tgPhase === 'in' ? tgIn : tgOut;
   const setTg = tgPhase === 'in' ? setTgIn : setTgOut;
   // Měření se posílá jen po ruční úpravě — jinak by uložení přepsalo hodnoty, které mezitím zapsal AurivonTG.
   const tgTouched = useRef({ in: false, out: false });
@@ -753,8 +688,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
             <Card className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5">
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Typ zakázky</label>
-                <select 
+                <label htmlFor="f-typ-zakazky" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Typ zakázky</label>
+                <select id="f-typ-zakazky" 
                   value={typZakazky} 
                   onChange={e => setTypZakazky(e.target.value)}
                   className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500"
@@ -765,8 +700,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
 
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Model hodinek</label>
-                <input 
+                <label htmlFor="f-model-hodinek" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Model hodinek</label>
+                <input id="f-model-hodinek" 
                   type="text" 
                   value={model} 
                   onChange={e => setModel(e.target.value)} 
@@ -777,8 +712,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
 
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Kalibr</label>
-                <input 
+                <label htmlFor="f-kalibr" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Kalibr</label>
+                <input id="f-kalibr" 
                   type="text" 
                   value={kalibr} 
                   onChange={e => setKalibr(e.target.value)} 
@@ -795,8 +730,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </h2>
               
               <div>
-                <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Diagnostika a provedené práce</label>
-                <textarea 
+                <label htmlFor="f-diagnostika-a-provedene-" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1.5">Diagnostika a provedené práce</label>
+                <textarea id="f-diagnostika-a-provedene-" 
                   value={diagnostika} 
                   onChange={e => setDiagnostika(e.target.value)} 
                   onBlur={() => autoFixField(diagnostika, setDiagnostika)}
@@ -808,8 +743,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Pouzdro</label>
-                  <input 
+                  <label htmlFor="f-pouzdro" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Pouzdro</label>
+                  <input id="f-pouzdro" 
                     type="text" 
                     value={material} 
                     onChange={e => setMaterial(e.target.value)} 
@@ -823,8 +758,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   </datalist>
                 </div>
                 <div>
-                  <label className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Sériové číslo</label>
-                  <input 
+                  <label htmlFor="f-seriove-cislo" className="block text-[9px] uppercase tracking-widest text-[var(--text-faint)] mb-1">Sériové číslo</label>
+                  <input id="f-seriove-cislo" 
                     type="text" 
                     value={serialNumber} 
                     onChange={e => setSerialNumber(e.target.value)} 
@@ -986,123 +921,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           {/* RIGHT COLUMN: Gallery & Timegrapher (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-4 lg:gap-6">
             
-            {/* 1. Timegrapher Box (Clean Light/Dark Adaptive Horology Digits) */}
-            <Card className="space-y-3.5 p-4 sm:p-5">
-              <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
-                <h2 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-main)] flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-emerald-500" /> Timegrapher
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowAllTgPositions(!showAllTgPositions)}
-                  className="text-[9px] uppercase tracking-wider font-semibold text-blue-500 dark:text-blue-400 hover:underline flex items-center gap-1"
-                >
-                  {showAllTgPositions ? 'Skrýt polohy' : 'Všech 6 poloh'} {showAllTgPositions ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                </button>
-              </div>
-
-              {/* Vstupní vs. výstupní měření */}
-              <div className="grid grid-cols-2 gap-1 p-0.5 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm" role="tablist" aria-label="Fáze měření">
-                {([['in', 'Vstup (příjem)', tgIn], ['out', 'Výstup (po seřízení)', tgOut]] as const).map(([phase, label, rec]) => (
-                  <button
-                    key={phase}
-                    type="button"
-                    role="tab"
-                    aria-selected={tgPhase === phase}
-                    onClick={() => setTgPhase(phase)}
-                    className={`h-7 text-[9.5px] uppercase tracking-wider font-semibold rounded-sm transition-colors flex items-center justify-center gap-1.5 touch-manipulation ${
-                      tgPhase === phase ? 'bg-[var(--bg-card)] text-[var(--text-main)] shadow-sm border border-[var(--border-strong)]' : 'text-[var(--text-faint)] hover:text-[var(--text-main)]'
-                    }`}
-                  >
-                    {label}
-                    {hasMeasurement(rec) && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-label="vyplněno" />}
-                  </button>
-                ))}
-              </div>
-
-              {/* Main Position DU (Dial Up) */}
-              <div className="p-3 sm:p-3.5 bg-[var(--bg-main)] border border-[var(--border-strong)] rounded-sm">
-                <span className="text-[9px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-2">
-                  Poloha DU • Číselník nahoře
-                </span>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div>
-                    <span className="text-[8px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-1">Odchylka</span>
-                    <input 
-                      type="text" 
-                      value={tg.DU?.d || ''} 
-                      onChange={e => handleTgChange('DU', 'd', e.target.value)}
-                      placeholder="—"
-                      inputMode="decimal"
-                      aria-label="Odchylka DU v s/d"
-                      className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 rounded-sm"
-                    />
-                    <span className="text-[9px] font-mono text-[var(--text-muted)]">s/d</span>
-                  </div>
-                  <div>
-                    <span className="text-[8px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-1">Amplituda</span>
-                    <input 
-                      type="text" 
-                      value={tg.DU?.a || ''} 
-                      onChange={e => handleTgChange('DU', 'a', e.target.value)}
-                      placeholder="—"
-                      inputMode="decimal"
-                      aria-label="Amplituda DU ve stupních"
-                      className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
-                    />
-                    <span className="text-[9px] font-mono text-[var(--text-muted)]">°</span>
-                  </div>
-                  <div>
-                    <span className="text-[8px] uppercase tracking-widest text-[var(--text-faint)] font-bold block mb-1">Beat Error</span>
-                    <input 
-                      type="text" 
-                      value={tg.DU?.b || ''} 
-                      onChange={e => handleTgChange('DU', 'b', e.target.value)}
-                      placeholder="—"
-                      inputMode="decimal"
-                      aria-label="Beat error DU v ms"
-                      className="w-full text-center text-base font-bold font-mono py-1.5 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm"
-                    />
-                    <span className="text-[9px] font-mono text-[var(--text-muted)]">ms</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Expandable 5 Swiss Positions */}
-              {showAllTgPositions && (
-                <div className="space-y-1.5 pt-2 border-t border-[var(--border-color)]">
-                  <span className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold block">
-                    Referenční polohy • DD, CL, CR, CU, CD
-                  </span>
-                  {(['DD', 'CL', 'CR', 'CU', 'CD'] as const).map(pos => (
-                    <div key={pos} className="grid grid-cols-4 gap-2 items-center text-xs p-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-sm">
-                      <span className="font-bold font-mono text-[10px] text-[var(--text-muted)]">{pos}</span>
-                      <input 
-                        type="text" 
-                        value={tg[pos]?.d || ''} 
-                        onChange={e => handleTgChange(pos, 'd', e.target.value)} 
-                        placeholder="s/d" 
-                        className="py-1 px-1.5 text-center text-xs font-mono bg-[var(--bg-card)] border border-[var(--border-strong)] text-emerald-600 dark:text-emerald-400 rounded-sm focus:outline-none"
-                      />
-                      <input 
-                        type="text" 
-                        value={tg[pos]?.a || ''} 
-                        onChange={e => handleTgChange(pos, 'a', e.target.value)} 
-                        placeholder="amp °" 
-                        className="py-1 px-1.5 text-center text-xs font-mono bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] rounded-sm focus:outline-none"
-                      />
-                      <input 
-                        type="text" 
-                        value={tg[pos]?.b || ''} 
-                        onChange={e => handleTgChange(pos, 'b', e.target.value)} 
-                        placeholder="beat ms" 
-                        className="py-1 px-1.5 text-center text-xs font-mono bg-[var(--bg-card)] border border-[var(--border-strong)] text-[var(--text-main)] rounded-sm focus:outline-none"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
+            <TimegrapherCard tgIn={tgIn} tgOut={tgOut} phase={tgPhase} onPhase={setTgPhase} onChange={handleTgChange} />
 
             {/* 2. Photo Gallery (Directly visible while working!) */}
             <PhotoGallery orderId={parseInt(id)} />
@@ -1159,9 +978,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     {typZakazky === 'Flip' && (
                       <>
                         <div>
-                          <label className={FIN.lbl}>Prodáno za</label>
+                          <label htmlFor="f-prodano-za" className={FIN.lbl}>Prodáno za</label>
                           <div className="flex">
-                            <input type="number" inputMode="decimal" min={0} value={prodanoZa} onChange={e => setProdanoZa(e.target.value)} placeholder="0"
+                            <input id="f-prodano-za" type="number" inputMode="decimal" min={0} value={prodanoZa} onChange={e => setProdanoZa(e.target.value)} placeholder="0"
                               className={`${FIN.inp} rounded-r-none border-r-0 min-w-0`} />
                             <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} title="Měna prodeje"
                               className="h-[34px] w-14 flex-shrink-0 px-1 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm rounded-l-none">
@@ -1171,14 +990,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                         </div>
                         <MoneyInput label="Poplatky + poštovné" value={poplatky} onChange={setPoplatky} placeholder="0" unit={prodanoMena === 'EUR' ? '€' : 'Kč'} />
                         <div>
-                          <label className={FIN.lbl}>Kde se prodalo</label>
-                          <select value={prodanoKanal} onChange={e => setProdanoKanal(e.target.value)} className={FIN.sel}>
+                          <label htmlFor="f-kde-se-prodalo" className={FIN.lbl}>Kde se prodalo</label>
+                          <select id="f-kde-se-prodalo" value={prodanoKanal} onChange={e => setProdanoKanal(e.target.value)} className={FIN.sel}>
                             <option value="">—</option><option value="web">Web</option><option value="ebay">eBay</option><option value="aukro">Aukro</option><option value="osobne">Osobně</option><option value="jine">Jinak</option>
                           </select>
                         </div>
                         <div>
-                          <label className={FIN.lbl}>Datum prodeje</label>
-                          <input type="date" value={prodanoKdy} onChange={e => setProdanoKdy(e.target.value)} className={FIN.sel} />
+                          <label htmlFor="f-datum-prodeje" className={FIN.lbl}>Datum prodeje</label>
+                          <input id="f-datum-prodeje" type="date" value={prodanoKdy} onChange={e => setProdanoKdy(e.target.value)} className={FIN.sel} />
                         </div>
                       </>
                     )}
@@ -1251,8 +1070,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Průměr pouzdra</label>
-                  <input 
+                  <label htmlFor="f-prumer-pouzdra" className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Průměr pouzdra</label>
+                  <input id="f-prumer-pouzdra" 
                     type="text" 
                     value={eshopVelikost} 
                     onChange={e => setEshopVelikost(e.target.value)} 
@@ -1262,8 +1081,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Číselník</label>
-                  <input 
+                  <label htmlFor="f-ciselnik" className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Číselník</label>
+                  <input id="f-ciselnik" 
                     type="text" 
                     value={eshopCifernikCs} 
                     onChange={e => setEshopCifernikCs(e.target.value)} 
@@ -1273,8 +1092,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Stav hodinek</label>
-                  <input 
+                  <label htmlFor="f-stav-hodinek" className="block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1">Stav hodinek</label>
+                  <input id="f-stav-hodinek" 
                     type="text" 
                     value={eshopKondiceCs} 
                     onChange={e => setEshopKondiceCs(e.target.value)} 
@@ -1351,63 +1170,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
-    </div>
-  );
-}
-
-// ── Finance: sdílené styly a pole s měnou ──
-const FIN = {
-  lbl: 'block text-[8.5px] uppercase tracking-widest text-[var(--text-faint)] font-bold mb-1',
-  inp: 'w-full h-[34px] px-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm placeholder:text-[var(--text-faint)] placeholder:text-[11px] placeholder:font-sans',
-  sel: 'w-full h-[34px] px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm',
-  sec: 'text-[9px] uppercase tracking-[0.2em] text-[var(--text-muted)] font-semibold mb-2',
-};
-
-function MoneyInput({ label, value, onChange, placeholder = '0', unit = 'Kč', accent }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; unit?: string; accent?: boolean }) {
-  return (
-    <div>
-      <label className={FIN.lbl}>{label}</label>
-      <div className="relative">
-        <input type="number" inputMode="decimal" min={0} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
-          className={`${FIN.inp} pr-9 ${accent ? 'font-bold text-emerald-600 dark:text-emerald-400 focus:border-emerald-500' : ''}`} />
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[var(--text-faint)] pointer-events-none">{unit}</span>
-      </div>
-    </div>
-  );
-}
-
-/** Oficiální A4 protokol k tisku. Vpravo přepínač jazyka (CZ ↔ EN, pamatuje si poslední volbu), vlevo otevření. */
-function ProtocolButton({ orderId }: { orderId: number }) {
-  // Tlačítko se vykreslí až po načtení zakázky (na klientu), takže čtení localStorage tu hydrataci nerozbije.
-  const [lang, setLang] = useState<'cs' | 'en'>(() => {
-    try { return localStorage.getItem('aurivon_protocol_lang') === 'en' ? 'en' : 'cs'; } catch { return 'cs'; }
-  });
-  const toggle = () => {
-    const next = lang === 'cs' ? 'en' : 'cs';
-    setLang(next);
-    try { localStorage.setItem('aurivon_protocol_lang', next); } catch { /* nevadí */ }
-  };
-  return (
-    <div className="flex-1 sm:flex-none flex h-8 min-w-[110px] border border-[var(--border-color)] rounded-sm overflow-hidden">
-      <a
-        href={`/api/orders/${orderId}/protocol?lang=${lang}`}
-        target="_blank"
-        rel="noreferrer"
-        className="flex-1 justify-center px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors flex items-center gap-1.5 touch-manipulation"
-        title={lang === 'cs' ? 'Servisní protokol k tisku (česky)' : 'Service protocol for printing (English)'}
-      >
-        <Printer className="w-3.5 h-3.5 flex-shrink-0" />
-        <span>Protokol</span>
-      </a>
-      <button
-        type="button"
-        onClick={toggle}
-        className="w-9 border-l border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] font-semibold tracking-[0.1em] uppercase text-[var(--text-main)] transition-colors flex items-center justify-center touch-manipulation"
-        title="Přepnout jazyk protokolu"
-        aria-label={`Jazyk protokolu: ${lang === 'cs' ? 'čeština' : 'angličtina'} — klepnutím přepnout`}
-      >
-        {lang === 'cs' ? 'CZ' : 'EN'}
-      </button>
     </div>
   );
 }

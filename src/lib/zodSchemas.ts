@@ -109,14 +109,3 @@ export const OrderUpdateSchema = z.object({
   timegrapher_in: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
   timegrapher_out: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
 }); // Bez .passthrough(): neznámá pole se zahodí, místo aby shodila Prisma update (HTTP 500).
-
-export const PartSchema = z.object({
-  nazev: z.string().min(1, 'Název je povinný'),
-  kategorie: z.string().optional(),
-  lokace: z.string().optional(),
-  skladem: z.number().min(0, 'Skladem nemůže být záporné'),
-  min_limit: z.number().min(0).optional(),
-  nakupni_cena: z.number().min(0).nullable().optional(),
-  prodejni_cena: z.number().min(0).nullable().optional(),
-  kompatibilita: z.string().nullable().optional(),
-});

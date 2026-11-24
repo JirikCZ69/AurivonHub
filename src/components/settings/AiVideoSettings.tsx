@@ -22,9 +22,9 @@ export function AiVideoSettings() {
 
   const loadSettings = () => {
     fetch('/api/settings/ai')
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => d && setState(d))
-      .catch(() => {});
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(setState)
+      .catch(() => setError('Nastavení AI se nepodařilo načíst.'));
   };
 
   useEffect(() => {

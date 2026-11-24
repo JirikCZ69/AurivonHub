@@ -86,15 +86,18 @@ export default function ProfitAI() {
   // Interní hledání s krátkou prodlevou; ceny z eBay až na tlačítko (stojí volání API).
   useEffect(() => {
     const term = q.trim();
+    let alive = true; // opožděná odpověď nesmí přepsat novější hledání
     const t = setTimeout(async () => {
       setPrices(null); setPricesError('');
       if (term.length < 2) { setFound(null); return; }
       try {
         const r = await fetch(`/api/market/search?q=${encodeURIComponent(term)}`, { cache: 'no-store' });
-        setFound(await r.json());
-      } catch { setFound(null); }
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        if (alive) setFound(d);
+      } catch { if (alive) { setFound(null); setPricesError('Hledání se nepovedlo.'); } }
     }, 250);
-    return () => clearTimeout(t);
+    return () => { alive = false; clearTimeout(t); };
   }, [q]);
 
   const loadPrices = async (refresh = false) => {
@@ -109,8 +112,9 @@ export default function ProfitAI() {
   };
 
   const snooze = async (key: string) => {
+    const res = await fetch('/api/market/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ snooze: key }) }).catch(() => null);
+    if (!res?.ok) { setBriefError('Odložení se neuložilo.'); return; }
     setBrief(b => (b ? { ...b, items: b.items.filter(i => i.key !== key), snoozed: b.snoozed + 1 } : b));
-    await fetch('/api/market/brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ snooze: key }) }).catch(() => {});
   };
 
   const runCopilot = async () => {
@@ -119,8 +123,8 @@ export default function ProfitAI() {
     try {
       const r = await fetch('/api/market/copilot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listing }) });
       const d = await r.json();
-      setCopilot(r.ok ? d.result : `⚠ ${d.error || 'Analýza selhala'}`);
-    } catch { setCopilot('⚠ Server neodpovídá.'); }
+      setCopilot(r.ok ? d.result : `Chyba: ${d.error || 'Analýza selhala'}`);
+    } catch { setCopilot('Chyba: server neodpovídá.'); }
     finally { setCopilotBusy(false); }
   };
 

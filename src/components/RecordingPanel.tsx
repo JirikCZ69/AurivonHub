@@ -43,10 +43,11 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
   const [armed, setArmed] = useState<string | null>(null);      // „rec:5" / „file:10" — druhý klik maže
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [renaming, setRenaming] = useState<{ id: number; value: string } | null>(null);
 
   const load = useCallback(() => {
-    fetch(`/api/recordings?orderId=${orderId}`).then(r => (r.ok ? r.json() : null)).then(d => d && setData(d)).catch(() => {});
+    fetch(`/api/recordings?orderId=${orderId}`).then(r => (r.ok ? r.json() : Promise.reject())).then(d => { setData(d); setLoadFailed(false); }).catch(() => setLoadFailed(true));
   }, [orderId]);
 
   useEffect(() => {
@@ -104,9 +105,11 @@ export function RecordingPanel({ orderId }: { orderId: number }) {
         </Link>
       </div>
 
-      {error && <p className="text-[11px] text-red-400 break-words">{error}</p>}
+      {error && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400 break-words">{error}</p>}
 
-      {recs.length === 0 && (
+      {loadFailed && <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">Natáčení se nepodařilo načíst, zkusí se to znovu samo.</p>}
+
+      {data && recs.length === 0 && (
         <p className="text-[11px] text-[var(--text-faint)]">
           Zatím žádné záznamy.
         </p>

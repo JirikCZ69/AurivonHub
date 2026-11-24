@@ -42,36 +42,6 @@ export interface OrderPartAssignment {
   dil?: Part;
 }
 
-export interface TimegrapherMeasurement {
-  d: string; // Rate deviation in s/d (e.g., "+2.4")
-  a: string; // Amplitude in degrees (e.g., "285")
-  b: string; // Beat error in ms (e.g., "0.2")
-}
-
-export type TimegrapherPositions = 'DU' | 'DD' | 'CL' | 'CR' | 'CU' | 'CD';
-
-export type TimegrapherRecord = Record<TimegrapherPositions, TimegrapherMeasurement>;
-
-export interface OrderAudit {
-  vlasecnice: boolean;
-  vrypy: boolean;
-  cifernik: boolean;
-  sklo: boolean;
-  lumi: boolean;
-  jine?: string | null;
-}
-
-export interface OrderAccessories {
-  tah: boolean;
-  kuze: boolean;
-  pryz: boolean;
-  spona: boolean;
-  box: boolean;
-  papiry: boolean;
-  nic?: boolean;
-  jine?: string | null;
-}
-
 export type OrderStatus = 
   | 'Přijato'
   | 'Diagnostika'
@@ -154,25 +124,4 @@ export interface Order {
   zakaznik?: Customer;
   fotky?: WatchPhoto[];
   dily?: OrderPartAssignment[];
-}
-
-export interface MarketingAsset {
-  id: number;
-  zakazka_id: number;
-  typ: 'REEL' | 'CAROUSEL' | 'STORY' | string;
-  video_url: string | null;
-  cover_url: string | null;
-  caption_cs: string | null;
-  caption_en: string | null;
-  hashtags: string | null;
-  stav: 'GENERATED' | 'SCHEDULED' | 'PUBLISHED' | 'FAILED' | string;
-  scheduled_at: string | Date | null;
-  published_at: string | Date | null;
-  zakazka?: {
-    id: number;
-    znacka: string;
-    model: string | null;
-    stav: string;
-    trackingToken?: string | null;
-  };
 }

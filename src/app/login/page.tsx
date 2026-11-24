@@ -16,7 +16,7 @@ function LoginForm() {
 
   useEffect(() => {
     fetch('/api/auth/login')
-      .then(r => r.json())
+      .then(r => (r.ok ? r.json() : Promise.reject()))
       .then(d => {
         setSetupRequired(Boolean(d.setupRequired));
         if (!d.configured) setError('Server nemá nastavený AUTH_SECRET v .env.local.');

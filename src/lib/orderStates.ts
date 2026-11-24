@@ -69,12 +69,6 @@ export function normalizeOrderState(value: unknown): OrderStatus | null {
 }
 
 export const isSoldState = (s: string | null | undefined) => normalizeOrderState(s) === 'Prodano';
-export const isForSaleState = (s: string | null | undefined) => normalizeOrderState(s) === 'Na prodej';
-export const isCompletedState = (s: string | null | undefined) => {
-  const norm = normalizeOrderState(s);
-  return norm === 'Hotovo' || norm === 'Předáno' || norm === 'Odevzdáno';
-};
-
 /** Stavy, ve kterých zakázka už neleží na ponku. */
 export const CLOSED_STATES: OrderStatus[] = ['Hotovo', 'Prodano', 'Předáno', 'Odevzdáno'];
 

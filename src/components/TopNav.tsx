@@ -24,6 +24,7 @@ export function TopNav() {
   });
   const [isSystemOpen, setIsSystemOpen] = useState(false);
   const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [failed, setFailed] = useState(false);
 
   // Stav se načítá až při otevření panelu — ne při každém přechodu mezi stránkami.
   useEffect(() => {
@@ -31,9 +32,16 @@ export function TopNav() {
     let alive = true;
     fetch('/api/system/status', { cache: 'no-store' })
       .then(res => (res.ok ? res.json() : null))
-      .then(d => { if (alive && d) setStatus(d); })
-      .catch(() => {});
+      .then(d => { if (alive) { if (d) setStatus(d); setFailed(!d); } })
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
+  }, [isSystemOpen]);
+
+  useEffect(() => {
+    if (!isSystemOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsSystemOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [isSystemOpen]);
 
   const toggleTheme = () => {
@@ -78,7 +86,7 @@ export function TopNav() {
             <div className="absolute right-0 top-full mt-1.5 w-64 sm:w-72 bg-[var(--bg-card)] border border-[var(--border-strong)] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100">
               <div className="p-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)] flex items-center gap-2">
                 <Server className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                <h3 className="text-[9px] font-semibold tracking-widest uppercase text-[var(--text-main)]">Stav Služeb</h3>
+                <h3 className="text-[9px] font-semibold tracking-widest uppercase text-[var(--text-main)]">Stav služeb</h3>
               </div>
               <div className="p-1.5 space-y-1">
                 {SERVICES.map(({ key, label, Icon }) => {
@@ -93,7 +101,7 @@ export function TopNav() {
                           : st.ok ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
                           : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
                       }`}>
-                        {!st ? '…' : st.ok ? 'OK' : key === 'ebay' ? 'Ručně' : 'Nenapojeno'}
+                        {!st ? (failed ? '?' : '…') : st.ok ? 'OK' : key === 'ebay' ? 'Ručně' : 'Nenapojeno'}
                       </span>
                     </div>
                   );
@@ -107,6 +115,7 @@ export function TopNav() {
         <button 
           onClick={toggleTheme}
           className="flex items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-card)] text-[var(--text-faint)] hover:text-[var(--text-main)] hover:border-[var(--text-muted)] transition-colors rounded-sm w-7 h-7 sm:w-8 sm:h-8"
+          aria-label={isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim'}
           title={isDark ? "Přepnout na světlý režim" : "Přepnout na tmavý režim"}
         >
           {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}

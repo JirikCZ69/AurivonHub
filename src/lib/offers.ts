@@ -13,6 +13,7 @@
  */
 import crypto from 'crypto';
 import type { Nabidka } from '@/generated/prisma/client';
+import { round2 } from '@/lib/orderFinance';
 import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
 import { normalizeOrderState } from '@/lib/orderStates';
@@ -21,20 +22,9 @@ import { newTrackingToken } from '@/lib/trackingToken';
 export type OfferItem = { typ: 'prace' | 'dil'; popis: string; mnozstvi: number; cena_kus: number };
 export type OfferState = 'KONCEPT' | 'ODESLANO' | 'SCHVALENO' | 'ODMITNUTO' | 'NAHRAZENO' | 'ZRUSENO';
 
-export const OFFER_STATE_LABEL: Record<OfferState, string> = {
-  KONCEPT: 'Koncept',
-  ODESLANO: 'Čeká na zákazníka',
-  SCHVALENO: 'Schváleno',
-  ODMITNUTO: 'Odmítnuto',
-  NAHRAZENO: 'Nahrazeno novou verzí',
-  ZRUSENO: 'Zrušeno',
-};
-
 export class OfferError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Validace a normalizace položek (žádné záporné ceny, rozumné délky). */
 export function normalizeItems(raw: unknown): OfferItem[] {
@@ -302,11 +292,6 @@ export async function decideOffer(trackingToken: string, input: DecisionInput, m
     await autoAdvance(order.id, 'Opravuje se', ['Přijato', 'Diagnostika'], 'NABIDKA_SCHVALENA', `verze ${o.verze}`);
   }
   return { stav: decision, rozhodnuto: now };
-}
-
-/** Schválená nabídka pro servisní protokol (poslední schválená verze). */
-export async function approvedOffer(orderId: number) {
-  return prisma.nabidka.findFirst({ where: { zakazka_id: orderId, stav: 'SCHVALENO' }, orderBy: { verze: 'desc' } });
 }
 
 /** Rozhodnutí zákazníků, která hodinář ještě nepotvrdil v liště (posledních 30 dní). */

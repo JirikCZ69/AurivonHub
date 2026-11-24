@@ -185,10 +185,6 @@ function signedUrl(kind: MediaKind, id: number): string {
 
 /** Podepsaný odkaz na video podkladu. */
 export const signedMediaUrl = (assetId: number) => signedUrl('media', assetId);
-/** Podepsaný odkaz na fotku zakázky (carousel). */
-export const signedPhotoUrl = (photoId: number) => signedUrl('photo', photoId);
-/** Podepsaný odkaz na fotku zakázky v plném rozlišení bez ořezu (eBay). */
-export const signedPhotoFullUrl = (photoId: number) => signedUrl('photo-full', photoId);
 /** Podepsaný odkaz na obálku reelu (snímek vybraný střihačem). */
 export const signedCoverUrl = (assetId: number) => signedUrl('cover', assetId);
 /** Slide carouselu: id = assetId × 100 + pořadí slidu (0–99). */

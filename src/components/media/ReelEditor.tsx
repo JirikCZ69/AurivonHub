@@ -93,13 +93,6 @@ export function ReelEditor({ asset, busy, onRender }: {
     ...(Object.keys(cleanCaptions).length ? { captions: cleanCaptions } : {}),
   };
   const editedCount = Object.keys(captions).length + (hookText !== undefined ? 1 : 0) + (watch !== undefined ? 1 : 0);
-  const changed =
-    hookIndex !== asset.hook_index ||
-    template !== (asset.sablona === 'asmr' ? 'asmr' : 'servis') ||
-    ending !== (asset.zakonceni === 'loop' ? 'loop' : 'card') ||
-    seconds !== (asset.delka_s ?? 55) ||
-    JSON.stringify(texts) !== JSON.stringify(saved);
-
   const render = (refreshHooks = false) => onRender({ hookIndex, template, ending, targetSeconds: seconds, texts, refreshHooks });
 
   const pill = (active: boolean) =>

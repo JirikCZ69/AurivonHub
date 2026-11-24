@@ -9,31 +9,6 @@ import { StatusMenu } from '@/components/ui/StatusMenu';
 import Link from 'next/link';
 import { Search, Plus, AlertCircle, Watch, Trash2, User } from 'lucide-react';
 
-const getStatusBadgeStyle = (stav: string | null | undefined) => {
-  const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
-  switch (s) {
-    case 'Hotovo':
-      return 'bg-emerald-100/90 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-400/70 dark:border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-500/30';
-    case 'Opravuje se':
-      return 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40 hover:bg-blue-100 dark:hover:bg-blue-500/30';
-    case 'Diagnostika':
-      return 'bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-400/70 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/30';
-    case 'Seřizování':
-      return 'bg-cyan-100/90 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border-cyan-400/70 dark:border-cyan-500/40 hover:bg-cyan-100 dark:hover:bg-cyan-500/30';
-    case 'Na prodej':
-      return 'bg-purple-100/90 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-400/70 dark:border-purple-500/40 hover:bg-purple-100 dark:hover:bg-purple-500/30';
-    case 'Prodano':
-    case 'Předáno':
-    case 'Predano':
-    case 'Odevzdáno':
-    case 'Odevzdano':
-      return 'bg-slate-200/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-400 border-slate-350 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800/80';
-    case 'Přijato':
-    default:
-      return 'bg-indigo-100/90 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-400/70 dark:border-indigo-500/40 hover:bg-indigo-100 dark:hover:bg-indigo-500/30';
-  }
-};
-
 export default function OrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -296,7 +271,7 @@ export default function OrdersPage() {
                   </td>
                   <td className="px-2 sm:px-3 py-2 sm:py-2.5 text-center whitespace-nowrap w-24 sm:w-28 align-middle">
                     <div className="flex items-center justify-center w-full">
-                      <StatusMenu value={order.stav} orderType={order.typ_zakazky} onChange={next => handleStatusChange(order.id, next)} badgeClass={getStatusBadgeStyle(order.stav)} className="mx-auto" />
+                      <StatusMenu value={order.stav} orderType={order.typ_zakazky} onChange={next => handleStatusChange(order.id, next)} className="mx-auto" />
                     </div>
                   </td>
                   <td className="px-3 sm:px-4 py-2 sm:py-2.5 text-right whitespace-nowrap w-24 sm:w-28 align-middle">

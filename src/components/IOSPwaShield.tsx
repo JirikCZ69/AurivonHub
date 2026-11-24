@@ -22,7 +22,8 @@ export function IOSPwaShield() {
     let touchStartX = 0;
 
     // Enable WebKit :active pseudo-class globally
-    document.documentElement.addEventListener('touchstart', () => {}, { passive: true });
+    const enableActive = () => {};
+    document.documentElement.addEventListener('touchstart', enableActive, { passive: true });
 
     // Tactile fancy touch pulse on phone / touch tap (smooth fade out while state changes)
     const handlePointerDown = (e: PointerEvent) => {
@@ -100,15 +101,12 @@ export function IOSPwaShield() {
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
 
     return () => {
+      document.documentElement.removeEventListener('touchstart', enableActive);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
     };
   }, [pathname]);
-
-  if (pathname?.startsWith('/track')) {
-    return null;
-  }
 
   return null;
 }

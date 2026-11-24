@@ -5,24 +5,41 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 
 /** Fáze zakázky v pořadí dílny (DB hodnoty) + barva tečky v menu. */
-const FLIP_STATES: { value: string; label: string; dot: string }[] = [
+type StateOption = { value: string; label: string; dot: string };
+const WORKSHOP: StateOption[] = [
   { value: 'Přijato', label: 'Přijato', dot: 'bg-indigo-500' },
   { value: 'Diagnostika', label: 'Diagnostika', dot: 'bg-amber-500' },
   { value: 'Opravuje se', label: 'Opravuje se', dot: 'bg-blue-500' },
   { value: 'Seřizování', label: 'Seřizování', dot: 'bg-cyan-500' },
   { value: 'Hotovo', label: 'Hotovo', dot: 'bg-emerald-500' },
-  { value: 'Na prodej', label: 'Na prodej', dot: 'bg-purple-500' },
-  { value: 'Prodano', label: 'Prodáno', dot: 'bg-slate-500' },
 ];
+const FLIP_STATES: StateOption[] = [...WORKSHOP, { value: 'Na prodej', label: 'Na prodej', dot: 'bg-purple-500' }, { value: 'Prodano', label: 'Prodáno', dot: 'bg-slate-500' }];
+const SERVICE_STATES: StateOption[] = [...WORKSHOP, { value: 'Předáno', label: 'Předáno', dot: 'bg-slate-500' }];
 
-const SERVICE_STATES: { value: string; label: string; dot: string }[] = [
-  { value: 'Přijato', label: 'Přijato', dot: 'bg-indigo-500' },
-  { value: 'Diagnostika', label: 'Diagnostika', dot: 'bg-amber-500' },
-  { value: 'Opravuje se', label: 'Opravuje se', dot: 'bg-blue-500' },
-  { value: 'Seřizování', label: 'Seřizování', dot: 'bg-cyan-500' },
-  { value: 'Hotovo', label: 'Hotovo', dot: 'bg-emerald-500' },
-  { value: 'Předáno', label: 'Předáno', dot: 'bg-slate-500' },
-];
+const getStatusBadgeStyle = (stav: string | null | undefined) => {
+  const s = stav?.replace('Prodáno', 'Prodano') || 'Přijato';
+  switch (s) {
+    case 'Hotovo':
+      return 'bg-emerald-100/90 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-400/70 dark:border-emerald-500/40 hover:bg-emerald-100 dark:hover:bg-emerald-500/30';
+    case 'Opravuje se':
+      return 'bg-blue-100/90 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-400/70 dark:border-blue-500/40 hover:bg-blue-100 dark:hover:bg-blue-500/30';
+    case 'Diagnostika':
+      return 'bg-amber-100/90 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-400/70 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/30';
+    case 'Seřizování':
+      return 'bg-cyan-100/90 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border-cyan-400/70 dark:border-cyan-500/40 hover:bg-cyan-100 dark:hover:bg-cyan-500/30';
+    case 'Na prodej':
+      return 'bg-purple-100/90 dark:bg-purple-500/20 text-purple-800 dark:text-purple-300 border-purple-400/70 dark:border-purple-500/40 hover:bg-purple-100 dark:hover:bg-purple-500/30';
+    case 'Prodano':
+    case 'Předáno':
+    case 'Predano':
+    case 'Odevzdáno':
+    case 'Odevzdano':
+      return 'bg-slate-200/90 dark:bg-slate-800/60 text-slate-700 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800/80';
+    case 'Přijato':
+    default:
+      return 'bg-indigo-100/90 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border-indigo-400/70 dark:border-indigo-500/40 hover:bg-indigo-100 dark:hover:bg-indigo-500/30';
+  }
+};
 
 const CONFIRM: Record<string, string> = {
   Hotovo: 'Dokončit zakázku? Vystaví se servisní záznam a Hub připraví návrhy postů.',
@@ -35,11 +52,10 @@ const CONFIRM: Record<string, string> = {
  * Rychlá změna stavu v seznamech: odznak ve stylu Hubu + vlastní menu (místo systémového <select>).
  * Menu se vykresluje do <body> s pevnou pozicí, ať ho neořízne tabulka se scrollem; u spodního okraje se otevře nahoru.
  */
-export function StatusMenu({ value, orderType, onChange, badgeClass, className = '' }: {
+export function StatusMenu({ value, orderType, onChange, className = '' }: {
   value: string | null | undefined;
   orderType?: string | null;
   onChange: (next: string) => void;
-  badgeClass: string;
   className?: string;
 }) {
   const isFlip = orderType === 'Flip';
@@ -63,7 +79,18 @@ export function StatusMenu({ value, orderType, onChange, badgeClass, className =
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => {
-      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
+      if (e.type === 'keydown') {
+        const key = (e as KeyboardEvent).key;
+        const items = [...(menu.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? [])];
+        const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+        if (step && items.length) {
+          e.preventDefault();
+          const now = items.indexOf(document.activeElement as HTMLButtonElement);
+          items[now < 0 ? (step > 0 ? 0 : items.length - 1) : (now + step + items.length) % items.length].focus();
+        }
+        if (key !== 'Escape' && key !== 'Tab') return;
+        btn.current?.focus();
+      }
       if (e.type === 'pointerdown' && (menu.current?.contains(e.target as Node) || btn.current?.contains(e.target as Node))) return;
       setOpen(false);
     };
@@ -80,8 +107,14 @@ export function StatusMenu({ value, orderType, onChange, badgeClass, className =
     };
   }, [open]);
 
+  // Menu je v <body>, klávesnice se do něj sama nedostane.
+  useEffect(() => {
+    if (open && pos) (menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? menu.current?.querySelector('button'))?.focus({ preventScroll: true });
+  }, [open, pos]);
+
   const pick = (next: string) => {
     setOpen(false);
+    btn.current?.focus({ preventScroll: true });
     if (next === current) return;
     if (CONFIRM[next] && !window.confirm(CONFIRM[next])) return;
     onChange(next);
@@ -96,7 +129,8 @@ export function StatusMenu({ value, orderType, onChange, badgeClass, className =
         aria-haspopup="menu"
         aria-expanded={open}
         title="Změnit stav zakázky"
-        className={`h-7 w-24 sm:w-28 px-1.5 inline-flex items-center justify-center gap-1 text-[9px] sm:text-[10px] uppercase tracking-wider font-semibold font-mono leading-none border rounded-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 transition-colors touch-manipulation ${badgeClass} ${className}`}
+        aria-label={`Stav: ${label}. Změnit`}
+        className={`h-7 w-24 sm:w-28 px-1.5 inline-flex items-center justify-center gap-1 text-[9px] sm:text-[10px] uppercase tracking-wider font-semibold font-mono leading-none border rounded-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 transition-colors touch-manipulation ${getStatusBadgeStyle(value)} ${className}`}
       >
         <span className="truncate">{label}</span>
         <ChevronDown className={`w-3 h-3 flex-shrink-0 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />

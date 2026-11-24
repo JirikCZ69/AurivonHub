@@ -9,11 +9,8 @@ import {
   Clock, 
   Video, 
   Scissors, 
-  CheckCircle2, 
-  Download, 
-  ChevronRight,
+  CheckCircle2,  
   RefreshCw,
-  Film
 } from 'lucide-react';
 import { playSyncChirp, unlockSyncAudio } from '@/lib/syncChirp';
 
@@ -46,8 +43,6 @@ interface ActionInterval {
   note?: string;
 }
 
-type TabType = 'recorder' | 'cutter';
-interface RecordingOption { id: number; label: string; stav: string; znacek: number; ready: boolean }
 type RecorderState = 'IDLE' | 'COUNTDOWN' | 'RECORDING' | 'FINISHED';
 
 // Web Audio API tone generator
@@ -80,7 +75,6 @@ function formatTime(seconds: number): string {
 }
 
 export default function StudioPage() {
-  const [activeTab, setActiveTab] = useState<TabType>('recorder');
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -95,9 +89,14 @@ export default function StudioPage() {
   const [isLatchingMode, setIsLatchingMode] = useState(false);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
-  // Cutter / Render State
-
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownRef = useRef<NodeJS.Timeout | null>(null);
+  const starting = useRef(false);
+  // Odchod ze stránky zastaví odpočet i stopky.
+  useEffect(() => () => {
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    if (timerRef.current) clearInterval(timerRef.current);
+  }, []);
   const sessionStartRef = useRef<number>(0);
   const actionStartRef = useRef<number | null>(null);
   // Značky do Hubu: ukládají se hned při stisku (čas PC okamžiku synchronizačního pípnutí).
@@ -109,13 +108,13 @@ export default function StudioPage() {
   const [sessionError, setSessionError] = useState<string | null>(null);
   const recordingIdRef = useRef<number | null>(null);
   const [discardArmed, setDiscardArmed] = useState(false);
-  const [recordings, setRecordings] = useState<RecordingOption[]>([]);
 
   // Load orders from Studio API
   const loadOrders = useCallback(async () => {
     try {
       const res = await fetch('/api/media/studio');
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       if (data.success && Array.isArray(data.orders)) {
         setOrders(data.orders);
         setSelectedOrderId(prev => {
@@ -128,7 +127,7 @@ export default function StudioPage() {
         });
       }
     } catch (err) {
-      console.error('Failed to load studio orders', err);
+      setSessionError(`Zakázky se nepodařilo načíst: ${err instanceof Error ? err.message : 'Hub neodpovídá'}`);
     } finally {
       setLoadingOrders(false);
     }
@@ -142,24 +141,6 @@ export default function StudioPage() {
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId);
   useEffect(() => { orderIdRef.current = selectedOrderId; }, [selectedOrderId]);
-
-  /** Natáčení vybrané zakázky (pro výběr ve střižně). */
-  const loadRecordings = useCallback(async (orderId: number | null) => {
-    if (!orderId) { setRecordings([]); return; }
-    try {
-      const r = await fetch(`/api/recordings?orderId=${orderId}`);
-      if (!r.ok) return;
-      const d = await r.json();
-      const list: RecordingOption[] = (d.recordings ?? []).map((z: { id: number; label: string; stav: string; znacek: number; soubory: { stav: string }[] }) => ({
-        id: z.id, label: z.label, stav: z.stav, znacek: z.znacek, ready: z.soubory.some(f => f.stav === 'READY'),
-      }));
-      setRecordings(list);
-    } catch { /* offline — výběr zůstane */ }
-  }, []);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadRecordings(selectedOrderId);
-  }, [selectedOrderId, activeTab, loadRecordings]);
 
   /** Začátek akce → POST značky; vrací promise s ID (konec akce na něj počká). */
   const saveMarkerStart = (startMs: number) => {
@@ -186,14 +167,15 @@ export default function StudioPage() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, konec_ms: endMs }),
-      }).catch(err => setMarkerSync(m => ({ ...m, error: `Konec značky se neuložil: ${err.message}` })));
+      }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); }).catch(err => setMarkerSync(m => ({ ...m, error: `Konec značky se neuložil: ${err.message}` })));
     });
   };
 
   // Synchronized Countdown (10 -> 0)
   const startCountdown = async () => {
     void unlockSyncAudio(); // klik = gesto → prohlížeč pustí zvuk pro synchronizační pípnutí
-    if (!selectedOrderId) return;
+    if (!selectedOrderId || starting.current) return; // dvojklik by založil dvě natáčení
+    starting.current = true;
     setSessionError(null);
     setDiscardArmed(false);
     try {
@@ -208,6 +190,8 @@ export default function StudioPage() {
     } catch (err) {
       setSessionError(`Natáčení se nepodařilo založit: ${(err as Error).message}`);
       return;
+    } finally {
+      starting.current = false;
     }
     setMarkerSync({ saved: 0, error: null });
     setRecorderState('COUNTDOWN');
@@ -218,7 +202,7 @@ export default function StudioPage() {
     playTone(880, 0.08);
 
     let count = 10;
-    const interval = setInterval(() => {
+    const interval = countdownRef.current = setInterval(() => {
       count -= 1;
       setCountdown(count);
       if (count > 0) {
@@ -259,7 +243,7 @@ export default function StudioPage() {
 
   // Action End
   const endAction = useCallback(() => {
-    if (recorderState !== 'RECORDING' || !isActionActive || actionStartRef.current === null) return;
+    if (recorderState !== 'RECORDING' || !isActionActive || actionStartRef.current === null) return null;
     const now = performance.now();
     const relSec = (now - sessionStartRef.current) / 1000;
     const dur = Math.max(0.1, relSec - actionStartRef.current);
@@ -279,6 +263,7 @@ export default function StudioPage() {
     setActionStartTime(null);
     saveMarkerEnd(markerIdRef.current, playSyncChirp());
     markerIdRef.current = null;
+    return newInterval;
   }, [recorderState, isActionActive, intervals.length]);
 
   // Handle Spacebar & Pedal trigger (prevent scroll in all states and handle foot pedal)
@@ -288,6 +273,9 @@ export default function StudioPage() {
       const isInput = target && (
         target.tagName === 'INPUT' || 
         target.tagName === 'TEXTAREA' || 
+        target.tagName === 'SELECT' ||
+        // Mimo natáčení mezerník normálně mačká tlačítka; během něj patří pedálu.
+        (recorderState !== 'RECORDING' && target.closest('button, a, summary')) ||
         target.isContentEditable ||
         target.getAttribute('role') === 'textbox'
       );
@@ -316,6 +304,9 @@ export default function StudioPage() {
       const isInput = target && (
         target.tagName === 'INPUT' || 
         target.tagName === 'TEXTAREA' || 
+        target.tagName === 'SELECT' ||
+        // Mimo natáčení mezerník normálně mačká tlačítka; během něj patří pedálu.
+        (recorderState !== 'RECORDING' && target.closest('button, a, summary')) ||
         target.isContentEditable ||
         target.getAttribute('role') === 'textbox'
       );
@@ -333,9 +324,13 @@ export default function StudioPage() {
 
     window.addEventListener('keydown', handleKeyDown, { passive: false });
     window.addEventListener('keyup', handleKeyUp, { passive: false });
+    // Přepnutí okna při drženém mezerníku by nechalo akci běžet donekonečna.
+    const onBlur = () => { if (!isLatchingMode) endAction(); };
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, [recorderState, isActionActive, isLatchingMode, startAction, endAction]);
 
@@ -345,9 +340,8 @@ export default function StudioPage() {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    if (isActionActive) {
-      endAction();
-    }
+    const last = isActionActive ? endAction() : null;
+    const all = last ? [...intervals, last] : intervals; // i akce ukončená až tlačítkem Konec
     setRecorderState('FINISHED');
     setDiscardArmed(false);
     if (recordingIdRef.current) {
@@ -366,13 +360,13 @@ export default function StudioPage() {
         body: JSON.stringify({
           orderId: selectedOrder.id,
           slug: selectedOrder.slug,
-          intervals,
+          intervals: all,
           totalDuration: elapsedSeconds
         })
       });
       const data = await res.json();
       if (data.success) {
-        setSaveStatus(`Uloženo ${intervals.length} momentů akce.`);
+        setSaveStatus(`Uložené záběry akce: ${all.length}`);
         await loadOrders();
       } else {
         setSaveStatus(`Chyba: ${data.error}`);
@@ -412,7 +406,6 @@ export default function StudioPage() {
       }
     }
     resetSession();
-    loadRecordings(selectedOrderId);
   };
 
   return (
@@ -435,6 +428,7 @@ export default function StudioPage() {
             onClick={loadOrders}
             className="h-8 w-8 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center justify-center touch-manipulation"
             title="Aktualizovat data"
+            aria-label="Aktualizovat data"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
           </button>
@@ -444,10 +438,10 @@ export default function StudioPage() {
       {/* Order Selector Bar */}
       <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-3 sm:p-4 rounded-sm shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
-          <label className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap font-medium">
+          <label htmlFor="f-zakazka" className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] whitespace-nowrap font-medium">
             Zakázka:
           </label>
-          <select
+          <select id="f-zakazka"
             value={selectedOrderId || ''}
             onChange={(e) => {
               const val = Number(e.target.value);
@@ -493,8 +487,6 @@ export default function StudioPage() {
         )}
       </div>
 
-      {/* TAB 1: WORKSHOP ACTION RECORDER */}
-      {activeTab === 'recorder' && (
         <div className="space-y-4 sm:space-y-6">
           {/* Main Recording Console */}
           <div className="bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-6 md:p-8 rounded-sm shadow-sm">
@@ -797,7 +789,6 @@ export default function StudioPage() {
             </div>
           )}
         </div>
-      )}
 
     </div>
   );

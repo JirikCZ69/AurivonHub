@@ -50,7 +50,7 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    fetch('/api/settings/instagram').then(r => r.json()).then(applyIg).catch(() => setIgMsg({ kind: 'error', text: 'Nastavení se nepodařilo načíst.' }));
+    fetch('/api/settings/instagram').then(r => (r.ok ? r.json() : Promise.reject())).then(applyIg).catch(() => setIgMsg({ kind: 'error', text: 'Nastavení se nepodařilo načíst.' }));
   }, []);
 
   const saveIg = async (e: React.FormEvent) => {
@@ -67,7 +67,7 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(d.error || 'Uložení selhalo');
       setToken('');
       setIgAccountId('');
-      applyIg(await fetch('/api/settings/instagram').then(r => r.json()));
+      await reloadIg();
       setIgMsg({ kind: 'ok', text: d.connected ? `Připojeno k @${d.connected.username}.` : 'Uloženo.' });
     } catch (err) {
       setIgMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Uložení selhalo' });
@@ -76,12 +76,17 @@ export default function SettingsPage() {
     }
   };
 
+  const reloadIg = async () => {
+    const r = await fetch('/api/settings/instagram');
+    if (r.ok) applyIg(await r.json());
+  };
+
   const disconnectIg = async () => {
     if (!window.confirm('Odpojit Instagram? Naplánované publikace se nebudou odesílat, dokud ho znovu nepřipojíte.')) return;
     setIgMsg(null);
-    const res = await fetch('/api/settings/instagram', { method: 'DELETE' });
-    if (!res.ok) return setIgMsg({ kind: 'error', text: 'Odpojení selhalo.' });
-    applyIg(await fetch('/api/settings/instagram').then(r => r.json()));
+    const res = await fetch('/api/settings/instagram', { method: 'DELETE' }).catch(() => null);
+    if (!res?.ok) return setIgMsg({ kind: 'error', text: 'Odpojení selhalo.' });
+    await reloadIg().catch(() => {});
     setIgMsg({ kind: 'ok', text: 'Instagram odpojen.' });
   };
 

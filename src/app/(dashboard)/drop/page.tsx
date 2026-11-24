@@ -231,10 +231,10 @@ function DropContent() {
             
             {/* Order Selection */}
             <div className="space-y-1.5">
-              <label className="block text-[9px] uppercase tracking-widest font-bold text-[var(--text-faint)]">
+              <label htmlFor="f-zakazka" className="block text-[9px] uppercase tracking-widest font-bold text-[var(--text-faint)]">
                 Zakázka
               </label>
-              <select
+              <select id="f-zakazka"
                 value={selectedOrderId}
                 onChange={(e) => setSelectedOrderId(Number(e.target.value))}
                 className="w-full px-3 py-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-sans"

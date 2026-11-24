@@ -77,9 +77,9 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/orders/${orderId}/aukro`, { cache: 'no-store' });
-    const d = await res.json();
-    if (!res.ok) { setMsg({ ok: false, text: d.error || 'Nepodařilo se načíst' }); return; }
+    const res = await fetch(`/api/orders/${orderId}/aukro`, { cache: 'no-store' }).catch(() => null);
+    const d = res ? await res.json().catch(() => ({})) : {};
+    if (!res?.ok) { setMsg({ ok: false, text: d.error || 'Nepodařilo se načíst' }); return; }
     setListing(d.listing); setState(d.state); setDesc(d.listing.description); setUrl(d.state.url || '');
   }, [orderId]);
 
@@ -97,7 +97,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
     finally { setBusy(false); }
   };
 
-  if (!listing || !state) return null;
+  if (!listing || !state) return msg ? <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">Aukro: {msg.text}</p> : null;
   const forSale = orderState === 'Na prodej';
   if (!forSale && !state.vystaveno) return null;
 
@@ -213,7 +213,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
           )}
         </div>
       )}
-      {msg && <p className={`text-[11px] ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
+      {msg && <p role="status" className={`text-[11px] ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
     </div>
   );
 }
@@ -236,9 +236,9 @@ function EbaySection({ orderId, orderState }: { orderId: number; orderState: str
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async (p?: string) => {
-    const res = await fetch(`/api/orders/${orderId}/ebay${p ? `?price=${encodeURIComponent(p)}` : ''}`, { cache: 'no-store' });
-    const d = await res.json();
-    if (!res.ok) { setMsg({ ok: false, text: d.error || 'Nepodařilo se načíst' }); return; }
+    const res = await fetch(`/api/orders/${orderId}/ebay${p ? `?price=${encodeURIComponent(p)}` : ''}`, { cache: 'no-store' }).catch(() => null);
+    const d = res ? await res.json().catch(() => ({})) : {};
+    if (!res?.ok) { setMsg({ ok: false, text: d.error || 'Nepodařilo se načíst' }); return; }
     setStatus(d.status); setPreview(d.preview); setListing(d.listing);
   }, [orderId]);
   useEffect(() => { const t = setTimeout(() => load(), 0); return () => clearTimeout(t); }, [load]);
@@ -255,7 +255,7 @@ function EbaySection({ orderId, orderState }: { orderId: number; orderState: str
     finally { setBusy(false); load(price); }
   };
 
-  if (!status || !preview || !listing) return null;
+  if (!status || !preview || !listing) return msg ? <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">eBay: {msg.text}</p> : null;
   const forSale = orderState === 'Na prodej';
   if (!forSale && !listing.itemId) return null;
   const envLabel = status.env === 'production' ? 'OSTRÝ eBay' : 'sandbox (test)';
@@ -318,7 +318,7 @@ function EbaySection({ orderId, orderState }: { orderId: number; orderState: str
         </div>
       )}
       {listing.chyba && <p className="text-[11px] text-red-600 dark:text-red-400 break-words">Poslední chyba: {listing.chyba}</p>}
-      {msg && <p className={`text-[11px] ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
+      {msg && <p role="status" className={`text-[11px] ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
     </div>
   );
 }
