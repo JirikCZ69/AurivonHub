@@ -12,7 +12,8 @@ import prisma from '@/lib/prisma';
 import { getOrderAlerts } from '@/lib/orderAlerts';
 import { getPublishAlerts } from '@/lib/publishAlerts';
 import { getSetting, setSetting } from '@/lib/settings';
-import { normalizeOrderState } from '@/lib/orderStates';
+import { CLOSED_STATES, normalizeOrderState } from '@/lib/orderStates';
+import { saleIncomeCzk, servicePrice, totalCost } from '@/lib/orderFinance';
 
 export type BriefTone = 'urgent' | 'action' | 'info';
 export type BriefItem = { key: string; tone: BriefTone; group: string; title: string; detail?: string; href?: string; hrefLabel?: string; links?: { href: string; label: string }[] };
@@ -74,9 +75,8 @@ export async function snoozeItem(key: string) {
 
 // ── Peníze zakázky (jen skutečně zapsaná čísla) ──────────────────────────────────────────────
 
-type Money = { nakupni_cena: number | null; naklady_ostatni: number | null; dily: { cena_kus_zapoctena: number | null; mnozstvi: number }[] };
-const partsCost = (z: Money) => z.dily.reduce((s, d) => s + (d.cena_kus_zapoctena ?? 0) * d.mnozstvi, 0);
-const totalCost = (z: Money) => (z.nakupni_cena ?? 0) + partsCost(z) + (z.naklady_ostatni ?? 0);
+/** Zakázka, která už na ponku neleží (hotová, předaná, vystavená, prodaná). */
+const offBench = (stav: string) => { const s = normalizeOrderState(stav); return s !== null && (CLOSED_STATES.includes(s) || s === 'Na prodej'); };
 
 export async function buildBrief(): Promise<Brief> {
   const now = new Date();
@@ -118,7 +118,7 @@ export async function buildBrief(): Promise<Brief> {
   for (const z of orders) {
     const st = normalizeOrderState(z.stav) ?? z.stav;
     const flip = z.typ_zakazky === 'Flip';
-    const open = !['Hotovo', 'Na prodej', 'Prodano'].includes(st);
+    const open = !offBench(z.stav);
     if (!flip && open && z.deadline && z.deadline < now) {
       items.push({ key: `DL${z.id}`, tone: 'urgent', group: 'Dílna', title: `Po termínu ${days(z.deadline)} dní · ${titleOf(z)}`, detail: `Stav: ${st}. Domluvte se se zákazníkem na novém termínu.`, href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
     }
@@ -131,7 +131,7 @@ export async function buildBrief(): Promise<Brief> {
     }
     if (st === 'Na prodej') {
       const photo = fs.existsSync(path.join(WEB_IMG_DIR, `watch_${z.id}.jpg`));
-      if (!photo) items.push({ key: `WP${z.id}`, tone: 'action', group: 'Prodej', title: `Na webu chybí fotka · ${titleOf(z)}`, detail: 'Nahrajte ji v zakázce → Finance → e-shop.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
+      if (!photo) items.push({ key: `WP${z.id}`, tone: 'action', group: 'Prodej', title: `Na webu chybí fotka · ${titleOf(z)}`, detail: 'Nahrajte fotku v zakázce → Dílna → Fotky (na web jde titulní).', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
       const onEbay = z.ebay_stav === 'PUBLISHED' && !!z.ebayItemId;
       const onAukro = z.aukro_vystaveno && !z.aukro_stazeno_kdy;
       if (!onEbay && !onAukro) items.push({ key: `CH${z.id}`, tone: 'info', group: 'Prodej', title: `Jen na webu · ${titleOf(z)}`, detail: 'Není na eBay ani na Aukru — vystavte je, pokud se mají prodat rychleji.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
@@ -160,7 +160,7 @@ export async function buildBrief(): Promise<Brief> {
 
   // 6) Díly — jen souhrn s odkazem (detail je na dashboardu).
   const low = lowStock.filter(p => p.skladem <= p.min_limit).length;
-  const missing = orders.filter(o => o.chybejici_dily?.trim() && !['Hotovo', 'Na prodej', 'Prodano'].includes(normalizeOrderState(o.stav) ?? '')).length;
+  const missing = orders.filter(o => o.chybejici_dily?.trim() && !offBench(o.stav)).length;
   if (low || missing) {
     items.push({ key: `DIL${low}-${missing}`, tone: 'action', group: 'Dílna', title: `Dokoupit: ${[low && `${low}× díl pod limitem`, missing && `${missing}× chybí díl pro zakázku`].filter(Boolean).join(', ')}`, href: '/dashboard', hrefLabel: 'Dashboard' });
   }
@@ -187,9 +187,8 @@ export async function buildBrief(): Promise<Brief> {
     const missingF: string[] = [];
     if (z.prodano_za == null) missingF.push('cena prodeje');
     if (z.typ_zakazky === 'Flip' && z.nakupni_cena == null) missingF.push('nákupní cena');
-    const rate = z.prodano_mena === 'EUR' ? z.prodano_kurz : 1;
-    if (z.prodano_mena === 'EUR' && !rate) missingF.push('kurz ČNB');
-    const revenue = z.prodano_za != null && rate ? (z.prodano_za - (z.poplatky ?? 0)) * rate : null;
+    if (z.prodano_mena === 'EUR' && !z.prodano_kurz) missingF.push('kurz ČNB');
+    const revenue = saleIncomeCzk(z);
     const cost = totalCost(z);
     const complete = !missingF.length && revenue !== null;
     return {
@@ -212,8 +211,8 @@ export async function buildBrief(): Promise<Brief> {
 
   // Servis za 90 dní — jedno číslo (malé počty, žádné měsíční grafy).
   const since90 = new Date(now.getTime() - 90 * DAY);
-  const repairs = orders.filter(z => z.typ_zakazky !== 'Flip' && ['Hotovo', 'Prodano'].includes(normalizeOrderState(z.stav) ?? '') && z.dokonceno_kdy && z.dokonceno_kdy >= since90);
-  const repairs90 = { count: repairs.length, revenueCzk: repairs.reduce((a, z) => a + (z.cena_odhad ?? z.cena_prace ?? 0), 0) };
+  const repairs = orders.filter(z => z.typ_zakazky !== 'Flip' && offBench(z.stav) && z.dokonceno_kdy && z.dokonceno_kdy >= since90);
+  const repairs90 = { count: repairs.length, revenueCzk: repairs.reduce((a, z) => a + servicePrice(z), 0) };
 
   const roadmap = await buildRoadmap({ orders, forSale, sold, totals, noPurchase: noPurchase.map(n => n.id) });
   return { generatedAt: now.toISOString(), items: visible, snoozed: items.length - visible.length, forSale, sold, totals, repairs90, roadmap };

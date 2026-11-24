@@ -107,7 +107,7 @@ export default function NewOrderPage() {
   };
 
   // Automatická tichá oprava pole po dopsání (onBlur)
-  const autoFixField = async (value: string, setter: (val: string) => void) => {
+  const autoFixField = async (value: string, setter: (update: (current: string) => string) => void) => {
     const trimmed = value.trim();
     if (!trimmed || trimmed.length < 2) return;
     const needsFix = !/[áčďéěíňóřšťúůýž]/i.test(trimmed) || /^[a-z]/.test(trimmed);
@@ -117,11 +117,13 @@ export default function NewOrderPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed }),
+        signal: AbortSignal.timeout(20_000),
       });
       if (res.ok) {
         const data = await res.json();
         if (data.text && data.text !== trimmed) {
-          setter(data.text);
+          // Jen když hodinář mezitím nepsal dál.
+          setter(current => (current.trim() === trimmed ? data.text : current));
         }
       }
     } catch { /* tichý fallback */ }

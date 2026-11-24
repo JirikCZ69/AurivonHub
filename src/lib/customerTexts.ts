@@ -14,7 +14,7 @@
  */
 import { createHash } from 'node:crypto';
 import prisma from '@/lib/prisma';
-import { geminiConfigured, GeminiQuotaError, queryGemini } from '@/lib/llm';
+import { GeminiQuotaError, isOfflineOnly, queryGemini } from '@/lib/llm';
 
 export const INTERNAL_CUSTOMER = 'Interní Flip';
 
@@ -145,7 +145,8 @@ Vrať JSON {"osloveni": "...", "pole": {stejné klíče jako vstup}}.`;
 
 export async function polishOrder(orderId: number, opts: { force?: boolean } = {}): Promise<'ok' | 'aktualni' | 'preskoceno' | 'chyba'> {
   const o = await prisma.zakazka.findUnique({ where: { id: orderId }, include: { zakaznik: { select: { jmeno: true } } } });
-  if (!o || !geminiConfigured()) return 'preskoceno';
+  // Režim „jen lokálně“ platí i pro texty zákazníka: jméno a popis zakázky neopustí počítač.
+  if (!o || await isOfflineOnly()) return 'preskoceno';
   // Interní flip nemá zákazníka — oslovení se neřeší, texty ano (jdou na web, eBay, Aukro a do postů).
   const name = o.zakaznik && o.zakaznik.jmeno !== INTERNAL_CUSTOMER ? o.zakaznik.jmeno : '';
   const zdroj = sourceHash(o), zdrojJmeno = nameHash(name);
@@ -183,16 +184,17 @@ export function schedulePolish(orderId: number): void {
 
 /** Plánovač: dožene zastaralé texty (změněné jméno zákazníka, výpadek Gemini) — max. `limit` za běh. */
 export async function polishStale(limit = 3): Promise<number> {
-  if (!geminiConfigured()) return 0;
+  if (await isOfflineOnly()) return 0;
   const rows = await prisma.zakazka.findMany({ include: { zakaznik: { select: { jmeno: true } } }, orderBy: { id: 'desc' } });
-  let done = 0;
+  let done = 0, failed = 0;
   for (const o of rows) {
     if (done >= limit) break;
     const t = readTexts(o.texty_ai);
     const name = o.zakaznik && o.zakaznik.jmeno !== INTERNAL_CUSTOMER ? o.zakaznik.jmeno : '';
     if (t?.zdroj === sourceHash(o) && t.zdrojJmeno === nameHash(name)) continue;
     const r = await polishOrder(o.id);
-    if (r === 'chyba') break; // Gemini nejde — zkusí se příště
+    // Vadná odpověď u jedné zakázky nesmí zastavit ostatní; dvě chyby = Gemini nejde, zkusí se příště.
+    if (r === 'chyba' && ++failed >= 2) break;
     if (r === 'ok') done++;
   }
   return done;

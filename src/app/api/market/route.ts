@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { MarketItemsSchema } from '@/lib/zodSchemas';
 
 export async function GET(request: Request) {
   try {
@@ -32,26 +33,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    // Allow batch inserts from the Windows Agent
-    const items = Array.isArray(body) ? body : [body];
-    
-    // UPSERT logic: We match by brand + model + reference (or caliber) but Prisma upsert requires unique constraints.
-    // Since we didn't set a composite unique key, we will just clear old and insert new, OR insert new and delete old.
-    // For simplicity of this "plosne" data, let's just insert all. A production app might use a unique key.
-    
-    const created = await prisma.marketData.createMany({
-      data: items.map(item => ({
-        brand: item.brand,
-        model: item.model,
-        reference: item.reference || null,
-        caliber: item.caliber || null,
-        avg_price_czk: parseFloat(item.avg_price_czk),
-        price_trend: parseFloat(item.price_trend || 0),
-        data_source: item.data_source || 'Unknown'
-      }))
-    });
-
+    // Dávka i jednotlivý záznam.
+    const body = await request.json().catch(() => null);
+    const parsed = MarketItemsSchema.safeParse(Array.isArray(body) ? body : [body]);
+    if (!parsed.success) return NextResponse.json({ error: 'Neplatná tržní data' }, { status: 400 });
+    const created = await prisma.marketData.createMany({ data: parsed.data });
     return NextResponse.json({ success: true, count: created.count });
   } catch (error) {
     console.error('Error syncing market data:', error);

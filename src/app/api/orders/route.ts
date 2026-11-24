@@ -60,6 +60,9 @@ export async function POST(request: Request) {
     const stav = body.stav === undefined ? 'Přijato' : normalizeOrderState(body.stav);
     if (!stav) return NextResponse.json({ error: `Neznámý stav „${String(body.stav)}"` }, { status: 400 });
 
+    // Stejné pravidlo jako při úpravě: prodat jde jen to, co bylo na prodej.
+    if (stav === 'Prodano') return NextResponse.json({ error: 'Nová zakázka nemůže být rovnou prodaná. Založte ji, přepněte na „Na prodej“ a potom na „Prodáno“.' }, { status: 409 });
+
     const cenaOdhad = money(body.cena_odhad, null);
     const cenaPrace = money(body.cena_prace, 0);
     const naklady = money(body.naklady_ostatni, 0);

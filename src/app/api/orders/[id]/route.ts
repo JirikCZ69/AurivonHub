@@ -5,11 +5,19 @@ import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
 import { OrderUpdateSchema } from '@/lib/zodSchemas';
 import { handleStateTransitionTriggers } from '@/lib/orderEvents';
-import { canTransition, normalizeOrderState, ORDER_STATES } from '@/lib/orderStates';
+import { canTransition, CLOSED_STATES, normalizeOrderState, ORDER_STATES } from '@/lib/orderStates';
+import type { OrderStatus } from '@/types/domain';
 import { eurRate } from '@/lib/cnb';
-import fsPromises from 'fs/promises';
-import path from 'path';
+import { trackBaseUrl } from '@/lib/offers';
 import { schedulePolish } from '@/lib/customerTexts';
+
+const ORDER_INCLUDE = {
+  zakaznik: true,
+  fotky: { orderBy: { orderIndex: 'asc' } },
+  dily: { include: { dil: true } },
+  udalosti: { orderBy: { vytvoreno: 'desc' }, take: 20 },
+  marketing_assets: { orderBy: { vytvoreno_kdy: 'desc' } },
+} satisfies Prisma.ZakazkaInclude;
 
 function parseId(raw: string): number | null {
   const id = Number(raw);
@@ -21,19 +29,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const id = parseId((await params).id);
     if (!id) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
 
-    const order = await prisma.zakazka.findUnique({
-      where: { id },
-      include: {
-        zakaznik: true,
-        fotky: true,
-        dily: { include: { dil: true } },
-        udalosti: { orderBy: { vytvoreno: 'desc' }, take: 20 },
-        marketing_assets: { orderBy: { vytvoreno_kdy: 'desc' } }
-      }
-    });
+    const order = await prisma.zakazka.findUnique({ where: { id }, include: ORDER_INCLUDE });
 
     if (!order) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
-    return NextResponse.json(order);
+    return NextResponse.json({ ...order, trackBase: trackBaseUrl() });
   } catch (error) {
     console.error('Error fetching order:', error);
     return NextResponse.json({ error: 'Nepodařilo se načíst zakázku' }, { status: 500 });
@@ -51,10 +50,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     } catch {
       return NextResponse.json({ error: 'Tělo požadavku není platný JSON' }, { status: 400 });
     }
-    const { eshop_image_base64, ...bodyFields } = rawBody;
 
     // 1. Validace (neznámá pole se zahodí)
-    const parsed = OrderUpdateSchema.safeParse(bodyFields);
+    const parsed = OrderUpdateSchema.safeParse(rawBody);
     if (!parsed.success) {
       const fields = [...new Set(parsed.error.issues.map(i => i.path.join('.')))].join(', ');
       return NextResponse.json({ error: `Neplatná data v polích: ${fields}` }, { status: 400 });
@@ -63,6 +61,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const data: Record<string, unknown> = { ...parsed.data };
 
     for (const key of ['deadline', 'prijato_kdy', 'dokonceno_kdy', 'eshop_publikovano_kdy', 'prodano_kdy'] as const) {
+      if (data[key] === '') data[key] = null; // prázdné pole formuláře = bez data
+      if (data[key] === null && key === 'prijato_kdy') delete data[key]; // datum přijetí je povinné
       if (data[key]) {
         const d = new Date(data[key] as string);
         if (isNaN(d.getTime())) return NextResponse.json({ error: `Neplatné datum v poli ${key}` }, { status: 400 });
@@ -91,8 +91,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const stateChanged = data.stav !== undefined && data.stav !== prevState;
 
     // 3. Hotovo = vystavení protokolu. Nic se nevyžaduje — protokol vypíše jen to, co v zakázce je.
-    if (data.stav === 'Hotovo' && stateChanged) {
-      if (!data.dokonceno_kdy) data.dokonceno_kdy = new Date();
+    //    Datum dokončení dostane i zakázka, která Hotovo přeskočí (rovnou Předáno / Prodáno).
+    if (stateChanged && !data.dokonceno_kdy && (data.stav === 'Hotovo' || (CLOSED_STATES.includes(data.stav as OrderStatus) && !existingOrder.dokonceno_kdy))) {
+      data.dokonceno_kdy = new Date();
     }
 
     // 4. Na prodej: e-shop potřebuje alespoň popis. Nevymýšlíme velikost ani ciferník.
@@ -100,19 +101,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       data.eshop_popis_cs = `${finalState.znacka} ${finalState.model || ''}`.trim();
     }
 
-    // 5. Fotka pro e-shop (nepovinné, nikdy neblokuje uložení)
-    if (typeof eshop_image_base64 === 'string' && eshop_image_base64) {
-      try {
-        const base64Data = eshop_image_base64.replace(/^data:image\/\w+;base64,/, '');
-        const targetDir = path.join(process.cwd(), '..', 'AurivonWeb', 'assets', 'img', 'watches');
-        await fsPromises.mkdir(targetDir, { recursive: true });
-        await fsPromises.writeFile(path.join(targetDir, `watch_${id}.jpg`), base64Data, 'base64');
-      } catch (err) {
-        console.warn('[SYNC] Fotku pro AurivonWeb se nepodařilo uložit:', err);
-      }
-    }
-
-    // 6. Prodej: datum se zapíše při přepnutí na Prodáno (skutečný okamžik). Cena prodeje se NEdoplňuje —
+    // 5. Prodej: datum se zapíše při přepnutí na Prodáno (skutečný okamžik). Cena prodeje se NEdoplňuje —
     //    tu potvrdí hodinář (Profit AI ji do té doby ukazuje jako chybějící údaj).
     if (data.stav === 'Prodano' && stateChanged && !existingOrder.prodano_kdy && !data.prodano_kdy) {
       data.prodano_kdy = new Date();
@@ -134,23 +123,23 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const effectiveTyp = (data.typ_zakazky ?? existingOrder.typ_zakazky) as string | null;
     if (effectiveTyp !== 'Flip' && !existingOrder.trackingToken) data.trackingToken = newTrackingToken();
 
-    // 7. Uložení
-    const order = await prisma.zakazka.update({ where: { id }, data: data as Prisma.ZakazkaUpdateInput });
+    // 6. Uložení
+    const order = await prisma.zakazka.update({ where: { id }, data: data as Prisma.ZakazkaUpdateInput, include: ORDER_INCLUDE });
 
     // Texty pro zákazníka (diakritika, oslovení) — Gemini na pozadí, jen když se zdroj změnil
     schedulePolish(id);
 
-    // 8. Sekundární FSM (marketing) — nikdy neblokuje dílnu
+    // 7. Sekundární FSM (marketing) — nikdy neblokuje dílnu
     if (stateChanged) {
       handleStateTransitionTriggers(id, prevState, order.stav, order).catch((triggerErr) => {
         console.warn('[FSM] Non-blocking state transition error:', triggerErr);
       });
     }
 
-    // 9. Synchronizace e-shopu a sledování pro AurivonWeb
+    // 8. Synchronizace e-shopu a sledování pro AurivonWeb
     syncToWeb().catch((e) => console.warn('[SYNC] Failed syncToWeb (non-blocking):', e));
 
-    return NextResponse.json(order);
+    return NextResponse.json({ ...order, trackBase: trackBaseUrl() });
   } catch (error) {
     console.error('Error updating order:', error);
     return NextResponse.json({ error: 'Uložení zakázky selhalo (chyba serveru)' }, { status: 500 });

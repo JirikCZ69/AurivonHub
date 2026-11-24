@@ -159,6 +159,11 @@ function detectBeatRate(brand: string | null, kalibr: string | null, model: stri
   return null;
 }
 
+/** Automat s jistotou (označení nebo známý kalibr); jinak false. */
+function isAutomatic(o: { kalibr: string | null; model: string | null }): boolean {
+  return /automat|\b7s26\b|\bnh3[56]\b|\b4r3[56]\b|\b7009\b|\b6309\b|\b5626\b|\b282[48]\b|\bsw\s?200\b/i.test(`${o.kalibr || ''} ${o.model || ''}`);
+}
+
 // ── Vibrograf ────────────────────────────────────────────────────────────────
 
 const POSITION_MAP: Record<string, string> = {
@@ -320,8 +325,8 @@ function moduleJourney(c: Ctx): string {
     has(/čišt|cist|myt/) && t.steps.cisteni,
     has(/olej|maz/) && t.steps.olejovani,
     parts.length > 0 && t.steps.parts(escapeHtml(parts.join(', '))),
-    has(/montáž|montaz|slož|sloz/) && t.steps.montaz,
-    has(/regul|seř|ser/) && t.steps.regulace,
+    has(/(?<!de)mont[áa]ž|(?<!de)montaz|slož|sloz/) && t.steps.montaz,
+    has(/regul|seřiz|seriz/) && t.steps.regulace,
     c.tgOut.length > 0 && t.steps.measured,
   ]);
   const start = formatDate(o.prijato_kdy, c.lang), end = formatDate(o.dokonceno_kdy, c.lang);
@@ -391,7 +396,7 @@ function moduleInside(c: Ctx): string {
 /** Zajímavost o tikání — jen u kalibru se známou frekvencí (čistý přepočet). */
 function moduleFun(c: Ctx): string {
   const bph = detectBeatRate(c.order.znacka, c.order.kalibr, c.order.model);
-  if (!bph) return '';
+  if (!bph || isAutomatic(c.order)) return ''; // text mluví o natahování prsty
   const t = c.t;
   const perSec = bph / 3600, perDay = bph * 24, perYearM = Math.floor((perDay * 365) / 1_000_000);
   return `<aside class="fun"><span class="ic">${ICONS.spark}</span><div><b class="fun-title">${t.funTitle}</b><p>${t.fun(perSec, fmtInt(c.lang, perDay), t.million(perYearM))}</p></div></aside>`;
@@ -444,7 +449,8 @@ function moduleCare(c: Ctx): string {
   const t = c.t, o = c.order;
   let until = '';
   if (o.dokonceno_kdy) { const d = new Date(o.dokonceno_kdy); d.setFullYear(d.getFullYear() + 1); until = formatDate(d, c.lang); }
-  const tips = t.careItems.map(([ic, txt]) => `<li><span class="ic">${ICONS[ic]}</span><span>${txt}</span></li>`).join('');
+  // Automaty se natahují pohybem ruky — rada o ranním natahování pro ně neplatí.
+  const tips = t.careItems.filter(([ic]) => ic !== 'wind' || !isAutomatic(c.order)).map(([ic, txt]) => `<li><span class="ic">${ICONS[ic]}</span><span>${txt}</span></li>`).join('');
   const stamp = `<div class="stamp"><span class="st-top">${t.warrantyTitle}</span><b>${t.warrantyMonths}</b>${until ? `<span class="st-bot">${t.warrantyUntil(until)}</span>` : ''}</div>`;
   return card('heart', t.care, `<div class="care-wrap"><ul class="care">${tips}</ul>${stamp}</div><p class="fine">${t.warrantyNote}</p>`);
 }

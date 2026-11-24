@@ -145,6 +145,7 @@ export interface Order {
   aiListingText: string | null;
   listingStatus: string;
   trackingToken: string | null;
+  trackBase?: string | null;
   ebayItemId?: string | null;
   instagramUrl?: string | null;
 

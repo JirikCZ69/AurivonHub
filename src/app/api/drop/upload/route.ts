@@ -3,6 +3,8 @@ import path from 'path';
 import prisma from '@/lib/prisma';
 import { isRequestAuthorized } from '@/lib/auth';
 import { recordOrderEvent } from '@/lib/orderEvents';
+import { nextPhotoSlot } from '@/lib/photoSlot';
+import { syncToWeb } from '@/lib/eshopSync';
 import { orderFolder } from '@/lib/workspace';
 import {
   MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, PHOTO_EXT, UploadError, VIDEO_EXT, randomName, safeExtension, streamBodyToFile,
@@ -53,10 +55,10 @@ export async function PUT(request: NextRequest) {
     const dest = path.join(process.cwd(), 'public', 'uploads', 'orders', String(order.id), filename);
     const size = await streamBodyToFile(request.body, dest, max);
 
-    const role = count === 0 ? 'titulni' : count === 1 ? 'cifernik' : count === 2 ? 'strojek' : 'detail';
     const photo = await prisma.fotka.create({
-      data: { zakazka_id: order.id, url_cesta: `/uploads/orders/${order.id}/${filename}`, orderIndex: count, typ: role },
+      data: { zakazka_id: order.id, url_cesta: `/uploads/orders/${order.id}/${filename}`, ...(await nextPhotoSlot(order.id)) },
     });
+    syncToWeb().catch(err => console.warn('[SYNC] Fotka z Dropu:', err));
     return NextResponse.json({ success: true, category, orderId: order.id, size, photo });
   } catch (error) {
     if (error instanceof UploadError) return NextResponse.json({ error: error.message }, { status: error.status });

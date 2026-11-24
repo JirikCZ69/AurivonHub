@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       });
       if (dec.count === 0) throw new Error('OUT_OF_STOCK');
       return tx.zakazkaDil.create({
-        data: { zakazka_id: oId, dil_id: pId, mnozstvi: qty, cena_kus_zapoctena: part.nakupni_cena || 0 },
+        data: { zakazka_id: oId, dil_id: pId, mnozstvi: qty, cena_kus_zapoctena: part.nakupni_cena },
       });
     });
 

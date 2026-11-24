@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
+import { clientIp, rateLimit } from '@/lib/offers';
 import { normalizeOrderState } from '@/lib/orderStates';
 import { aiVocative, withCustomerTexts } from '@/lib/customerTexts';
 
@@ -10,6 +11,8 @@ const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!TOKEN_RE.test(token)) return new NextResponse('Protokol nenalezen', { status: 404 });
+
+  if (!rateLimit(`protocol:${clientIp(request)}`, 60, 10 * 60_000)) return new NextResponse('Příliš mnoho požadavků, zkuste to za chvíli.', { status: 429 });
 
   const order = await prisma.zakazka.findUnique({
     where: { trackingToken: token },

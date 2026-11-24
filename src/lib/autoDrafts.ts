@@ -57,7 +57,7 @@ async function draftReel(orderId: number): Promise<Outcome | 'wait'> {
     select: { id: true, stav: true, natoceni_json: true, zaznam_id: true, video_cesta: true },
   });
   const same = existing.find(a => (a.natoceni_json ?? (a.zaznam_id ? JSON.stringify([a.zaznam_id]) : null)) === key);
-  if (same && (same.video_cesta || same.stav !== 'FAILED')) return { skipped: `Reel z těchto natáčení už existuje (#${same.id}).`, id: same.id };
+  if (same && (same.video_cesta || !['FAILED', 'PENDING'].includes(same.stav))) return { skipped: `Reel z těchto natáčení už existuje (#${same.id}).`, id: same.id };
   if (await prisma.marketingAsset.count({ where: { stav: 'PROCESSING' } })) return 'wait'; // jiný střih běží
 
   let caption: { caption: string; hashtags: string } | null = null;

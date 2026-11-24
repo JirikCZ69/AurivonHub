@@ -2,12 +2,17 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import fs from 'fs/promises';
 import path from 'path';
+import { nextPhotoSlot } from '@/lib/photoSlot';
+import { syncToWeb } from '@/lib/eshopSync';
 import { isRequestAuthorized } from '@/lib/auth';
 import { MAX_PHOTO_BYTES, PHOTO_EXT, UploadError, randomName, safeExtension } from '@/lib/uploads';
 
 // Routa je mimo proxy (kvůli limitu těla 10 MB), proto se přihlášení ověřuje v každé metodě.
 const MAX_PHOTOS = 40;
 const unauthorized = () => NextResponse.json({ error: 'Nepřihlášeno' }, { status: 401 });
+
+/** Fotky se promítnou na web na pozadí (neblokuje dílnu). */
+const syncWeb = () => { syncToWeb().catch(err => console.error('[SYNC TRIGGER]', err)); };
 
 async function orderIdFrom(params: Promise<{ id: string }>) {
   const id = Number((await params).id);
@@ -50,22 +55,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
 
     const created = [];
-    for (const [i, { file, filename }] of prepared.entries()) {
+    for (const { file, filename } of prepared) {
       const filePath = path.join(uploadDir, filename);
       await fs.writeFile(filePath, Buffer.from(await file.arrayBuffer()));
       written.push(filePath);
-      const idx = existingCount + i;
       created.push(await prisma.fotka.create({
         data: {
           zakazka_id: orderId,
           url_cesta: `/uploads/orders/${orderId}/${filename}`,
-          orderIndex: idx,
-          typ: idx === 0 ? 'titulni' : idx === 1 ? 'cifernik' : idx === 2 ? 'strojek' : 'detail',
+          ...(await nextPhotoSlot(orderId)),
         },
       }));
     }
-    // Non-blocking synchronizace na web (pokud jde o prodejní/prodané hodinky nebo sledování zakázky)
-    import('@/lib/eshopSync').then(m => m.syncToWeb()).catch(err => console.error('[SYNC TRIGGER]', err));
+    syncWeb();
     return NextResponse.json({ success: true, count: created.length, photos: created });
   } catch (error) {
     // Uklidit soubory, ke kterým nevznikl záznam v DB.
@@ -96,6 +98,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       where: { id: i.id as number, zakazka_id: orderId },
       data: { orderIndex: i.orderIndex as number, typ: typeof i.typ === 'string' ? i.typ : undefined },
     })));
+    syncWeb();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Reorder photos error:', error);
@@ -120,5 +123,6 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!path.relative(uploadsRoot, diskPath).startsWith('..')) {
     await fs.unlink(diskPath).catch(() => {});
   }
+  syncWeb();
   return NextResponse.json({ success: true });
 }

@@ -129,8 +129,8 @@ export async function askingPrices(query: string, refresh = false): Promise<Pric
 /** Starší snímky téhož dotazu (vývoj mediánu v čase) — jen ty, kde medián existuje. */
 export async function priceHistory(query: string) {
   const rows = await prisma.marketPriceSnapshot.findMany({
-    where: { dotaz: normQuery(query), median_eur: { not: null } }, orderBy: { vytvoreno: 'asc' }, take: 60,
+    where: { dotaz: normQuery(query), median_eur: { not: null } }, orderBy: { vytvoreno: 'desc' }, take: 60, // nejnovějších 60
     select: { vytvoreno: true, median_eur: true, pocet: true },
   });
-  return rows.map(r => ({ at: r.vytvoreno.toISOString(), median_eur: r.median_eur!, pocet: r.pocet }));
+  return rows.reverse().map(r => ({ at: r.vytvoreno.toISOString(), median_eur: r.median_eur!, pocet: r.pocet }));
 }

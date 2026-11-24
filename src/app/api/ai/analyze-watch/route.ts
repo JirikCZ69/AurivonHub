@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { analyzeWatchWithVision } from '@/lib/llm';
 
-const MAX_BASE64_CHARS = 14_000_000; // ≈ 10 MB obrázku
+const MAX_BASE64_CHARS = 9_500_000; // ≈ 7 MB obrázku; větší tělo by proxy uřízla (limit 10 MB)
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Chybí fotografie hodinek (imageBase64)' }, { status: 400 });
   }
   if (imageBase64.length > MAX_BASE64_CHARS) {
-    return NextResponse.json({ error: 'Fotografie je příliš velká (max. 10 MB)' }, { status: 413 });
+    return NextResponse.json({ error: 'Fotografie je příliš velká (max. 7 MB)' }, { status: 413 });
   }
 
   try {

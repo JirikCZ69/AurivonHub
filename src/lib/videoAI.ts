@@ -14,7 +14,7 @@ import os from 'os';
 import { execFile } from 'child_process';
 import prisma from '@/lib/prisma';
 import { orderFolder } from '@/lib/workspace';
-import { GeminiQuotaError, geminiConfigured, queryGeminiParts, type GeminiPart } from '@/lib/llm';
+import { GeminiQuotaError, isOfflineOnly, queryGeminiParts, type GeminiPart } from '@/lib/llm';
 import { getSetting, SETTINGS } from '@/lib/settings';
 import { normalizePhase, PHASE_PROMPT_LIST } from '@/lib/servicePhases';
 
@@ -49,7 +49,7 @@ export interface ReelHook {
 }
 
 export async function geminiVideoEnabled() {
-  return geminiConfigured() && (await getSetting(SETTINGS.geminiVideo, '0')) === '1';
+  return !(await isOfflineOnly()) && (await getSetting(SETTINGS.geminiVideo, '0')) === '1';
 }
 
 /* ---------- pomocné ---------- */

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { partsCost } from '@/lib/orderFinance';
 import { LLMUnavailableError, queryLLM } from '@/lib/llm';
 
 /**
@@ -21,8 +22,7 @@ export async function POST(request: Request) {
     prisma.marketPriceSnapshot.findMany({ orderBy: { vytvoreno: 'desc' }, take: 40 }),
   ]);
   const ownTable = own.map(z => {
-    const parts = z.dily.reduce((a, d) => a + (d.cena_kus_zapoctena ?? 0) * d.mnozstvi, 0);
-    return `${z.znacka} ${z.model || ''}: nákup ${z.nakupni_cena ?? '?'} Kč, díly ${parts} Kč, ostatní ${z.naklady_ostatni ?? 0} Kč` +
+    return `${z.znacka} ${z.model || ''}: nákup ${z.nakupni_cena ?? '?'} Kč, díly ${partsCost(z)} Kč, ostatní ${z.naklady_ostatni ?? 0} Kč` +
       (z.prodano_za != null ? `, prodáno za ${z.prodano_za} ${z.prodano_mena || 'CZK'}${z.prodano_kanal ? ` (${z.prodano_kanal})` : ''}` : ', zatím neprodáno');
   }).join('\n');
   const seen = new Set<string>();

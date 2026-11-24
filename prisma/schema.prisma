@@ -120,6 +120,9 @@ model Zakazka {
   zaznamy       Zaznam[]
   studio_znacky StudioZnacka[]
   nabidky       Nabidka[]
+
+  @@index([stav])
+  @@index([zakaznik_id])
 }
 
 model Fotka {
@@ -130,6 +133,8 @@ model Fotka {
   typ           String?  // 'titulni', 'cifernik', 'strojek', 'dynko', 'detail'
   orderIndex    Int      @default(0)
   nahrazeno_kdy DateTime @default(now())
+
+  @@index([zakazka_id, orderIndex])
 }
 
 model Dil {
@@ -153,6 +158,9 @@ model ZakazkaDil {
   cena_kus_zapoctena Float? // Cena v době vydání do zakázky
   zakazka    Zakazka @relation(fields: [zakazka_id], references: [id])
   dil        Dil     @relation(fields: [dil_id], references: [id])
+
+  @@index([zakazka_id])
+  @@index([dil_id])
 }
 
 model WebObsah {
@@ -203,6 +211,9 @@ model OrderEvent {
   do_stavu   String?
   payload    String?  // JSON stringified payload
   vytvoreno  DateTime @default(now())
+
+  @@index([zakazka_id])
+  @@index([typ])
 }
 
 model MarketingAsset {
@@ -237,6 +248,9 @@ model MarketingAsset {
   upraveno_kdy    DateTime  @updatedAt
   schvaleno_kdy   DateTime?
   publikovano_kdy DateTime?
+
+  @@index([zakazka_id])
+  @@index([stav, schvaleno_kdy])
 }
 
 model SocialIntegrationConfig {

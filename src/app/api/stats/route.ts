@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { CLOSED_STATES, normalizeOrderState } from '@/lib/orderStates';
+import { realizedIncome, round2, totalCost } from '@/lib/orderFinance';
 
 /**
  * KPI dashboardu. Pravidla jsou stejná jako v detailu zakázky (záložka Finance):
  * - tržba zakázky = cena pro klienta / prodejní cena (cena_odhad), jinak cena práce,
+ * - flip je tržba až po prodeji, hotový kus na poličce ne,
  * - náklady = nákupní cena (flip) + díly v nákupní ceně započtené při vydání + ostatní náklady.
  * Tržba se počítá jen u uzavřených zakázek (Hotovo, Prodáno) — rozpracovaný odhad není peníz.
  */
@@ -36,12 +38,10 @@ export async function GET() {
       const closedAt = (state === 'Prodano' ? order.prodano_kdy : null) ?? order.dokonceno_kdy ?? order.prijato_kdy;
       if (closedAt < since) continue;
 
-      const partsCost = order.dily.reduce((acc, d) => acc + (d.cena_kus_zapoctena ?? 0) * d.mnozstvi, 0);
-      // Prodané kusy: skutečná cena prodeje (− poplatky, € přes kurz ČNB), jinak cena z formuláře jako dřív.
-      const rate = order.prodano_mena === 'EUR' ? order.prodano_kurz : 1;
-      const sale = state === 'Prodano' && order.prodano_za != null && rate ? (order.prodano_za - (order.poplatky ?? 0)) * rate : null;
-      revenue += sale ?? order.cena_odhad ?? order.cena_prace ?? 0;
-      expenses += partsCost + (order.naklady_ostatni ?? 0) + (order.nakupni_cena ?? 0);
+      const income = realizedIncome(order);
+      if (income === null) continue;
+      revenue += income;
+      expenses += totalCost(order);
       closedInWindow++;
     }
 
@@ -55,9 +55,9 @@ export async function GET() {
       windowDays: WINDOW_DAYS,
       activeOrders,
       closedOrders: closedInWindow,
-      revenue,
-      expenses,
-      monthlyProfit: revenue - expenses,
+      revenue: round2(revenue),
+      expenses: round2(expenses),
+      monthlyProfit: round2(revenue - expenses),
       inventoryValue,
       lowStockParts,
       ordersMissingParts,

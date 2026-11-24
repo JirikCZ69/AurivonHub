@@ -1,5 +1,6 @@
 'use client';
 import { CASE_MATERIALS } from '@/lib/caseMaterials';
+import { partsCost as partsCostOf, saleIncomeCzk, servicePrice, totalCost as totalCostOf } from '@/lib/orderFinance';
 import type { Order, OrderPartAssignment } from '@/types/domain';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -63,6 +64,7 @@ const parseTg = (raw: unknown): TgRecord => {
   } catch { /* poškozený JSON → prázdné měření */ }
   return base;
 };
+const dayToIso = (day: string) => (day ? new Date(`${day}T12:00:00`).toISOString() : null);
 const hasMeasurement = (rec: TgRecord) =>
   Object.values(rec).some(p => p.d.trim() !== '' || p.a.trim() !== '' || p.b.trim() !== '');
 
@@ -94,7 +96,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [novyDil, setNovyDil] = useState('');
 
   // Automatická tichá oprava pole po dopsání (onBlur)
-  const autoFixField = async (value: string, setter: (val: string) => void) => {
+  const autoFixField = async (value: string, setter: (update: (current: string) => string) => void) => {
     const trimmed = value.trim();
     if (!trimmed || trimmed.length < 2) return;
     const needsFix = !/[áčďéěíňóřšťúůýž]/i.test(trimmed) || /^[a-z]/.test(trimmed);
@@ -104,11 +106,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed }),
+        signal: AbortSignal.timeout(20_000),
       });
       if (res.ok) {
         const data = await res.json();
         if (data.text && data.text !== trimmed) {
-          setter(data.text);
+          // Jen když hodinář mezitím nepsal dál.
+          setter(current => (current.trim() === trimmed ? data.text : current));
         }
       }
     } catch { /* tichý fallback */ }
@@ -127,10 +131,12 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     setDilyList(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Veřejnou adresu sledování zná server (TRACK_PUBLIC_BASE_URL).
+  const trackUrl = order?.trackingToken ? `${order.trackBase ?? ''}/track/${order.trackingToken}` : '';
   const [copiedTrack, setCopiedTrack] = useState(false);
   const handleCopyTrackLink = async () => {
     if (!order?.trackingToken) return;
-    const url = `https://track.aurivon.cz/track/${order.trackingToken}`;
+    const url = trackUrl;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -252,8 +258,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   // Hub posouvá stav i sám (TG, schválená nabídka, natáčení) → při návratu do okna a každých 15 s
   // načteme stav a měření znovu. Rozepsané změny se nepřepisují (stav jen když ho hodinář nezměnil,
   // měření jen když ho needitoval).
-  const live = useRef({ stav: '', orderStav: '', saving: false });
-  useEffect(() => { live.current = { stav, orderStav: order?.stav || '', saving }; });
+  const live = useRef({ stav: '', orderStav: '', saving: false, hasOut: false });
+  useEffect(() => { live.current = { stav, orderStav: order?.stav || '', saving, hasOut: hasMeasurement(tgOut) }; });
   useEffect(() => {
     let alive = true;
     const refresh = async () => {
@@ -266,7 +272,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
         if (!tgTouched.current.out) {
           const out = parseTg(d.timegrapher_out);
           setTgOut(out);
-          if (hasMeasurement(out)) setTgPhase('out');
+          // Přepne se jen při prvním příchodu výstupního měření, jinak by to hodináři bralo rozepsaný vstup.
+          if (hasMeasurement(out) && !live.current.hasOut && !tgTouched.current.in) setTgPhase('out');
         }
         const { stav: mine, orderStav } = live.current;
         if (d.stav && d.stav !== orderStav) {
@@ -295,11 +302,54 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     handleSave(next);
   };
 
+  /** Formulář převedený na pole zakázky. */
+  const formFields = (txt: { model: string; diagnostika: string; material: string }): Record<string, unknown> => ({
+    typ_zakazky: typZakazky,
+    model: txt.model,
+    kalibr,
+    material_pouzdra: txt.material,
+    serial_number: serialNumber,
+    diagnostika: txt.diagnostika,
+    chybejici_dily: dilyList.join(', '),
+    cena_odhad: cenaOdhad.trim() === '' ? null : (parseFloat(cenaOdhad) || 0),
+    cena_prace: cenaPrace.trim() === '' ? null : (parseFloat(cenaPrace) || 0),
+    naklady_ostatni: parseFloat(nakladyOstatni) || 0,
+    nakupni_cena: nakupniCena.trim() === '' ? null : (parseFloat(nakupniCena) || 0),
+    prodano_za: prodanoZa.trim() === '' ? null : (parseFloat(prodanoZa) || 0),
+    prodano_mena: prodanoZa.trim() === '' ? null : prodanoMena,
+    prodano_kanal: prodanoKanal || null,
+    prodano_kdy: dayToIso(prodanoKdy),
+    poplatky: poplatky.trim() === '' ? null : (parseFloat(poplatky) || 0),
+    eshop_publikovano: eshopPublikovano,
+    eshop_velikost: eshopVelikost,
+    eshop_cifernik_cs: eshopCifernikCs,
+    eshop_popis_cs: eshopPopisCs,
+    eshop_popis_en: eshopPopisEn,
+    eshop_kondice_cs: eshopKondiceCs,
+    audit_vlasecnice: audit.vlasecnice,
+    audit_vrypy: audit.vrypy,
+    audit_cifernik: audit.cifernik,
+    audit_sklo: audit.sklo,
+    audit_lumi: audit.lumi,
+    prisl_tah: prisl.tah,
+    prisl_kuze: prisl.kuze,
+    prisl_pryz: prisl.pryz,
+    prisl_spona: prisl.spona,
+    prisl_box: prisl.box,
+    prisl_papiry: prisl.papiry,
+  });
+  /** Hodnoty při načtení / posledním uložení; proti nim se pozná, co hodinář změnil. */
+  const baseline = useRef<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    if (!loading && order && !baseline.current) baseline.current = formFields({ model, diagnostika, material });
+  });
+
   const handleSave = async (overrideStav?: string) => {
     if (saving) return;
     setError('');
 
     const targetStav = overrideStav || stav;
+    const stavBefore = stav;
 
     // Hotovo už nic neblokuje: protokol vynechá, co v zakázce chybí (lib/protocol.ts).
 
@@ -331,61 +381,34 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fields: fieldsToFix }),
+            signal: AbortSignal.timeout(8_000), // uložení nečeká na pomalou AI
           });
           if (fixRes.ok) {
             const fixData = await fixRes.json();
             if (fixData.fields?.model) {
               finalModel = fixData.fields.model;
-              setModel(finalModel);
+              setModel(v => (v === model ? finalModel : v));
             }
             if (fixData.fields?.diagnostika) {
               finalDiagnostika = fixData.fields.diagnostika;
-              setDiagnostika(finalDiagnostika);
+              setDiagnostika(v => (v === diagnostika ? finalDiagnostika : v));
             }
             if (fixData.fields?.material_pouzdra) {
               finalMaterial = fixData.fields.material_pouzdra;
-              setMaterial(finalMaterial);
+              setMaterial(v => (v === material ? finalMaterial : v));
             }
           }
         } catch { /* neblokuje uložení */ }
       }
 
+      const form = formFields({ model: finalModel, diagnostika: finalDiagnostika, material: finalMaterial });
+      // Posílá se jen to, co se tady změnilo: uložení nepřepíše údaje upravené mezitím jinde (telefon, Hub, eBay).
+      const base = baseline.current;
+      const changed = Object.fromEntries(Object.entries(form).filter(([k, v]) => !base || base[k] !== v));
       const payload = {
         // Stav posíláme jen při skutečné změně — jinak by uložení vrátilo stav, který mezitím posunul Hub.
         ...(overrideStav || stav !== order?.stav ? { stav: targetStav } : {}),
-        typ_zakazky: typZakazky,
-        model: finalModel,
-        kalibr,
-        material_pouzdra: finalMaterial,
-        serial_number: serialNumber,
-        diagnostika: finalDiagnostika,
-        chybejici_dily: dilyList.join(', '),
-        cena_odhad: cenaOdhad.trim() === '' ? null : (parseFloat(cenaOdhad) || 0),
-        cena_prace: cenaPrace.trim() === '' ? null : (parseFloat(cenaPrace) || 0),
-        naklady_ostatni: parseFloat(nakladyOstatni) || 0,
-        nakupni_cena: nakupniCena.trim() === '' ? null : (parseFloat(nakupniCena) || 0),
-        prodano_za: prodanoZa.trim() === '' ? null : (parseFloat(prodanoZa) || 0),
-        prodano_mena: prodanoZa.trim() === '' ? null : prodanoMena,
-        prodano_kanal: prodanoKanal || null,
-        prodano_kdy: prodanoKdy ? new Date(`${prodanoKdy}T12:00:00`).toISOString() : null,
-        poplatky: poplatky.trim() === '' ? null : (parseFloat(poplatky) || 0),
-        eshop_publikovano: eshopPublikovano,
-        eshop_velikost: eshopVelikost,
-        eshop_cifernik_cs: eshopCifernikCs,
-        eshop_popis_cs: eshopPopisCs,
-        eshop_popis_en: eshopPopisEn,
-        eshop_kondice_cs: eshopKondiceCs,
-        audit_vlasecnice: audit.vlasecnice,
-        audit_vrypy: audit.vrypy,
-        audit_cifernik: audit.cifernik,
-        audit_sklo: audit.sklo,
-        audit_lumi: audit.lumi,
-        prisl_tah: prisl.tah,
-        prisl_kuze: prisl.kuze,
-        prisl_pryz: prisl.pryz,
-        prisl_spona: prisl.spona,
-        prisl_box: prisl.box,
-        prisl_papiry: prisl.papiry,
+        ...changed,
         ...(tgTouched.current.in ? { timegrapher_in: JSON.stringify(tgIn) } : {}),
         ...(tgTouched.current.out ? { timegrapher_out: JSON.stringify(tgOut) } : {}),
       };
@@ -403,6 +426,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
       const updated = await res.json();
       setOrder(updated);
+      baseline.current = form;
+      // Datum prodeje doplňuje při přepnutí na Prodáno server.
+      if (updated.prodano_kdy && !prodanoKdy) {
+        const day = String(updated.prodano_kdy).slice(0, 10);
+        setProdanoKdy(day);
+        baseline.current = { ...form, prodano_kdy: dayToIso(day) };
+      }
       tgTouched.current = { in: false, out: false };
       if (updated?.timegrapher_in !== undefined) setTgIn(parseTg(updated.timegrapher_in));
       if (updated?.timegrapher_out !== undefined) setTgOut(parseTg(updated.timegrapher_out));
@@ -418,6 +448,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       setTimeout(() => setSavedToast(false), 2500);
     } catch (err) {
       setError(errMsg(err) || 'Chyba při ukládání');
+      // Nepovedená změna fáze se nesmí tvářit jako uložená.
+      if (overrideStav) setStav(stavBefore);
     } finally {
       setSaving(false);
     }
@@ -442,23 +474,6 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
   };
 
-  // Návrat do okna (např. z AurivonTG na PC) → načíst čerstvé měření, pokud ho hodinář zrovna ručně neupravuje.
-  useEffect(() => {
-    const pull = async () => {
-      if (document.visibilityState !== 'visible') return;
-      try {
-        const res = await fetch(`/api/orders/${id}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!tgTouched.current.in) setTgIn(parseTg(data.timegrapher_in));
-        if (!tgTouched.current.out) setTgOut(parseTg(data.timegrapher_out));
-      } catch { /* offline */ }
-    };
-    window.addEventListener('focus', pull);
-    document.addEventListener('visibilitychange', pull);
-    return () => { window.removeEventListener('focus', pull); document.removeEventListener('visibilitychange', pull); };
-  }, [id]);
-
   const handleTgChange = (pos: string, field: 'd' | 'a' | 'b', val: string) => {
     tgTouched.current = { ...tgTouched.current, [tgPhase]: true };
     setTg(prev => ({
@@ -479,16 +494,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   }
 
   // Calculated totals
-  const partsCost = order?.dily?.reduce((acc: number, d: OrderPartAssignment) => acc + ((d.cena_kus_zapoctena ?? 0) * d.mnozstvi), 0) || 0;
-  const nakladyNum = parseFloat(nakladyOstatni) || 0;
-  const totalCost = nakladyNum + partsCost + (parseFloat(nakupniCena) || 0);
+  const partsCost = partsCostOf(order);
+  const num = (v: string) => (v.trim() === '' ? null : parseFloat(v) || 0);
+  const totalCost = totalCostOf({ dily: order.dily, nakupni_cena: num(nakupniCena), naklady_ostatni: num(nakladyOstatni) });
   // Zisk: po prodeji ze skutečné ceny (− poplatky, € kurzem ČNB ke dni prodeje), jinak očekávaný z inzerované ceny.
   const soldReal = stav === 'Prodano' && prodanoZa.trim() !== '';
-  const saleRate = prodanoMena === 'EUR' ? (order?.prodano_kurz ?? null) : 1;
-  const prodejniCena = soldReal
-    ? (saleRate ? ((parseFloat(prodanoZa) || 0) - (parseFloat(poplatky) || 0)) * saleRate : 0)
-    : (parseFloat(cenaOdhad) || parseFloat(cenaPrace) || 0);
-  const profitPending = soldReal && !saleRate; // € prodej, kurz doplní server po uložení
+  const saleIncome = saleIncomeCzk({ prodano_za: num(prodanoZa), prodano_mena: prodanoMena, prodano_kurz: order.prodano_kurz, poplatky: num(poplatky) });
+  const prodejniCena = soldReal ? (saleIncome ?? 0) : servicePrice({ cena_odhad: num(cenaOdhad), cena_prace: num(cenaPrace) });
+  const profitPending = soldReal && saleIncome === null; // € prodej, kurz doplní server po uložení
   const netProfit = prodejniCena - totalCost;
   const profitMargin = prodejniCena > 0 ? Math.round((netProfit / prodejniCena) * 100) : 0;
 
@@ -561,7 +574,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           {typZakazky !== 'Flip' && order.trackingToken && (
             <div className="inline-flex items-stretch h-8 rounded-sm border border-[var(--border-color)] overflow-hidden shadow-sm flex-shrink-0">
               <a
-                href={`https://track.aurivon.cz/track/${order.trackingToken}`}
+                href={trackUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="flex-1 justify-center px-2 sm:px-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[10px] sm:text-[11px] font-medium tracking-[0.1em] uppercase text-[var(--text-faint)] hover:text-[var(--text-main)] transition-colors flex items-center gap-1.5 touch-manipulation"
@@ -612,7 +625,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             ) : (stav !== 'Předáno' && stav !== 'Odevzdáno') ? (
               <button
                 type="button"
-                onClick={() => handleSave('Hotovo')}
+                onClick={() => goToState('Hotovo')}
                 disabled={saving}
                 className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 text-[10px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase transition-colors rounded-sm flex items-center gap-1.5 disabled:opacity-50 touch-manipulation shadow-sm min-w-[76px]"
                 title="Označit zakázku jako hotovou a vystavit servisní protokol"
@@ -625,7 +638,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             stav !== 'Hotovo' && stav !== 'Na prodej' && stav !== 'Prodano' ? (
               <button
                 type="button"
-                onClick={() => handleSave('Hotovo')}
+                onClick={() => goToState('Hotovo')}
                 disabled={saving}
                 className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 text-[10px] sm:text-[11px] font-medium tracking-[0.12em] sm:tracking-[0.15em] uppercase transition-colors rounded-sm flex items-center gap-1.5 disabled:opacity-50 touch-manipulation shadow-sm min-w-[76px]"
                 title="Označit zakázku jako hotovou a vystavit servisní protokol"
@@ -828,7 +841,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               parts={(order.dily || []).flatMap(d => (d.dil ? [{ ...d, dil: d.dil }] : [])).map(d => ({
                 nazev: d.dil.nazev,
                 mnozstvi: d.mnozstvi || 1,
-                cena: Number(d.cena_kus_zapoctena ?? d.dil.prodejni_cena ?? 0) || 0,
+                // Zákazníkovi prodejní cena; nákupní jen když prodejní není vyplněná.
+                cena: Number(d.dil.prodejni_cena || d.cena_kus_zapoctena) || 0,
               }))}
             />
 

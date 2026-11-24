@@ -15,6 +15,8 @@ import crypto from 'crypto';
 import type { Nabidka } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
+import { normalizeOrderState } from '@/lib/orderStates';
+import { newTrackingToken } from '@/lib/trackingToken';
 
 export type OfferItem = { typ: 'prace' | 'dil'; popis: string; mnozstvi: number; cena_kus: number };
 export type OfferState = 'KONCEPT' | 'ODESLANO' | 'SCHVALENO' | 'ODMITNUTO' | 'NAHRAZENO' | 'ZRUSENO';
@@ -132,6 +134,9 @@ export function publicBaseUrl(): string | null {
   return (process.env.TRACK_PUBLIC_BASE_URL || process.env.PUBLIC_MEDIA_BASE_URL || '').replace(/\/$/, '') || null;
 }
 
+/** Adresa zákaznického sledování (stejná, jakou mají už rozeslané odkazy). */
+export const trackBaseUrl = () => (process.env.TRACK_PUBLIC_BASE_URL || 'https://track.aurivon.cz').replace(/\/$/, '');
+
 // ── Operace hodináře ─────────────────────────────────────────────────────────
 
 export type OfferInput = { polozky: unknown; termin?: unknown; platnost_do?: unknown; poznamka?: unknown; mena?: unknown };
@@ -191,7 +196,7 @@ export async function sendDraft(orderId: number, offerId: number): Promise<Nabid
     await tx.nabidka.updateMany({ where: { zakazka_id: orderId, stav: 'ODESLANO' }, data: { stav: 'NAHRAZENO' } });
     const order = await tx.zakazka.findUnique({ where: { id: orderId }, select: { trackingToken: true } });
     if (!order?.trackingToken) {
-      await tx.zakazka.update({ where: { id: orderId }, data: { trackingToken: crypto.randomBytes(16).toString('hex') } });
+      await tx.zakazka.update({ where: { id: orderId }, data: { trackingToken: newTrackingToken() } });
     }
     const hash = offerContentHash(draft);
     const res = await tx.nabidka.updateMany({ where: { id: draft.id, stav: 'KONCEPT' }, data: { stav: 'ODESLANO', odeslano_kdy: new Date(), obsah_hash: hash } });
@@ -206,6 +211,8 @@ export async function sendDraft(orderId: number, offerId: number): Promise<Nabid
 export async function copyToDraft(orderId: number, offerId: number): Promise<Nabidka> {
   const src = await prisma.nabidka.findFirst({ where: { id: offerId, zakazka_id: orderId } });
   if (!src) throw new OfferError('Nabídka nenalezena', 404);
+  // Rozepsaný koncept (třeba z jiného zařízení) se kopií nepřepíše.
+  if (await prisma.nabidka.count({ where: { zakazka_id: orderId, stav: 'KONCEPT' } })) throw new OfferError('Koncept nové verze už existuje — upravte ho, nebo ho nejdřív smažte', 409);
   return saveDraft(orderId, {
     polozky: parseItems(src.polozky_json), termin: isoDay(src.termin), platnost_do: isoDay(src.platnost_do),
     poznamka: src.poznamka, mena: src.mena,
@@ -216,7 +223,12 @@ export async function copyToDraft(orderId: number, offerId: number): Promise<Nab
 export async function discardOffer(orderId: number, offerId: number): Promise<void> {
   const o = await prisma.nabidka.findFirst({ where: { id: offerId, zakazka_id: orderId } });
   if (!o) throw new OfferError('Nabídka nenalezena', 404);
-  if (o.stav === 'KONCEPT') { await prisma.nabidka.delete({ where: { id: o.id } }); return; }
+  if (o.stav === 'KONCEPT') {
+    // Podmíněně: mezitím odeslaná nabídka se smazat nesmí.
+    const del = await prisma.nabidka.deleteMany({ where: { id: o.id, stav: 'KONCEPT' } });
+    if (!del.count) throw new OfferError('Nabídka mezitím odešla — smazat už nejde, jen stáhnout', 409);
+    return;
+  }
   if (o.stav !== 'ODESLANO') throw new OfferError('Rozhodnutou nabídku nejde stáhnout — zůstává jako doklad', 409);
   const res = await prisma.nabidka.updateMany({ where: { id: o.id, stav: 'ODESLANO' }, data: { stav: 'ZRUSENO' } });
   if (res.count) await recordOrderEvent(orderId, 'OFFER_WITHDRAWN', null, null, { offerId: o.id, verze: o.verze });
@@ -249,8 +261,9 @@ export async function publicOffer(orderId: number) {
 export type DecisionInput = { offerId: unknown; verze: unknown; hash: unknown; decisionToken: unknown; decision: unknown; duvod?: unknown };
 
 export async function decideOffer(trackingToken: string, input: DecisionInput, meta: { ip: string; ua: string }) {
-  const order = await prisma.zakazka.findUnique({ where: { trackingToken }, select: { id: true } });
+  const order = await prisma.zakazka.findUnique({ where: { trackingToken }, select: { id: true, stav: true } });
   if (!order) throw new OfferError('Zakázka nenalezena', 404);
+  if (['Předáno', 'Odevzdáno', 'Prodano'].includes(normalizeOrderState(order.stav) ?? '')) throw new OfferError('Zakázka už je uzavřená — kontaktujte prosím ateliér', 409);
   const offerId = Number(input.offerId);
   const verze = Number(input.verze);
   if (!Number.isInteger(offerId) || !Number.isInteger(verze)) throw new OfferError('Neplatný požadavek');

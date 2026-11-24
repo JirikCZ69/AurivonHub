@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ClipboardCopy, FilePlus2, History, Plus, Send, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 
@@ -61,7 +61,11 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
   const draft = offers.find(o => o.stav === 'KONCEPT') || null;
   const current = offers.find(o => ['ODESLANO', 'SCHVALENO', 'ODMITNUTO'].includes(o.stav)) || null;
 
-  const load = useCallback(async () => {
+  // Rozepsaný koncept se při návratu do okna nesmí přepsat verzí ze serveru.
+  const editingRef = useRef(false);
+  useEffect(() => { editingRef.current = editing; });
+
+  const load = useCallback(async (keepEditor = false) => {
     try {
       const res = await fetch(`/api/orders/${orderId}/offer`, { cache: 'no-store' });
       const data = await res.json();
@@ -70,7 +74,7 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
       setTrackPath(data.trackPath);
       setPublicBase(data.publicBase);
       const d = (data.offers as Offer[]).find(o => o.stav === 'KONCEPT');
-      if (d) {
+      if (d && !(keepEditor && editingRef.current)) {
         setItems(parse(d.polozky_json).length ? parse(d.polozky_json) : [emptyItem()]);
         setTermin(day(d.termin)); setPlatnost(day(d.platnost_do)); setPoznamka(d.poznamka || '');
         setEditing(true);
@@ -83,8 +87,8 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
   }, [orderId]);
 
   useEffect(() => {
-    const t = setTimeout(load, 0);
-    const onFocus = () => { if (document.visibilityState === 'visible') load(); };
+    const t = setTimeout(() => load(), 0);
+    const onFocus = () => { if (document.visibilityState === 'visible') load(true); };
     document.addEventListener('visibilitychange', onFocus);
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', onFocus); };
   }, [load]);
