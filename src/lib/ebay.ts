@@ -21,6 +21,7 @@
  */
 import type { Fotka, Zakazka } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
+import { withRetry } from '@/lib/retry';
 import { parseTimegrapher } from '@/lib/protocol';
 import { diagnosticLines } from '@/lib/orderFacts';
 import { movementOf } from '@/lib/aukro';
@@ -132,6 +133,8 @@ export async function getEbayStatus(): Promise<EbayStatus> {
 }
 
 // ── OAuth ────────────────────────────────────────────────────────────────────
+
+export const EBAY_STATE_COOKIE = 'aurivon_ebay_state';
 
 export function authorizeUrl(state: string): string {
   const c = credentials();
@@ -449,6 +452,8 @@ async function uploadPhotos(fotky: Fotka[], ids: number[]): Promise<string[]> {
   return urls;
 }
 
+class EbayWithdrawnError extends EbayError {}
+
 /**
  * Vystavení schváleného náhledu. Ochrana proti dvojímu vystavení: atomický zámek ebay_stav=PUBLISHING
  * (projde jen ze stavu bez inzerátu / po chybě / po stažení) a unikátní ebayItemId v DB.
@@ -508,13 +513,23 @@ export async function publishToEbay(orderId: number, price: number): Promise<{ l
     }
     if (!pub) throw new EbayError('eBay inzerát nezveřejnil', 502);
     const listingId = pub.data.listingId;
-    await prisma.zakazka.update({
+    // Inzerát už je živý: zápis se při zamčené DB opakuje, jinak by o něm Hub nevěděl.
+    const saved = await withRetry(() => prisma.zakazka.update({
       where: { id: orderId },
       data: { ebayItemId: listingId, ebay_stav: 'PUBLISHED', ebay_chyba: null, listingStatus: 'LISTED', listedAt: new Date() },
-    });
-    await recordOrderEvent(orderId, 'EBAY_PUBLISHED', null, null, { listingId, offerId, env: ebayEnv(), price: p.price, currency: s.currency });
+    }));
+    await recordOrderEvent(orderId, 'EBAY_PUBLISHED', null, null, { listingId, offerId, env: ebayEnv(), price: p.price, currency: s.currency })
+      .catch(e => console.error('[eBay] Událost EBAY_PUBLISHED se nezapsala:', e));
+    // Hodinky se během vystavování prodaly jinde (nebo se vrátily z prodeje) → inzerát hned stáhnout.
+    if (saved.stav !== 'Na prodej') {
+      const { delistWatchFromMarketplaces } = await import('@/lib/omnichannelDelist');
+      if (isSoldState(saved.stav)) await delistWatchFromMarketplaces(orderId);
+      else await withdrawFromEbay(orderId);
+      throw new EbayWithdrawnError('Zakázka během vystavování změnila stav, inzerát se stahuje. Zkontrolujte eBay.', 409);
+    }
     return { listingId, offerId, env: ebayEnv() };
   } catch (err) {
+    if (err instanceof EbayWithdrawnError) throw err;
     const msg = err instanceof Error ? err.message : String(err);
     await prisma.zakazka.update({ where: { id: orderId }, data: { ebay_stav: 'ERROR', ebay_chyba: msg.slice(0, 500) } });
     await recordOrderEvent(orderId, 'EBAY_FAILED', null, null, { error: msg.slice(0, 500), env: ebayEnv() });

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import crypto from 'crypto';
+import { newTrackingToken } from '@/lib/trackingToken';
 import type { Prisma } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
@@ -129,13 +129,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       data.eshop_publikovano_kdy = new Date();
     }
 
-    // Generování trackingTokenu pro zákaznický servis (u Flipu se nevytváří a maže se)
+    // Token pro zákaznický servis. Při přepnutí na Flip zůstává (portál Flip nezobrazí), aby po návratu
+    // na servis fungoval odkaz, který už zákazník má.
     const effectiveTyp = (data.typ_zakazky ?? existingOrder.typ_zakazky) as string | null;
-    if (effectiveTyp === 'Flip') {
-      data.trackingToken = null;
-    } else if (!existingOrder.trackingToken && !data.trackingToken) {
-      data.trackingToken = crypto.randomBytes(8).toString('hex');
-    }
+    if (effectiveTyp !== 'Flip' && !existingOrder.trackingToken) data.trackingToken = newTrackingToken();
 
     // 7. Uložení
     const order = await prisma.zakazka.update({ where: { id }, data: data as Prisma.ZakazkaUpdateInput });
@@ -165,10 +162,24 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const id = parseId((await params).id);
     if (!id) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
 
-    const order = await prisma.zakazka.findUnique({ where: { id }, select: { zakaznik_id: true, stav: true } });
+    const order = await prisma.zakazka.findUnique({
+      where: { id },
+      select: { zakaznik_id: true, ebay_stav: true, ebayItemId: true, aukro_vystaveno: true, aukro_stazeno_kdy: true, dily: true },
+    });
     if (!order) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
+    // Smazáním by zmizela jediná stopa po živém inzerátu (hrozí prodej hodinek, které Hub nezná).
+    if (order.ebay_stav === 'PUBLISHED' || order.ebay_stav === 'PUBLISHING' || order.ebayItemId) {
+      return NextResponse.json({ error: 'Zakázka má inzerát na eBay. Nejdřív ho stáhněte, potom ji půjde smazat.' }, { status: 409 });
+    }
+    if (order.aukro_vystaveno && !order.aukro_stazeno_kdy) {
+      return NextResponse.json({ error: 'Zakázka má inzerát na Aukru. Nejdřív ho stáhněte a potvrďte, potom ji půjde smazat.' }, { status: 409 });
+    }
 
     await prisma.$transaction(async (tx) => {
+      // Vydané díly se vrátí na sklad.
+      for (const d of order.dily) {
+        await tx.dil.update({ where: { id: d.dil_id }, data: { skladem: { increment: d.mnozstvi } } });
+      }
       await tx.zakazkaDil.deleteMany({ where: { zakazka_id: id } });
       await tx.fotka.deleteMany({ where: { zakazka_id: id } });
       await tx.orderEvent.deleteMany({ where: { zakazka_id: id } });

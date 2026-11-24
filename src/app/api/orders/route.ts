@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
 import { normalizeOrderState } from '@/lib/orderStates';
-import crypto from 'crypto';
+import { newTrackingToken } from '@/lib/trackingToken';
 import { schedulePolish } from '@/lib/customerTexts';
 
 export async function GET() {
@@ -140,8 +140,8 @@ export async function POST(request: Request) {
           eshop_kondice_cs: str(body.eshop_kondice_cs),
           eshop_kondice_en: str(body.eshop_kondice_en),
           eshop_velikost: str(body.eshop_velikost),
-          // 8 bajtů (16 hex znaků): klientský tracking token jen pro zákaznický servis (u Flipu se nevytváří)
-          trackingToken: (body.typ_zakazky === 'Flip' || body.typZakazky === 'Flip') ? null : crypto.randomBytes(8).toString('hex'),
+          // Token zákaznické stránky jen pro servis (u Flipu se nevytváří)
+          trackingToken: (body.typ_zakazky === 'Flip' || body.typZakazky === 'Flip') ? null : newTrackingToken(),
         },
         include: { zakaznik: true, dily: { include: { dil: true } } },
       });

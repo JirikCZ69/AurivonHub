@@ -128,7 +128,7 @@ export async function renderCarousel(assetId: number, options?: Partial<Carousel
     rendered_at: new Date().toISOString(),
   };
   const updated = await prisma.marketingAsset.update({
-    where: { id: asset.id }, data: { kandidati_json: JSON.stringify(next) },
+    where: { id: asset.id }, data: { kandidati_json: JSON.stringify(next), meta_media_id: null }, // nové slidy = nový Meta kontejner
     include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
   });
 

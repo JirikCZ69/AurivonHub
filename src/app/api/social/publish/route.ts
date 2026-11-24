@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { orderEventEmitter, recordOrderEvent } from '@/lib/orderEvents';
-import { getInstagramStatus, publishAsset, PublishBlockedError } from '@/lib/instagram';
+import { getInstagramStatus, publishAsset, PUBLISHABLE_STATES, PublishBlockedError } from '@/lib/instagram';
 
 /**
  * POST { assetId, caption?, scheduledFor? }
@@ -35,10 +35,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Reel nemá vyrenderované video — nejdřív ho sestříhejte.' }, { status: 412 });
     }
 
-    const updated = await prisma.marketingAsset.update({
-      where: { id: assetId },
-      data: { stav: 'SCHEDULED', schvaleno_kdy: when, chyba_zprava: null, ...(caption !== undefined ? { titulek: caption } : {}) },
+    // Podmíněně: mezi kontrolou a zápisem mohl začít střih nebo publikace.
+    const done = await prisma.marketingAsset.updateMany({
+      where: { id: assetId, stav: { in: PUBLISHABLE_STATES } },
+      data: {
+        stav: 'SCHEDULED', schvaleno_kdy: when, chyba_zprava: null,
+        ...(caption !== undefined ? { titulek: caption, ...(caption !== asset.titulek ? { meta_media_id: null } : {}) } : {}),
+      },
     });
+    if (done.count !== 1) {
+      return NextResponse.json({ error: 'Podklad se právě stříhá, publikuje, nebo je zamítnutý — teď ho nejde naplánovat.' }, { status: 409 });
+    }
+    const updated = await prisma.marketingAsset.findUniqueOrThrow({ where: { id: assetId } });
     await recordOrderEvent(asset.zakazka_id, 'ASSET_SCHEDULED', null, null, { assetId, scheduledFor: when.toISOString() });
     orderEventEmitter.emit('order_event', { orderId: asset.zakazka_id, type: 'ASSET_SCHEDULED', timestamp: new Date().toISOString() });
 

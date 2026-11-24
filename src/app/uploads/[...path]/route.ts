@@ -15,13 +15,13 @@ const TYPES: Record<string, string> = {
 
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path: parts } = await ctx.params;
-  const file = path.resolve(ROOT, ...parts.map(p => decodeURIComponent(p)));
+  const file = path.resolve(ROOT, ...parts);
   const type = TYPES[path.extname(file).toLowerCase()];
   if (!file.startsWith(ROOT + path.sep) || !type) return new NextResponse('Nenalezeno', { status: 404 });
   try {
     const data = await fs.readFile(file);
     return new NextResponse(new Uint8Array(data), {
-      headers: { 'Content-Type': type, 'Content-Length': String(data.length), 'Cache-Control': 'public, max-age=31536000, immutable' },
+      headers: { 'Content-Type': type, 'Content-Length': String(data.length), 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
     });
   } catch {
     return new NextResponse('Nenalezeno', { status: 404 });

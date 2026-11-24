@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import fs from 'fs/promises';
 import fsSync from 'fs';
 import path from 'path';
+import sharp from 'sharp';
 import { withCustomerTexts } from '@/lib/customerTexts';
 
 /**
@@ -63,7 +64,45 @@ function resolveWebTargets(): WebTargets | null {
 const formatPrice = (price: number | null) =>
   price ? Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : 'Na dotaz';
 
-export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
+/**
+ * Kopie fotky pro veřejný web: bez EXIF (telefon do něj zapisuje GPS polohu), natočená podle orientace,
+ * nejvýš 2400 px kvůli lupě. Vyrobí se jen když chybí, změnil se originál, nebo stará kopie ještě EXIF má.
+ * Vrací značku verze do adresy, nebo null, když fotka pro web není.
+ */
+export async function publishWebPhoto(source: string, target: string): Promise<string | null> {
+  const src = await fs.stat(/*turbopackIgnore: true*/ source).catch(() => null);
+  const version = src ? `${Math.round(src.mtimeMs).toString(36)}${src.size.toString(36)}` : null;
+  const mark = `${target}.src`;
+  if (src && version) {
+    const done = await fs.readFile(/*turbopackIgnore: true*/ mark, 'utf-8').catch(() => '');
+    if (done !== version || !fsSync.existsSync(/*turbopackIgnore: true*/ target)) {
+      const jpeg = await sharp(source).rotate().resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+      const temp = `${target}.tmp`;
+      await fs.writeFile(/*turbopackIgnore: true*/ temp, jpeg);
+      await fs.rename(/*turbopackIgnore: true*/ temp, target);
+      await fs.writeFile(/*turbopackIgnore: true*/ mark, version);
+    }
+    return version;
+  }
+  const old = await fs.stat(/*turbopackIgnore: true*/ target).catch(() => null);
+  return old ? Math.round(old.mtimeMs).toString(36) : null;
+}
+
+// Souběžné synchronizace: běží jedna, požadavky během ní se sloučí do jedné další (poslední stav vždy vyhraje).
+type SyncResult = { success: true; inventoryCount: number; targets: string[] } | { success: false; error: string };
+let running: Promise<SyncResult> | null = null;
+let queued: Promise<SyncResult> | null = null;
+
+export function syncToWeb(): Promise<SyncResult> {
+  if (!running) {
+    running = runSync().finally(() => { running = null; });
+    return running;
+  }
+  queued ??= running.then(() => { queued = null; return syncToWeb(); });
+  return queued;
+}
+
+async function runSync(): Promise<SyncResult> {
   try {
     const targetsUpdated: string[] = [];
     const web = resolveWebTargets();
@@ -83,7 +122,7 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
 
     const watchImgDir = web ? path.join(web.root, 'assets', 'img', 'watches') : null;
 
-    const inventoryItems = saleOrders.map(withCustomerTexts).map((order) => {
+    const inventoryItems = await Promise.all(saleOrders.map(withCustomerTexts).map(async (order) => {
       const isSold = order.stav === 'Prodano' || order.stav === 'Prodáno';
       const status = isSold ? 'sold' : 'for_sale';
 
@@ -106,31 +145,21 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
         const webFilename = `watch_${order.id}.jpg`;
         const webPhotoPath = path.join(watchImgDir, webFilename);
 
-        if (fsSync.existsSync(hubPhotoPath)) {
-          try {
-            const needCopy = !fsSync.existsSync(webPhotoPath) || fsSync.statSync(hubPhotoPath).size !== fsSync.statSync(webPhotoPath).size;
-            if (needCopy) {
-              fsSync.copyFileSync(hubPhotoPath, webPhotoPath);
-            }
-            imageList.push(`assets/img/watches/${webFilename}?v=20261123v13`);
-          } catch (err) {
-            console.warn(`[SYNC] Failed to copy photo ${hubPhotoPath} to ${webPhotoPath}:`, err);
-          }
+        try {
+          const version = await publishWebPhoto(hubPhotoPath, webPhotoPath);
+          if (version) imageList.push(`assets/img/watches/${webFilename}?v=${version}`);
+        } catch (err) {
+          console.warn(`[SYNC] Fotka ${webFilename} se nepřipravila:`, err);
         }
       }
 
-      if (imageList.length === 0) {
-        imageList.push(`assets/img/watches/watch_${order.id}.jpg?v=20261123v13`);
+      // Dřívější katalogová fotka (zakázka bez fotek v Hubu).
+      const oldPhoto = watchImgDir ? path.join(watchImgDir, `watch_${order.id}.jpg`) : null;
+      if (imageList.length === 0 && oldPhoto && fsSync.existsSync(oldPhoto)) {
+        imageList.push(`assets/img/watches/watch_${order.id}.jpg?v=${Math.round(fsSync.statSync(oldPhoto).mtimeMs).toString(36)}`);
       }
 
-      const defaultYears: Record<number, string> = {
-        8: '1973',
-        9: 'cca 1978',
-        10: 'cca 1962',
-        20: 'cca 1955',
-        21: 'cca 1970',
-      };
-      const year = (order as any).eshop_rok || defaultYears[order.id] || '';
+      const year = order.eshop_rok || '';
       const watchName = (order.znacka && order.model && (order.model.toLowerCase().startsWith(order.znacka.toLowerCase()) || order.model.toLowerCase().startsWith('king seiko')))
         ? order.model
         : `${order.znacka || ''} ${order.model || ''}`.trim();
@@ -148,8 +177,8 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
         condition: order.eshop_kondice_en || '',
         status: status,
         badge: badge,
-        image: imageList[0],
-        images: [imageList[0]],
+        image: imageList[0] ?? null,
+        images: imageList,
         desc_en: order.eshop_popis_en || '',
         desc_cs: order.eshop_popis_cs || '',
         specs: {
@@ -158,10 +187,10 @@ export async function syncToWeb(opts: { onlyIfChanged?: boolean } = {}) {
           Dial: order.eshop_cifernik_cs || '',
           Year: year,
           Condition: order.eshop_kondice_cs || '',
-          Serial: order.serial_number || '',
+          // Výrobní číslo se nezveřejňuje (padělky, podvodné inzeráty).
         },
       };
-    });
+    }));
 
     const inventoryJsonStr = JSON.stringify(inventoryItems, null, 2);
     const inventoryJsStr =

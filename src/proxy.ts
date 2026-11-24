@@ -34,7 +34,8 @@ const PUBLIC_FILES = new Set([
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_FILES.has(pathname)) return true;
-  if (/\.(ico|png|webp|svg)$/.test(pathname)) return true;
+  // Jen soubory přímo v kořeni webu: přípona v cestě nesmí odemknout API ani stránky (/api/orders/5.png).
+  if (/^\/[\w-]+\.(ico|png|webp|svg)$/.test(pathname)) return true;
   return PUBLIC_PREFIXES.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p));
 }
 

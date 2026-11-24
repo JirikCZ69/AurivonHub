@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
+import { clientIp } from '@/lib/clientIp';
 import {
   SESSION_COOKIE, clearLoginFailures, createSessionToken, hashPassword, isAuthConfigured, isPasswordSet,
   loginThrottle, registerLoginFailure, sessionCookieOptions, validateNewPassword, verifyPassword,
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Server nemá nastavený AUTH_SECRET (.env.local).' }, { status: 500 });
   }
 
-  const throttleKey = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  const throttleKey = clientIp(request);
   const throttle = loginThrottle(throttleKey);
   if (throttle.blocked) {
     return NextResponse.json({ error: `Příliš mnoho pokusů. Zkuste to znovu za ${Math.ceil(throttle.retryAfterS / 60)} min.` }, { status: 429 });
@@ -38,8 +39,9 @@ export async function POST(request: Request) {
   if (!admin || !isPasswordSet(admin.heslo_hash)) {
     const setupCode = process.env.HUB_SETUP_CODE?.trim().toUpperCase();
     const provided = typeof body?.setupCode === 'string' ? body.setupCode.trim().toUpperCase() : '';
-    const codeOk = Boolean(setupCode && provided.length === setupCode.length
-      && crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(setupCode)));
+    const a = Buffer.from(provided);
+    const b = Buffer.from(setupCode ?? '');
+    const codeOk = b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
     if (!codeOk) {
       registerLoginFailure(throttleKey);
       return NextResponse.json({ error: 'Neplatný instalační kód.' }, { status: 401 });

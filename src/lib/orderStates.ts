@@ -33,6 +33,21 @@ export const ORDER_STATE_LABEL: Record<OrderStatus, string> = {
   'Odevzdano': 'Předáno',
 };
 
+/** Krok v klientském stepperu (1–5). Typ hlídá, aby žádný stav nechyběl. */
+export const TRACK_STEP: Record<OrderStatus, number> = {
+  'Přijato': 1,
+  'Diagnostika': 2,
+  'Opravuje se': 3,
+  'Seřizování': 4,
+  'Hotovo': 5,
+  'Na prodej': 5,
+  'Prodano': 5,
+  'Předáno': 5,
+  'Predano': 5,
+  'Odevzdáno': 5,
+  'Odevzdano': 5,
+};
+
 const ALIASES: Record<string, OrderStatus> = {
   'prijato': 'Přijato', 'přijato': 'Přijato', 'příjem': 'Přijato', 'prijem': 'Přijato',
   'diagnostika': 'Diagnostika',

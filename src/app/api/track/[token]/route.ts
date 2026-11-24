@@ -1,24 +1,11 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { normalizeOrderState, ORDER_STATE_LABEL } from '@/lib/orderStates';
+import { normalizeOrderState, ORDER_STATE_LABEL, TRACK_STEP } from '@/lib/orderStates';
 import { parseTimegrapher } from '@/lib/protocol';
 import { clientIp, publicOffer, rateLimit } from '@/lib/offers';
 import { greetingName, withCustomerTexts } from '@/lib/customerTexts';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
-
-/** Krok v klientském stepperu (1–5). Interní stavy se zákazníkovi mapují na srozumitelné fáze. */
-const STEP: Record<string, number> = {
-  'Přijato': 1,
-  'Diagnostika': 2,
-  'Opravuje se': 3,
-  'Seřizování': 4,
-  'Hotovo': 5,
-  'Na prodej': 5,
-  'Prodano': 5,
-  'Odevzdáno': 5,
-  'Odevzdano': 5,
-};
 
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
@@ -67,7 +54,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       customerName,
       greeting,
       status: state ? ORDER_STATE_LABEL[state] : order.stav,
-      currentStep: state ? STEP[state] : 1,
+      currentStep: state ? TRACK_STEP[state] : 1,
       receivedAt: order.prijato_kdy,
       completedAt: order.dokonceno_kdy,
       deadline: order.deadline,

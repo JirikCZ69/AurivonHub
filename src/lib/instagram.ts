@@ -14,6 +14,7 @@ import fs from 'fs';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import prisma from '@/lib/prisma';
+import { withRetry } from '@/lib/retry';
 import { recordOrderEvent } from '@/lib/orderEvents';
 import { currentSlides, parseCarouselJson, renderCarousel } from '@/lib/carousel';
 
@@ -244,16 +245,25 @@ export async function graph(method: 'GET' | 'POST', path: string, params: Record
   return data;
 }
 
+/** Meta kontejner už nejde použít (chyba, vypršel) — další pokus si vyrobí nový. */
+class ContainerDeadError extends Error {}
+/** Kontejner už je publikovaný: předchozí pokus prošel, jen se nezapsal. Znovu ho posílat by byl druhý příspěvek. */
+class AlreadyPublishedError extends Error {}
+
 async function waitForContainer(containerId: string, token: string, timeoutMs = 300_000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
     const { status_code, status } = await graph('GET', containerId, { fields: 'status_code,status' }, token);
     if (status_code === 'FINISHED') return;
-    if (status_code === 'ERROR' || status_code === 'EXPIRED') throw new Error(`Meta zpracování selhalo: ${status || status_code}`);
+    if (status_code === 'PUBLISHED') throw new AlreadyPublishedError('Příspěvek už na Instagramu je (předchozí pokus prošel, jen se nezapsal). Zkontrolujte profil a znovu ho neposílejte.');
+    if (status_code === 'ERROR' || status_code === 'EXPIRED') throw new ContainerDeadError(`Meta zpracování selhalo: ${status || status_code}`);
     await new Promise(r => setTimeout(r, 10_000));
   }
   throw new Error('Meta video stále zpracovává (timeout). Zkuste publikaci znovu — kontejner se použije opakovaně.');
 }
+
+/** Z těchto stavů jde podklad publikovat (ne z rozdělaného střihu ani ze zamítnutého návrhu). */
+export const PUBLISHABLE_STATES = ['READY_FOR_REVIEW', 'APPROVED', 'SCHEDULED', 'FAILED'];
 
 export class PublishBlockedError extends Error {
   constructor(message: string, public readonly status = 412) { super(message); }
@@ -274,21 +284,20 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
   const igUser = cfg.account_id!;
 
   // 1) Zámek
-  const asset = await prisma.$transaction(async (tx) => {
-    const a = await tx.marketingAsset.findUnique({ where: { id: assetId }, include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } } });
-    if (!a) throw new PublishBlockedError('Podklad nenalezen', 404);
-    if (a.stav === 'PUBLISHING' || a.stav === 'PUBLISHED') throw new PublishBlockedError('Podklad se už publikuje nebo je publikovaný.', 409);
-    await tx.marketingAsset.update({
-      where: { id: assetId },
-      data: { stav: 'PUBLISHING', chyba_zprava: null, ...(caption !== undefined ? { titulek: caption } : {}) },
-    });
-    return a;
+  const asset = await prisma.marketingAsset.findUnique({ where: { id: assetId }, include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } } });
+  if (!asset) throw new PublishBlockedError('Podklad nenalezen', 404);
+  // Jiný popisek než u připraveného kontejneru → kontejner nese starý text, vyrobí se nový.
+  const captionChanged = caption !== undefined && caption !== asset.titulek;
+  const lock = await prisma.marketingAsset.updateMany({
+    where: { id: assetId, stav: { in: PUBLISHABLE_STATES } },
+    data: { stav: 'PUBLISHING', chyba_zprava: null, ...(caption !== undefined ? { titulek: caption } : {}), ...(captionChanged ? { meta_media_id: null } : {}) },
   });
+  if (lock.count !== 1) throw new PublishBlockedError('Podklad se už publikuje, je publikovaný, stříhá se, nebo není schválený k publikaci.', 409);
 
   const finalCaption = [caption ?? asset.titulek ?? '', asset.hashtagy ?? ''].filter(Boolean).join('\n\n').slice(0, 2200);
 
   try {
-    let containerId = asset.meta_media_id;
+    let containerId = captionChanged ? null : asset.meta_media_id;
 
     if (!containerId) {
       if (asset.typ === 'REEL') {
@@ -328,17 +337,22 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
     const { id: igPostId } = await graph('POST', `${igUser}/media_publish`, { creation_id: containerId! }, token);
     const { permalink = null } = await graph('GET', igPostId, { fields: 'permalink' }, token).catch(() => ({ permalink: null }));
 
+    // Příspěvek je venku. Další chyby už nesmí podklad označit za neúspěšný (opakování = druhý příspěvek).
     const now = new Date();
-    await prisma.marketingAsset.update({
+    await withRetry(() => prisma.marketingAsset.update({
       where: { id: assetId },
       data: { stav: 'PUBLISHED', ig_post_id: igPostId, permalink, publikovano_kdy: now, schvaleno_kdy: asset.schvaleno_kdy ?? now },
-    });
-    const sameDay = cfg.last_reset_date.toDateString() === now.toDateString();
-    await prisma.socialIntegrationConfig.update({
-      where: { id: cfg.id },
-      data: sameDay ? { published_today: { increment: 1 } } : { published_today: 1, last_reset_date: now },
-    });
-    await recordOrderEvent(asset.zakazka_id, 'ASSET_PUBLISHED', null, null, { assetId, igPostId, permalink });
+    }));
+    try {
+      const sameDay = cfg.last_reset_date.toDateString() === now.toDateString();
+      await prisma.socialIntegrationConfig.update({
+        where: { id: cfg.id },
+        data: sameDay ? { published_today: { increment: 1 } } : { published_today: 1, last_reset_date: now },
+      });
+      await recordOrderEvent(asset.zakazka_id, 'ASSET_PUBLISHED', null, null, { assetId, igPostId, permalink });
+    } catch (afterErr) {
+      console.error('[INSTAGRAM] Příspěvek je publikovaný, ale nezapsal se počet nebo událost:', afterErr);
+    }
 
     // Automatické uvolnění gigabajtů surových záběrů (footage/raw a proxy) po úspěšném odeslání na Instagram
     try {
@@ -351,7 +365,10 @@ export async function publishAsset(assetId: number, caption?: string): Promise<{
     return { permalink, igPostId };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    await prisma.marketingAsset.update({ where: { id: assetId }, data: { stav: 'FAILED', chyba_zprava: message } });
+    await prisma.marketingAsset.update({
+      where: { id: assetId },
+      data: { stav: 'FAILED', chyba_zprava: message, ...(err instanceof ContainerDeadError ? { meta_media_id: null } : {}) },
+    });
     await recordOrderEvent(asset.zakazka_id, 'PUBLISH_FAILED', null, null, { assetId, error: message });
     throw err;
   }

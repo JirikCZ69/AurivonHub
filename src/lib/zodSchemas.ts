@@ -13,9 +13,9 @@ export const OrderUpdateSchema = z.object({
   model: z.string().nullable().optional(),
   stav: z.string().optional(),
   diagnostika: z.string().nullable().optional(),
-  cena_odhad: z.number().nullable().optional(),
-  cena_prace: z.number().nullable().optional(),
-  naklady_ostatni: z.number().nullable().optional(),
+  cena_odhad: z.number().min(0).nullable().optional(),
+  cena_prace: z.number().min(0).nullable().optional(),
+  naklady_ostatni: z.number().min(0).nullable().optional(),
   nakupni_cena: z.number().min(0).nullable().optional(),
   prodano_kdy: z.string().or(z.date()).nullable().optional(),
   prodano_za: z.number().min(0).nullable().optional(),
@@ -58,6 +58,7 @@ export const OrderUpdateSchema = z.object({
   eshop_cifernik_cs: z.string().nullable().optional(),
   eshop_cifernik_en: z.string().nullable().optional(),
   eshop_velikost: z.string().nullable().optional(),
+  eshop_rok: z.string().max(40).nullable().optional(),
   eshop_kondice_cs: z.string().nullable().optional(),
   eshop_kondice_en: z.string().nullable().optional(),
 
@@ -67,7 +68,6 @@ export const OrderUpdateSchema = z.object({
   ebayItemId: z.string().nullable().optional(),
   chrono24Id: z.string().nullable().optional(),
   instagramUrl: z.string().nullable().optional(),
-  trackingToken: z.string().nullable().optional(),
 
   timegrapher_in: z.union([z.string(), TimegrapherSchema]).nullable().optional(),
   timegrapher_out: z.union([z.string(), TimegrapherSchema]).nullable().optional(),

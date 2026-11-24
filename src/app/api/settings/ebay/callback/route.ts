@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { exchangeCode } from '@/lib/ebay';
+import { cookies } from 'next/headers';
+import { EBAY_STATE_COOKIE, exchangeCode } from '@/lib/ebay';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,12 @@ export async function GET(request: Request) {
     dest.searchParams.set('ebay', 'denied');
     return NextResponse.redirect(dest);
   }
+  // Ochrana proti podstrčenému odkazu: state musí sedět s cookie z tlačítka „Propojit".
+  const expected = (await cookies()).get(EBAY_STATE_COOKIE)?.value;
+  if (!expected || url.searchParams.get('state') !== expected) {
+    dest.searchParams.set('ebay', 'error');
+    return NextResponse.redirect(dest);
+  }
   try {
     await exchangeCode(code);
     dest.searchParams.set('ebay', 'ok');
@@ -22,5 +29,7 @@ export async function GET(request: Request) {
     console.error('[eBay callback]', err instanceof Error ? err.message : err);
     dest.searchParams.set('ebay', 'error');
   }
-  return NextResponse.redirect(dest);
+  const res = NextResponse.redirect(dest);
+  res.cookies.set(EBAY_STATE_COOKIE, '', { path: '/api/settings/ebay', maxAge: 0 });
+  return res;
 }

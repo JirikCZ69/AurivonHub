@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { authorizeUrl, createLocation, disconnectEbay, EbayError, exchangeCode, fetchAccountSetup, getEbayStatus, MARKETPLACES, saveEbaySettings } from '@/lib/ebay';
+import { EBAY_STATE_COOKIE, authorizeUrl, createLocation, disconnectEbay, EbayError, exchangeCode, fetchAccountSetup, getEbayStatus, MARKETPLACES, saveEbaySettings } from '@/lib/ebay';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +32,13 @@ export async function POST(request: Request) {
         await saveEbaySettings(body as never);
         return NextResponse.json({ status: await getEbayStatus() });
       case 'connect':
-        return NextResponse.json({ url: authorizeUrl(crypto.randomBytes(12).toString('hex')) });
+      {
+        const state = crypto.randomBytes(16).toString('hex');
+        const res = NextResponse.json({ url: authorizeUrl(state) });
+        // Návrat ze souhlasu se přijme jen v prohlížeči, který propojení zahájil (viz callback).
+        res.cookies.set(EBAY_STATE_COOKIE, state, { httpOnly: true, sameSite: 'lax', path: '/api/settings/ebay', maxAge: 15 * 60 });
+        return res;
+      }
       case 'code': {
         const raw = String(body.code || '').trim();
         let code = raw;

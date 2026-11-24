@@ -39,6 +39,16 @@ export function createSessionToken(userId: number): string {
   return `${payload}.${sign(payload)}`;
 }
 
+/**
+ * Okamžik (s), od kterého platí přihlášení: po změně hesla přestanou platit všechna starší.
+ * Drží se v paměti procesu (čte ho proxy), v DB je v Nastaveni a načte se při startu (instrumentation.ts).
+ */
+export const SESSIONS_VALID_FROM_KEY = 'prihlaseni_platne_od';
+const sessionState = globalThis as unknown as { __aurivonSessionsValidFrom?: number };
+export function setSessionsValidFrom(seconds: number) {
+  sessionState.__aurivonSessionsValidFrom = Number.isFinite(seconds) ? seconds : 0;
+}
+
 export function verifySessionToken(token: string | undefined | null): { uid: number } | null {
   if (!token || !isAuthConfigured()) return null;
   const [payload, sig] = token.split('.');
@@ -46,6 +56,7 @@ export function verifySessionToken(token: string | undefined | null): { uid: num
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (typeof data.uid !== 'number' || typeof data.exp !== 'number' || data.exp < Date.now() / 1000) return null;
+    if (data.exp - SESSION_MAX_AGE_S < (sessionState.__aurivonSessionsValidFrom ?? 0)) return null;
     return { uid: data.uid };
   } catch {
     return null;
@@ -59,7 +70,9 @@ export function verifySessionToken(token: string | undefined | null): { uid: num
 export function isRequestAuthorized(request: Request): boolean {
   const cookieHeader = request.headers.get('cookie') || '';
   const token = cookieHeader.split(/;\s*/).find(c => c.startsWith(`${SESSION_COOKIE}=`))?.slice(SESSION_COOKIE.length + 1);
-  return Boolean(verifySessionToken(token ? decodeURIComponent(token) : null)) || verifyAgentKey(request.headers.get(AGENT_KEY_HEADER));
+  let decoded: string | null = null;
+  try { decoded = token ? decodeURIComponent(token) : null; } catch { decoded = null; /* poškozená cookie = nepřihlášeno */ }
+  return Boolean(verifySessionToken(decoded)) || verifyAgentKey(request.headers.get(AGENT_KEY_HEADER));
 }
 
 export function verifyAgentKey(value: string | null | undefined): boolean {
@@ -98,19 +111,29 @@ export function sessionCookieOptions(request: Request) {
   return { httpOnly: true, sameSite: 'lax' as const, secure, path: '/', maxAge: SESSION_MAX_AGE_S };
 }
 
-/** Jednoduchý limit pokusů o přihlášení (v paměti procesu). */
+/**
+ * Limit pokusů o přihlášení (v paměti procesu): 5 chyb z jedné adresy a pojistka 50 chyb celkem za 15 minut,
+ * aby nepomohlo střídat adresy.
+ */
+const MAX_PER_KEY = 5;
+const MAX_TOTAL = 50;
+const TOTAL_KEY = '*';
 const attempts = new Map<string, { count: number; until: number }>();
 export function loginThrottle(key: string): { blocked: boolean; retryAfterS: number } {
   const now = Date.now();
-  const rec = attempts.get(key);
-  if (rec && rec.until > now && rec.count >= 5) return { blocked: true, retryAfterS: Math.ceil((rec.until - now) / 1000) };
+  for (const [k, max] of [[key, MAX_PER_KEY], [TOTAL_KEY, MAX_TOTAL]] as const) {
+    const rec = attempts.get(k);
+    if (rec && rec.until > now && rec.count >= max) return { blocked: true, retryAfterS: Math.ceil((rec.until - now) / 1000) };
+  }
   return { blocked: false, retryAfterS: 0 };
 }
 export function registerLoginFailure(key: string) {
   const now = Date.now();
-  const rec = attempts.get(key);
-  const fresh = !rec || rec.until < now;
-  attempts.set(key, { count: fresh ? 1 : rec!.count + 1, until: fresh ? now + 15 * 60_000 : rec!.until });
+  for (const [k, rec] of attempts) if (rec.until < now) attempts.delete(k);
+  for (const k of [key, TOTAL_KEY]) {
+    const rec = attempts.get(k);
+    attempts.set(k, { count: (rec?.count ?? 0) + 1, until: rec?.until ?? now + 15 * 60_000 });
+  }
 }
 export function clearLoginFailures(key: string) {
   attempts.delete(key);

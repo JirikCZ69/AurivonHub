@@ -1,108 +1,76 @@
-import fs from 'fs';
+import fs from 'fs/promises';
 import path from 'path';
+import prisma from '@/lib/prisma';
 import { workspaceBase } from '@/lib/workspace';
 
 /**
- * Automatické pročištění disku po úspěšné publikaci Reelu na Instagram:
- * - Smaže těžká surová 4K videa v `footage/raw/` (která mají typicky 5-15 GB).
- * - Smaže dočasné proxy náhledy v `footage/proxy/`.
- * - V `renders/` smaže alternativní návrhy a wav soubory, ale bezpečně zachová:
- *   - Finální publikované video (asset.video_cesta)
- *   - Titulní náhledový snímek (asset.thumbnail_cesta)
- *   - Metadata k finálnímu videu (*_metadata.json)
- *   - Kontaktní list (contact_sheet_reel_0.png)
+ * Uvolnění místa po publikaci reelu. Maže JEN to, co patří publikovanému reelu a nikdo jiný to nepotřebuje:
+ *  - originály a proxy natáčení, ze kterých je reel sestříhaný, pokud je nepoužívá jiný nepublikovaný reel,
+ *  - v renders/ dočasné zvuky (.wav).
+ * Hotová videa ostatních reelů, rozdělaná nahrávání a záznamy bez reelu zůstávají.
  */
-export async function cleanupRawFootageAfterPublish(asset: {
-  id: number;
-  zakazka_id: number;
-  typ: string;
-  video_cesta?: string | null;
-  thumbnail_cesta?: string | null;
-}): Promise<{ freedBytes: number; orderDir: string | null }> {
-  if (asset.typ !== 'REEL' || !asset.video_cesta) {
-    return { freedBytes: 0, orderDir: null };
-  }
+export type CleanupAsset = { id: number; zakazka_id: number; typ: string; zaznam_id: number | null; natoceni_json: string | null; video_cesta: string | null };
+type FileRow = { id: number; zaznam_id: number; stav: string; cesta: string; proxy_cesta: string | null };
 
+export function recordingIdsOf(a: Pick<CleanupAsset, 'zaznam_id' | 'natoceni_json'>): number[] {
+  if (a.natoceni_json) {
+    try {
+      const ids: unknown = JSON.parse(a.natoceni_json);
+      if (Array.isArray(ids)) return ids.filter((x): x is number => Number.isInteger(x));
+    } catch (err) {
+      console.warn('[STORAGE ROTATION] Nečitelný seznam natáčení:', err);
+    }
+  }
+  return a.zaznam_id ? [a.zaznam_id] : [];
+}
+
+/** Co se smí smazat (čistá funkce, testovaná). */
+export function filesToDelete(asset: CleanupAsset, otherReels: CleanupAsset[], files: FileRow[]): FileRow[] {
+  const mine = new Set(recordingIdsOf(asset));
+  // Nepublikovaný reel bez určených natáčení může čerpat z kteréhokoli záznamu zakázky.
+  if (otherReels.some(r => recordingIdsOf(r).length === 0)) return [];
+  const needed = new Set(otherReels.flatMap(recordingIdsOf));
+  return files.filter(f => mine.has(f.zaznam_id) && !needed.has(f.zaznam_id) && f.stav === 'READY');
+}
+
+export async function cleanupRawFootageAfterPublish(asset: CleanupAsset): Promise<{ freedBytes: number }> {
+  if (asset.typ !== 'REEL' || !asset.video_cesta) return { freedBytes: 0 };
+  const base = path.resolve(workspaceBase());
   let freedBytes = 0;
-  try {
-    const wsBase = workspaceBase();
-    const videoAbs = path.resolve(asset.video_cesta);
-    const rendersDir = path.dirname(videoAbs);
-    const orderDir = path.dirname(rendersDir);
-
-    // Bezpečnostní pojistka: složka musí ležet uvnitř Workspace
-    const relToWorkspace = path.relative(wsBase, orderDir);
-    if (relToWorkspace.startsWith('..') || path.isAbsolute(relToWorkspace)) {
-      return { freedBytes: 0, orderDir: null };
+  const remove = async (file: string) => {
+    const abs = path.resolve(file);
+    const rel = path.relative(base, abs);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return;
+    try {
+      const { size } = await fs.stat(/*turbopackIgnore: true*/ abs);
+      await fs.unlink(/*turbopackIgnore: true*/ abs);
+      freedBytes += size;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') console.warn('[STORAGE ROTATION] Soubor nejde smazat:', err);
     }
+  };
 
-    if (!fs.existsSync(/*turbopackIgnore: true*/ orderDir)) {
-      return { freedBytes: 0, orderDir: null };
+  const mine = recordingIdsOf(asset);
+  if (mine.length) {
+    const select = { id: true, zakazka_id: true, typ: true, zaznam_id: true, natoceni_json: true, video_cesta: true } as const;
+    const others = await prisma.marketingAsset.findMany({
+      where: { zakazka_id: asset.zakazka_id, typ: 'REEL', id: { not: asset.id }, stav: { notIn: ['PUBLISHED', 'REJECTED'] } }, select,
+    });
+    const files = await prisma.zaznamSoubor.findMany({
+      where: { zaznam_id: { in: mine } }, select: { id: true, zaznam_id: true, stav: true, cesta: true, proxy_cesta: true },
+    });
+    for (const f of filesToDelete(asset, others, files)) {
+      await remove(f.cesta);
+      if (f.proxy_cesta) await remove(f.proxy_cesta);
+      await prisma.zaznamSoubor.update({ where: { id: f.id }, data: { stav: 'FAILED', chyba: 'Originál smazán po publikaci reelu (uvolnění místa).' } });
     }
-
-    // 1. Smazání surových videí v footage/raw/
-    const rawDir = path.join(/*turbopackIgnore: true*/ orderDir, 'footage', 'raw');
-    if (fs.existsSync(/*turbopackIgnore: true*/ rawDir)) {
-      const files = fs.readdirSync(/*turbopackIgnore: true*/ rawDir);
-      for (const f of files) {
-        const fp = path.join(/*turbopackIgnore: true*/ rawDir, f);
-        try {
-          const stat = fs.statSync(/*turbopackIgnore: true*/ fp);
-          if (stat.isFile()) {
-            freedBytes += stat.size;
-            fs.unlinkSync(/*turbopackIgnore: true*/ fp);
-          }
-        } catch {}
-      }
-    }
-
-    // 2. Smazání proxy videí v footage/proxy/
-    const proxyDir = path.join(/*turbopackIgnore: true*/ orderDir, 'footage', 'proxy');
-    if (fs.existsSync(/*turbopackIgnore: true*/ proxyDir)) {
-      const files = fs.readdirSync(/*turbopackIgnore: true*/ proxyDir);
-      for (const f of files) {
-        const fp = path.join(/*turbopackIgnore: true*/ proxyDir, f);
-        try {
-          const stat = fs.statSync(/*turbopackIgnore: true*/ fp);
-          if (stat.isFile()) {
-            freedBytes += stat.size;
-            fs.unlinkSync(/*turbopackIgnore: true*/ fp);
-          }
-        } catch {}
-      }
-    }
-
-    // 3. Pročištění renders: ponechat pouze publikované video, cover, metadata a contact_sheet
-    const keepNames = new Set<string>();
-    keepNames.add(path.basename(videoAbs));
-    if (asset.thumbnail_cesta) {
-      keepNames.add(path.basename(asset.thumbnail_cesta));
-    }
-    const metaJson = videoAbs.replace(/\.mp4$/i, '_metadata.json');
-    keepNames.add(path.basename(metaJson));
-    keepNames.add('contact_sheet_reel_0.png');
-
-    if (fs.existsSync(/*turbopackIgnore: true*/ rendersDir)) {
-      const files = fs.readdirSync(/*turbopackIgnore: true*/ rendersDir);
-      for (const f of files) {
-        if (!keepNames.has(f)) {
-          const fp = path.join(/*turbopackIgnore: true*/ rendersDir, f);
-          try {
-            const stat = fs.statSync(/*turbopackIgnore: true*/ fp);
-            if (stat.isFile()) {
-              freedBytes += stat.size;
-              fs.unlinkSync(/*turbopackIgnore: true*/ fp);
-            }
-          } catch {}
-        }
-      }
-    }
-
-    const freedMb = (freedBytes / (1024 * 1024)).toFixed(1);
-    console.log(`[STORAGE ROTATION] Úspěšně uvolněno ${freedMb} MB pro zakázku #${asset.zakazka_id} (${path.basename(orderDir)}) po publikaci na Instagram.`);
-    return { freedBytes, orderDir };
-  } catch (err) {
-    console.error(`[STORAGE ROTATION ERROR] Selhalo čištění pro asset #${asset.id}:`, err);
-    return { freedBytes, orderDir: null };
   }
+
+  const renders = path.dirname(path.resolve(asset.video_cesta));
+  const prefix = path.basename(asset.video_cesta, path.extname(asset.video_cesta));
+  const names = await fs.readdir(/*turbopackIgnore: true*/ renders).catch(() => [] as string[]);
+  for (const n of names) if (n.startsWith(prefix) && /\.wav$/i.test(n)) await remove(path.join(renders, n));
+
+  console.log(`[STORAGE ROTATION] Zakázka #${asset.zakazka_id}: uvolněno ${(freedBytes / 1048576).toFixed(1)} MB po publikaci.`);
+  return { freedBytes };
 }

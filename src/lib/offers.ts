@@ -113,10 +113,7 @@ export function rateLimit(key: string, max: number, windowMs: number): boolean {
   return true;
 }
 
-export function clientIp(request: Request): string {
-  const h = request.headers;
-  return (h.get('cf-connecting-ip') || h.get('x-forwarded-for')?.split(',')[0] || h.get('x-real-ip') || 'neznámá').trim().slice(0, 64);
-}
+export { clientIp } from '@/lib/clientIp';
 
 /** Požadavek z naší stránky (ne z cizího webu). Prohlížeče posílají Origin u POST vždy. */
 export function isSameOrigin(request: Request): boolean {

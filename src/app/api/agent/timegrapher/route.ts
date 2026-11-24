@@ -62,7 +62,9 @@ export async function PUT(request: Request) {
     }
 
     const stage = body.stage === 'out' || (body.stage === undefined && body.timegrapher_out) ? 'out' : 'in';
-    const raw = body.timegrapher_in ?? body.timegrapher_out ?? body.timegrapher;
+    const raw = stage === 'out'
+      ? body.timegrapher_out ?? body.timegrapher ?? body.timegrapher_in
+      : body.timegrapher_in ?? body.timegrapher ?? body.timegrapher_out;
     if (!raw) return NextResponse.json({ error: 'Chybí data měření' }, { status: 400 });
 
     let value: unknown = raw;

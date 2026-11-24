@@ -71,7 +71,7 @@ export function startScheduler() {
   setInterval(tokenCheck, 24 * 3600_000).unref?.();
   // Štítek „nové" na webu platí 7 dní od vystavení — katalog se přepočítá každou hodinu
   // (soubory se přepíšou jen při skutečné změně).
-  const webCatalog = () => import('@/lib/eshopSync').then(m => m.syncToWeb({ onlyIfChanged: true })).catch(err => console.error('[SCHEDULER] Katalog webu:', err));
+  const webCatalog = () => import('@/lib/eshopSync').then(m => m.syncToWeb()).catch(err => console.error('[SCHEDULER] Katalog webu:', err));
   setTimeout(webCatalog, 60_000).unref?.();
   setInterval(webCatalog, 3600_000).unref?.();
   // Profit AI → Trh: ceny sledovaných modelů z eBay.de; obnoví se jen to, co je starší ~20 h (≈ 1× denně).

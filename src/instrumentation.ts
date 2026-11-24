@@ -4,6 +4,14 @@ export async function register() {
       console.error('[AUTH] AUTH_SECRET není nastaven v .env.local — přihlášení nebude fungovat.');
     }
 
+    // Přihlášení vydaná před poslední změnou hesla neplatí.
+    try {
+      const [{ getSetting }, { SESSIONS_VALID_FROM_KEY, setSessionsValidFrom }] = await Promise.all([import('@/lib/settings'), import('@/lib/auth')]);
+      setSessionsValidFrom(Number(await getSetting(SESSIONS_VALID_FROM_KEY, '0')));
+    } catch (err) {
+      console.error('[AUTH] Platnost přihlášení se nepodařilo načíst:', err);
+    }
+
     // Testovací Hub: bez plánovače, úklidu a zpracování záznamů (nesmí zasáhnout ostrá data).
     if (process.env.HUB_BACKGROUND_JOBS === 'off') return;
 

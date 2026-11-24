@@ -136,11 +136,19 @@ export async function PATCH(request: NextRequest) {
       data.stav = body.stav;
     }
 
-    const updated = await prisma.marketingAsset.update({
+    // Obsah i stav jde měnit jen před publikací. Zápis je podmíněný, aby souběžná publikace nevydala post dvakrát.
+    // Změna obsahu zneplatní připravený Meta kontejner (nese starý text a fotky).
+    const contentChanged = ['titulek', 'hashtagy', 'hook_index', 'kandidati_json'].some(k => k in data);
+    const changed = await prisma.marketingAsset.updateMany({
+      where: { id, stav: { notIn: ['PUBLISHING', 'PUBLISHED', 'PROCESSING'] } },
+      data: { ...data, ...(contentChanged ? { meta_media_id: null } : {}) },
+    });
+    const updated = await prisma.marketingAsset.findUnique({
       where: { id },
-      data,
       include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
     });
+    if (!updated) return NextResponse.json({ error: 'Podklad nenalezen' }, { status: 404 });
+    if (changed.count !== 1) return NextResponse.json({ error: 'Podklad se právě zpracovává nebo je publikovaný — teď ho nejde měnit.' }, { status: 409 });
     return NextResponse.json({ success: true, asset: updated });
   } catch (error) {
     console.error('Failed to update asset:', error);
