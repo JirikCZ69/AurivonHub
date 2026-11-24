@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { User, Sun, Moon, Server, Database, Activity, ExternalLink, Sparkles } from 'lucide-react';
 import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
@@ -15,13 +15,15 @@ const SERVICES = [
   { key: 'ebay', label: 'eBay API', Icon: ExternalLink },
 ] as const;
 
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
 export function TopNav() {
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof document !== 'undefined') {
-      return document.documentElement.classList.contains('dark');
-    }
-    return true;
-  });
+  // Server zná jen tmavý výchozí motiv; skutečný se přečte z <html> až v prohlížeči (bez chyby hydratace).
+  const isDark = useSyncExternalStore(subscribeTheme, () => document.documentElement.classList.contains('dark'), () => true);
   const [isSystemOpen, setIsSystemOpen] = useState(false);
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,7 +55,6 @@ export function TopNav() {
       document.documentElement.classList.remove('dark');
       localStorage.theme = 'light';
     }
-    setIsDark(next);
   };
 
   return (

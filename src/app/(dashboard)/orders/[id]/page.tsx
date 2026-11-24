@@ -827,7 +827,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <div className="flex gap-2">
                 <input
                   type="text"
-                  value={novyDil}
+                  aria-label="Název dílu" value={novyDil}
                   onChange={e => setNovyDil(e.target.value)}
                   onBlur={() => autoFixField(novyDil, setNovyDil)}
                   onKeyDown={e => {
@@ -982,7 +982,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                           <div className="flex">
                             <input id="f-prodano-za" type="number" inputMode="decimal" min={0} value={prodanoZa} onChange={e => setProdanoZa(e.target.value)} placeholder="0"
                               className={`${FIN.inp} rounded-r-none border-r-0 min-w-0`} />
-                            <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} title="Měna prodeje"
+                            <select value={prodanoMena} onChange={e => setProdanoMena(e.target.value)} aria-label="Měna prodeje" title="Měna prodeje"
                               className="h-[34px] w-14 flex-shrink-0 px-1 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs font-mono text-[var(--text-main)] focus:outline-none focus:border-blue-500 rounded-sm rounded-l-none">
                               <option value="CZK">Kč</option><option value="EUR">€</option>
                             </select>
@@ -1122,7 +1122,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     value={eshopPopisCs} 
                     onChange={e => setEshopPopisCs(e.target.value)} 
                     rows={3}
-                    placeholder="Popis hodinek pro web..." 
+                    aria-label="Popis pro web česky" placeholder="Popis hodinek pro web..." 
                     className="w-full p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-none font-sans rounded-sm"
                   />
                 </div>
@@ -1145,7 +1145,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     value={eshopPopisEn} 
                     onChange={e => setEshopPopisEn(e.target.value)} 
                     rows={3}
-                    placeholder="English description..." 
+                    aria-label="Popis pro web anglicky" placeholder="English description..." 
                     className="w-full p-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-none font-sans rounded-sm"
                   />
                 </div>

@@ -634,7 +634,7 @@ export function PhotoGallery({ orderId }: Props) {
               type="button"
               onClick={(e) => handleDelete(photos[lightboxIndex].id, e)}
               className="w-8 h-8 sm:w-9 sm:h-9 bg-red-600/80 hover:bg-red-600 active:bg-red-700 text-white rounded-full flex items-center justify-center shadow-2xl border border-red-500/40 backdrop-blur-md transition-all hover:scale-105 active:scale-95 touch-manipulation cursor-pointer"
-              title="Smazat snímek"
+              aria-label="Smazat snímek" title="Smazat snímek"
             >
               <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>

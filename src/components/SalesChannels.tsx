@@ -176,7 +176,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
                     <CopyBtn text={desc} small />
                   </div>
                 </div>
-                <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={10} className={`${input} font-sans leading-relaxed resize-y`} />
+                <textarea aria-label="Popis inzerátu" value={desc} onChange={e => setDesc(e.target.value)} rows={10} className={`${input} font-sans leading-relaxed resize-y`} />
               </div>
               <div>
                 <span className={label}>Fotky ({listing.photos.length})</span>
@@ -197,7 +197,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
               {!state.vystaveno && (
                 <div className="pt-2 border-t border-[var(--border-color)] space-y-1.5">
                   <span className={label}>Po vystavení na Aukru</span>
-                  <input value={url} onChange={e => setUrl(e.target.value)} placeholder="Odkaz na inzerát (volitelné) https://aukro.cz/…" className={input} inputMode="url" />
+                  <input aria-label="Odkaz na inzerát" value={url} onChange={e => setUrl(e.target.value)} placeholder="Odkaz na inzerát (volitelné) https://aukro.cz/…" className={input} inputMode="url" />
                   <button type="button" disabled={busy} onClick={async () => { if (await post({ action: 'mark', url }, 'Označeno jako vystaveno.')) load(); }} className={`${primary} w-full sm:w-auto`}>
                     <Check className="w-3.5 h-3.5" /> Vystaveno na Aukru
                   </button>
@@ -205,7 +205,7 @@ function AukroSection({ orderId, orderState }: { orderId: number; orderState: st
               )}
               {state.vystaveno && (
                 <div className="flex gap-1.5">
-                  <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://aukro.cz/…" className={input} inputMode="url" />
+                  <input aria-label="Odkaz na inzerát" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://aukro.cz/…" className={input} inputMode="url" />
                   <button type="button" disabled={busy || url === (state.url || '')} onClick={async () => { if (await post({ action: 'mark', url }, 'Odkaz uložen.')) load(); }} className={ghost}>Uložit</button>
                 </div>
               )}

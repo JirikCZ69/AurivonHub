@@ -13,7 +13,7 @@ export default function AnalyticsPage() {
       </div>
       <div className="flex flex-col items-center justify-center p-16 sm:p-24 border border-[var(--border-color)] bg-[var(--bg-card)]">
         <BarChart3 className="w-12 h-12 text-[var(--text-muted)] mb-6" />
-        <h3 className="text-sm uppercase tracking-widest font-semibold text-[var(--text-main)]">Modul Uzamčen</h3>
+        <h2 className="text-sm uppercase tracking-widest font-semibold text-[var(--text-main)]">Modul Uzamčen</h2>
         <p className="text-[var(--text-faint)] mt-2 text-xs">Vyžaduje napojení na Meta Graph API.</p>
       </div>
     </div>

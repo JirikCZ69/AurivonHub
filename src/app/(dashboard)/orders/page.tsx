@@ -131,7 +131,7 @@ export default function OrdersPage() {
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input 
               type="text"
-              placeholder="Hledat zakázku..."
+              aria-label="Hledat zakázku" placeholder="Hledat zakázku..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 h-8 bg-[var(--bg-card)] border border-[var(--border-strong)] focus:outline-none focus:border-blue-500 text-xs text-[var(--text-main)] placeholder-slate-400 rounded-sm transition-colors"
@@ -285,7 +285,7 @@ export default function OrdersPage() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => handleDeleteOrder(order.id, `${order.znacka} ${order.model || ''}`)}
+                        aria-label="Smazat zakázku" onClick={() => handleDeleteOrder(order.id, `${order.znacka} ${order.model || ''}`)}
                         disabled={deletingId === order.id}
                         className="h-7 w-7 flex items-center justify-center text-[var(--text-muted)] hover:text-red-600 dark:hover:text-red-400 disabled:opacity-30 transition-colors rounded-sm hover:bg-red-50 dark:hover:bg-red-950/30 touch-manipulation flex-shrink-0"
                         title="Smazat zakázku"

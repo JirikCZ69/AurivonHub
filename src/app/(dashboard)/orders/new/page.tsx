@@ -299,7 +299,7 @@ export default function NewOrderPage() {
               {isCustomMaterial && (
                 <input
                   type="text"
-                  value={material}
+                  aria-label="Vlastní materiál" value={material}
                   onChange={e => setMaterial(e.target.value)}
                   onBlur={() => autoFixField(material, setMaterial)}
                   placeholder="Materiál pouzdra"
@@ -310,7 +310,7 @@ export default function NewOrderPage() {
             </div>
             <div>
               <label className="block text-[10px] font-semibold uppercase tracking-[0.15em] text-[var(--text-faint)] mb-2">{typZakazky === 'Oprava' ? 'Odhad ceny opravy (Kč)' : 'Prodejní cena (Kč)'}</label>
-              <input type="number" value={cenaOdhad} onChange={e => setCenaOdhad(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
+              <input type="number" aria-label={typZakazky === 'Oprava' ? 'Odhad ceny opravy (Kč)' : 'Prodejní cena (Kč)'} value={cenaOdhad} onChange={e => setCenaOdhad(e.target.value)} className="w-full px-4 py-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)]" />
             </div>
             
             {typZakazky === 'Oprava' && (
@@ -406,7 +406,7 @@ export default function NewOrderPage() {
               <div className="flex gap-2 items-center pt-1">
                 <input
                   type="text"
-                  value={newCustomAuditText}
+                  aria-label="Vlastní bod kontroly" value={newCustomAuditText}
                   onChange={e => setNewCustomAuditText(e.target.value)}
                   onBlur={() => autoFixField(newCustomAuditText, setNewCustomAuditText)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomAudit(); } }}
@@ -457,7 +457,7 @@ export default function NewOrderPage() {
               <div className="flex gap-2 items-center pt-1">
                 <input
                   type="text"
-                  value={newCustomPrislText}
+                  aria-label="Vlastní příslušenství" value={newCustomPrislText}
                   onChange={e => setNewCustomPrislText(e.target.value)}
                   onBlur={() => autoFixField(newCustomPrislText, setNewCustomPrislText)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomPrisl(); } }}

@@ -360,7 +360,7 @@ export default function DashboardPage() {
                 Správa &rarr;
               </Link>
             </div>
-            <div className="p-4 short:p-3 space-y-3.5 short:space-y-2.5 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar flex flex-col">
+            <div tabIndex={0} role="region" aria-label="Další informace" className="p-4 short:p-3 space-y-3.5 short:space-y-2.5 flex-1 lg:min-h-0 short:min-h-0 overflow-y-auto no-scrollbar flex flex-col">
               {loading ? (
                 <div className="text-[10px] text-[var(--text-faint)] uppercase tracking-widest">Načítám...</div>
               ) : (

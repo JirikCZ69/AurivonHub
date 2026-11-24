@@ -145,7 +145,7 @@ export default function ProfitAI() {
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             ref={searchRef} type="search" value={q} onChange={e => setQ(e.target.value)}
-            placeholder="Hledat zakázku, zákazníka, díl, kalibr, v. č.…"
+            aria-label="Hledat" placeholder="Hledat zakázku, zákazníka, díl, kalibr, v. č.…"
             className="w-full pl-9 pr-3 h-8 bg-[var(--bg-card)] border border-[var(--border-strong)] text-xs rounded-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] placeholder:text-[var(--text-faint)]"
           />
         </div>
@@ -312,7 +312,7 @@ export default function ProfitAI() {
             {/* Přidat model */}
             <div className="px-4 sm:px-5 py-3 border-t border-[var(--border-color)] space-y-2">
               <form onSubmit={e => { e.preventDefault(); if (newWatch.trim().length >= 2) { watchAction({ action: 'add', q: newWatch }); setNewWatch(''); } }} className="flex gap-2">
-                <input value={newWatch} onChange={e => setNewWatch(e.target.value)} placeholder="Sledovat model (např. poljot sturmanskie)"
+                <input value={newWatch} onChange={e => setNewWatch(e.target.value)} aria-label="Sledovat model" placeholder="Sledovat model (např. poljot sturmanskie)"
                   className="flex-1 min-w-0 h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[11px] text-[var(--text-main)] focus:outline-none focus:border-blue-500 placeholder:text-[var(--text-faint)]" />
                 <button type="submit" disabled={watchBusy || newWatch.trim().length < 2} className="h-8 px-3 border border-[var(--border-strong)] text-[9.5px] uppercase tracking-widest font-semibold text-[var(--text-main)] hover:border-blue-500 flex items-center gap-1 disabled:opacity-40">
                   <Plus className="w-3 h-3" /> Přidat
@@ -342,7 +342,7 @@ export default function ProfitAI() {
               {copilotOpen && (
                 <div className="p-4 sm:p-5 space-y-3 border-t border-[var(--border-color)]">
                   <p className="text-[11px] text-[var(--text-muted)]">Gemini projde text inzerátu proti vašim skutečným nákupům a prodejům a načteným cenám z eBay: varovné signály, maximální nákupní cena jako vzorec a zpráva prodejci. Stojí 1 dotaz z denního limitu.</p>
-                  <textarea value={listing} onChange={e => setListing(e.target.value)} rows={5} placeholder="Vložte text inzerátu (Aukro, Bazoš, eBay…)"
+                  <textarea value={listing} onChange={e => setListing(e.target.value)} rows={5} aria-label="Text inzerátu" placeholder="Vložte text inzerátu (Aukro, Bazoš, eBay…)"
                     className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 resize-y" />
                   <button type="button" onClick={runCopilot} disabled={copilotBusy || listing.trim().length < 20}
                     className="h-9 px-4 bg-blue-600 hover:bg-blue-500 text-white text-[10px] uppercase tracking-widest font-semibold flex items-center gap-2 disabled:opacity-50">
@@ -521,9 +521,9 @@ function WatchItem({ r, onRemove }: { r: WatchRow; onRemove: () => void }) {
           </span>
         )}
         <span className="flex-1" />
-        <a href={`https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(r.dotaz)}&_sacat=31387`} target="_blank" rel="noreferrer" title="Otevřít hledání na eBay.de"
-          className="text-[var(--text-faint)] hover:text-[var(--text-main)]"><ExternalLink className="w-3 h-3" /></a>
-        <button type="button" onClick={onRemove} title="Přestat sledovat" className="text-[var(--text-faint)] hover:text-red-400 opacity-60 group-hover:opacity-100"><X className="w-3.5 h-3.5" /></button>
+        <a href={`https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(r.dotaz)}&_sacat=31387`} target="_blank" rel="noreferrer" aria-label="Otevřít hledání na eBay.de" title="Otevřít hledání na eBay.de"
+          className="min-w-6 min-h-6 flex items-center justify-center text-[var(--text-faint)] hover:text-[var(--text-main)]"><ExternalLink className="w-3 h-3" /></a>
+        <button type="button" onClick={onRemove} aria-label="Přestat sledovat" title="Přestat sledovat" className="min-w-6 min-h-6 flex items-center justify-center text-[var(--text-faint)] hover:text-red-400 "><X className="w-3.5 h-3.5" /></button>
       </div>
 
       {r.verdict === 'čeká na data' ? (

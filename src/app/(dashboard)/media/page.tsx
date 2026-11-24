@@ -406,7 +406,7 @@ export default function MediaPage() {
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Hledat zakázku..."
+                aria-label="Hledat zakázku" placeholder="Hledat zakázku..."
                 className="w-full h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] rounded-sm focus:outline-none focus:border-blue-500 placeholder:text-[var(--text-faint)]"
               />
             </div>
@@ -415,7 +415,7 @@ export default function MediaPage() {
               type="button"
               onClick={fetchAssets}
               className="h-8 w-8 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors rounded-sm flex items-center justify-center flex-shrink-0"
-              title="Aktualizovat"
+              aria-label="Aktualizovat" title="Aktualizovat"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -533,7 +533,7 @@ export default function MediaPage() {
           {reelsAssets.length === 0 ? (
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <Film className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
-              <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné reely ke schválení</h3>
+              <h2 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné reely ke schválení</h2>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
@@ -637,11 +637,10 @@ export default function MediaPage() {
                           <div className="flex gap-2">
                             <input
                               type="text"
-                              value={customPrompts[asset.id] || ''}
+                              aria-label="Pokyn pro AI" value={customPrompts[asset.id] || ''}
                               onChange={e => setCustomPrompts({ ...customPrompts, [asset.id]: e.target.value })}
                               onKeyDown={e => { if (e.key === 'Enter') handleRefineWithAI(asset); }}
                               placeholder="Pokyn pro AI…"
-                              aria-label="Pokyn pro AI k popisku"
                               className="flex-1 min-w-0 h-8 px-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500"
                             />
                             <button type="button" onClick={() => handleRefineWithAI(asset)}
@@ -688,7 +687,7 @@ export default function MediaPage() {
           {postAssets.length === 0 ? (
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <ImageIcon className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
-              <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné fotoposty ke schválení</h3>
+              <h2 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné fotoposty ke schválení</h2>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
@@ -758,7 +757,7 @@ export default function MediaPage() {
                       <div className="flex gap-2">
                         <input
                           type="text"
-                          value={customPrompts[asset.id] || ''}
+                          aria-label="Pokyn pro AI" value={customPrompts[asset.id] || ''}
                           onChange={e => setCustomPrompts({ ...customPrompts, [asset.id]: e.target.value })}
                           onKeyDown={e => { if (e.key === 'Enter') handleRefineWithAI(asset); }}
                           placeholder="Instrukce pro AI..."
@@ -856,7 +855,7 @@ export default function MediaPage() {
           {scheduledAssets.length === 0 ? (
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <Calendar className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
-              <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné naplánované příspěvky</h3>
+              <h2 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Žádné naplánované příspěvky</h2>
             </div>
           ) : (
             <div className="space-y-4">
@@ -937,7 +936,7 @@ export default function MediaPage() {
           {publishedAssets.length === 0 ? (
             <div className="p-16 border border-dashed border-[var(--border-strong)] text-center bg-[var(--bg-card)] space-y-3">
               <BarChart3 className="w-10 h-10 text-[var(--text-muted)] mx-auto" />
-              <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Zatím nic publikovaného</h3>
+              <h2 className="text-xs uppercase tracking-widest font-semibold text-[var(--text-main)]">Zatím nic publikovaného</h2>
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">

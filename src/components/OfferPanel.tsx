@@ -234,7 +234,7 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
                   <option value="prace">Práce</option>
                   <option value="dil">Díl</option>
                 </select>
-                <input value={it.popis} onChange={e => setItem(idx, { popis: e.target.value })} placeholder="Popis položky" className={input} maxLength={200} />
+                <input value={it.popis} onChange={e => setItem(idx, { popis: e.target.value })} aria-label="Popis položky" placeholder="Popis položky" className={input} maxLength={200} />
                 <button type="button" onClick={() => setItems(prev => prev.length > 1 ? prev.filter((_, i) => i !== idx) : [emptyItem()])} className="h-8 w-7 flex items-center justify-center text-[var(--text-faint)] hover:text-red-500 sm:order-last" title="Odebrat položku">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -266,7 +266,7 @@ export function OfferPanel({ orderId, parts }: { orderId: number; parts: PartHin
               <input type="date" value={platnost} onChange={e => setPlatnost(e.target.value)} className={input} />
             </label>
           </div>
-          <textarea value={poznamka} onChange={e => setPoznamka(e.target.value)} rows={2} maxLength={1500} placeholder="Poznámka pro zákazníka (volitelné)" className={`${input} resize-none`} />
+          <textarea value={poznamka} onChange={e => setPoznamka(e.target.value)} rows={2} maxLength={1500} aria-label="Poznámka pro zákazníka" placeholder="Poznámka pro zákazníka (volitelné)" className={`${input} resize-none`} />
           <div className="flex items-center justify-between text-xs font-semibold border-t border-[var(--border-color)] pt-2">
             <span className="uppercase tracking-wider text-[10px] text-[var(--text-muted)]">Celkem</span>
             <span className="font-mono">{money(total, 'CZK')}</span>

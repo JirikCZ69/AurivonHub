@@ -59,14 +59,14 @@ export function EbaySettings() {
   if (!status) return msg ? <p role="alert" className="text-[11px] text-red-600 dark:text-red-400">{msg.text}</p> : null;
   const sel = (key: keyof Status['settings'], opts: Option[] | undefined, title: string) => (
     <div>
-      <label className={labelCls}>{title}</label>
+      <label htmlFor={`ebay-${key}`} className={labelCls}>{title}</label>
       {opts && opts.length ? (
-        <select value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} className={inputCls}>
+        <select id={`ebay-${key}`} value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} className={inputCls}>
           <option value="">— vyberte —</option>
           {opts.map(o => <option key={o.id} value={o.id}>{o.name || o.id}</option>)}
         </select>
       ) : (
-        <input value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} className={inputCls} placeholder="ID" />
+        <input id={`ebay-${key}`} value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} className={inputCls} placeholder="ID" />
       )}
     </div>
   );
@@ -97,7 +97,7 @@ export function EbaySettings() {
           </div>
           {!status.connected && (
             <div className="flex gap-2">
-              <input value={code} onChange={e => setCode(e.target.value)} className={inputCls} placeholder="Po souhlasu sem vložte celou adresu stránky, na kterou vás eBay vrátil" />
+              <input aria-label="Adresa po souhlasu eBay" value={code} onChange={e => setCode(e.target.value)} className={inputCls} placeholder="Po souhlasu sem vložte celou adresu stránky, na kterou vás eBay vrátil" />
               <button type="button" disabled={busy || !code.trim()} onClick={() => post({ action: 'code', code }, 'Účet eBay propojen.')} className={`${btnCls} border border-[var(--border-strong)] text-[var(--text-main)]`}>Uložit</button>
             </div>
           )}
@@ -136,9 +136,9 @@ export function EbaySettings() {
           {setup && !setup.locations.length && (
             <div className="sm:col-span-2 border border-[var(--border-color)] rounded-sm p-3 space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_5rem_auto] gap-2">
-                <input value={loc.city} onChange={e => setLoc({ ...loc, city: e.target.value })} className={inputCls} placeholder="Město" />
-                <input value={loc.postalCode} onChange={e => setLoc({ ...loc, postalCode: e.target.value })} className={inputCls} placeholder="PSČ" inputMode="numeric" />
-                <input value={loc.country} onChange={e => setLoc({ ...loc, country: e.target.value.toUpperCase().slice(0, 2) })} className={inputCls} placeholder="CZ" />
+                <input aria-label="Město" value={loc.city} onChange={e => setLoc({ ...loc, city: e.target.value })} className={inputCls} placeholder="Město" />
+                <input aria-label="PSČ" value={loc.postalCode} onChange={e => setLoc({ ...loc, postalCode: e.target.value })} className={inputCls} placeholder="PSČ" inputMode="numeric" />
+                <input aria-label="Kód země" value={loc.country} onChange={e => setLoc({ ...loc, country: e.target.value.toUpperCase().slice(0, 2) })} className={inputCls} placeholder="CZ" />
                 <button type="button" disabled={busy || !loc.city.trim() || !loc.postalCode.trim() || loc.country.length !== 2}
                   onClick={async () => { const d = await post({ action: 'location', ...loc }, 'Lokace vytvořena.'); if (d?.key) { setSetup({ ...setup, locations: [{ id: d.key, name: `Aurivon ${loc.city}, ${loc.country}` }] }); setForm(f => ({ ...f, merchantLocationKey: d.key })); } }}
                   className={`${btnCls} border border-[var(--border-strong)] text-[var(--text-main)]`}>Vytvořit lokaci</button>

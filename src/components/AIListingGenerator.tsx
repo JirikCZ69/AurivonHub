@@ -158,7 +158,7 @@ export function AIListingGenerator({ orderId, initialEbayId, initialIgUrl }: Pro
         {/* Text Display */}
         {outputs ? (
           <textarea
-            value={outputs[activeTab] || ''}
+            aria-label="Text inzerátu" value={outputs[activeTab] || ''}
             onChange={(e) => setOutputs({ ...outputs, [activeTab]: e.target.value })}
             rows={8}
             className="w-full p-3 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-blue-500 font-mono resize-none rounded-sm leading-relaxed"

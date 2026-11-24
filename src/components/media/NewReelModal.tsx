@@ -156,7 +156,7 @@ export function NewReelModal({ initialOrderId = null, onClose, onCreate }: {
               <p className={label}>1 · Vyberte zakázku</p>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)]" aria-hidden />
-                <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Značka, model nebo číslo zakázky"
+                <input aria-label="Hledat zakázku" autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Značka, model nebo číslo zakázky"
                   className="w-full h-9 pl-8 pr-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-xs text-[var(--text-main)] focus:outline-none focus:border-pink-500 placeholder:text-[var(--text-faint)]" />
               </div>
               <div className="border border-[var(--border-color)] divide-y divide-[var(--border-color)]">

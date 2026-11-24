@@ -496,9 +496,9 @@ export default function StudioPage() {
                 <span className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-mono">
                   Synchronizace iPhone
                 </span>
-                <h3 className="text-xs sm:text-sm font-semibold tracking-wider text-[var(--text-main)] uppercase mt-0.5">
+                <h2 className="text-xs sm:text-sm font-semibold tracking-wider text-[var(--text-main)] uppercase mt-0.5">
                   Časový kód (00:00:00 = Spuštění nahrávání na telefonu)
-                </h3>
+                </h2>
               </div>
 
               {/* Mode switch (Hold vs Toggle) */}

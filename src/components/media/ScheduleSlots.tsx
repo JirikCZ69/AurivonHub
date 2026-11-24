@@ -151,7 +151,7 @@ export function ScheduleSlots({ assetId, value, onPick }: { assetId: number; val
           <div className="flex items-center gap-1.5">
             <input
               type="time"
-              value={draftTime}
+              aria-label="Čas" value={draftTime}
               onChange={e => setDraftTime(e.target.value)}
               className="flex-1 min-w-0 px-1.5 h-6 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[10px] text-[var(--text-main)] font-mono focus:outline-none focus:border-blue-500"
             />
