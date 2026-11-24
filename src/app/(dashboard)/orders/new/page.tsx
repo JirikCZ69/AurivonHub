@@ -331,7 +331,7 @@ export default function NewOrderPage() {
                       }
                     }}
                     placeholder="Součástka..."
-                    className="flex-1 px-4 py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] transition-colors"
+                    className="flex-1 min-w-0 px-4 py-2.5 bg-[var(--bg-main)] border border-[var(--border-strong)] text-sm focus:outline-none focus:border-blue-500 text-[var(--text-main)] transition-colors"
                   />
                   <button
                     type="button"

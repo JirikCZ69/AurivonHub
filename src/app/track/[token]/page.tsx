@@ -371,7 +371,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
       </main>
 
       <footer className="py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[10px] sm:text-[11px] text-[#6b6254] tracking-wider uppercase border-t border-[#ece3d3]/40">
-        <div className="max-w-lg mx-auto px-4 flex items-center justify-center gap-2 truncate">
+        <div className="max-w-lg mx-auto px-4 flex flex-wrap items-center justify-center gap-2 truncate">
           <span className="font-mono font-medium">Zakázka č. {data.orderId}</span>
           <span className="text-[#c5baa7]">&bull;</span>
           <span className="tracking-widest text-[#6b6254]">Aurivon Atelier</span>

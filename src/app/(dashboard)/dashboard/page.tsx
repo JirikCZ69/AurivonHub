@@ -352,11 +352,11 @@ export default function DashboardPage() {
         <div className="lg:col-span-1 short:col-span-2 flex flex-col gap-4 lg:gap-6 short:gap-3 flex-1 min-h-0">
           <div className="border border-[var(--border-strong)] bg-[var(--bg-card)] overflow-hidden rounded-none shadow-sm flex flex-col flex-1 min-h-0">
             <div className="px-5 py-4 short:p-3 border-b border-[var(--border-strong)] bg-[var(--bg-main)] flex items-center justify-between">
-              <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2">
+              <h2 className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2 min-w-0">
                 <InstagramIcon className="w-4 h-4 text-pink-500 flex-shrink-0" />
-                <span>Instagram · @{igStats?.username || 'aurivon.watch'}</span>
+                <span className="truncate">Instagram · @{igStats?.username || 'aurivon.watch'}</span>
               </h2>
-              <Link href="/media" className="text-[9.5px] uppercase tracking-widest text-blue-400 hover:text-blue-300 transition-colors">
+              <Link href="/media" className="whitespace-nowrap flex-shrink-0 text-[9.5px] uppercase tracking-widest text-blue-400 hover:text-blue-300 transition-colors">
                 Správa &rarr;
               </Link>
             </div>

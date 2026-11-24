@@ -2,6 +2,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* Telefon na šířku u mikroskopu (iPhone 13 landscape = 844×390): nízký viewport. */
 @custom-variant short (@media (max-height: 500px));
+/* Menu jen s ikonami: nízký displej nebo úzké okno, kde by plné menu sebralo místo obsahu. */
+@custom-variant rail { @media (max-height: 500px), (max-width: 899px) { @slot; } }
 
 @theme {
   --radius: 0px;
@@ -70,6 +72,10 @@
   .dark textarea,
   .dark select {
     color-scheme: dark !important;
+  }
+
+  .dark select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   }
 
   html, body {
@@ -288,4 +294,19 @@ html:not(.dark) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Text výběru nesmí zajet pod šipku (utility px-* přepisují základní odsazení). */
+select[id^="f-"] { padding-right: 2.25rem; }
+
+/* Krajní rámy chrání obsah u výřezu telefonu na šířku; v úzkém okně by jen ubíraly místo. */
+.bezel-left { width: max(2.5rem, env(safe-area-inset-left, 2.5rem)); }
+.bezel-right { width: max(2.5rem, env(safe-area-inset-right, 2.5rem)); }
+@media (max-width: 639px) { .bezel-left, .bezel-right { width: 0.5rem; } }
+
+/* Nejužší okna: nadpis a tlačítka se zalomí pod sebe, záložky se dají posunout do strany. */
+@media (max-width: 639px) {
+  main div.justify-between:has(> h1, > div h1) { flex-wrap: wrap; }
+  main div.items-stretch.border-b { overflow-x: auto; scrollbar-width: none; }
+  main div.items-stretch.border-b > button { flex-shrink: 0; min-width: max-content; padding-inline: 0.6rem; }
 }

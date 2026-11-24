@@ -12,10 +12,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     >
       {/* Physical Left Bezel Frame - Pushes content away from phone notch/edges on mobile */}
       <div 
-        className="flex-shrink-0 bg-[var(--bg-main)] lg:hidden z-30 relative transition-colors duration-200 bezel-frame"
-        style={{
-          width: 'max(2.5rem, env(safe-area-inset-left, 2.5rem))',
-        }}
+        className="flex-shrink-0 bg-[var(--bg-main)] lg:hidden z-30 relative transition-colors duration-200 bezel-left"
         aria-hidden="true"
       >
         {/* Subtle horizontal header line extension with smooth fade-out to the left */}
@@ -43,10 +40,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       {/* Physical Right Bezel Frame - Keeps content away from right curved edges on mobile */}
       <div 
-        className="flex-shrink-0 bg-[var(--bg-main)] border-l border-[var(--border-color)] lg:hidden z-30 relative transition-colors duration-200 bezel-frame"
-        style={{
-          width: 'max(2.5rem, env(safe-area-inset-right, 2.5rem))',
-        }}
+        className="flex-shrink-0 bg-[var(--bg-main)] border-l border-[var(--border-color)] lg:hidden z-30 relative transition-colors duration-200 bezel-right"
         aria-hidden="true"
       >
         {/* Subtle horizontal header line extension with smooth fade-out to the right */}
