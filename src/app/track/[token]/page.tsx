@@ -5,6 +5,7 @@
  * fotky a po dokončení servisní záznam. Stejný teplý „papírový" styl jako servisní záznam;
  * navrženo hlavně pro telefon na výšku (běžný zákazník), na větší obrazovce se jen rozšíří.
  */
+import { useDialog } from '@/components/ui/useDialog';
 import { use, useEffect, useState } from 'react';
 import { ArrowRight, Check, CheckCircle2, Clock, XCircle, X } from 'lucide-react';
 
@@ -25,7 +26,7 @@ type TrackData = {
 
 const C = {
   bg: 'bg-[#f1e9dc]', card: 'bg-[#fffdf8] border border-[#ece3d3] rounded-[22px] shadow-[0_18px_40px_-28px_rgba(70,45,10,0.45)]',
-  ink: 'text-[#2a251e]', muted: 'text-[#857b6c]', gold: 'text-[#a8803f]', serif: { fontFamily: 'Fraunces, Georgia, "Times New Roman", serif' },
+  ink: 'text-[#2a251e]', muted: 'text-[#6b6254]', gold: 'text-[#85611f]', serif: { fontFamily: 'Fraunces, Georgia, "Times New Roman", serif' },
 };
 
 const money = (n: number, mena: string) => `${n.toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} ${mena === 'EUR' ? '€' : 'Kč'}`;
@@ -81,10 +82,10 @@ function OfferSection({ token, offer, onDecided }: { token: string; offer: Publi
     } finally { setSending(false); }
   };
 
-  const badge = offer.stav === 'SCHVALENO' ? { cls: 'bg-[#e7f1e9] text-[#4f8a66]', text: 'Schváleno' }
-    : offer.stav === 'ODMITNUTO' ? { cls: 'bg-[#f6e3dd] text-[#b5634b]', text: 'Odmítnuto' }
-    : offer.expired ? { cls: 'bg-[#efe9df] text-[#857b6c]', text: 'Platnost vypršela' }
-    : { cls: 'bg-[#f6ecda] text-[#a8803f]', text: 'Čeká na vás' };
+  const badge = offer.stav === 'SCHVALENO' ? { cls: 'bg-[#e7f1e9] text-[#33674a]', text: 'Schváleno' }
+    : offer.stav === 'ODMITNUTO' ? { cls: 'bg-[#f6e3dd] text-[#97452e]', text: 'Odmítnuto' }
+    : offer.expired ? { cls: 'bg-[#efe9df] text-[#6b6254]', text: 'Platnost vypršela' }
+    : { cls: 'bg-[#f6ecda] text-[#85611f]', text: 'Čeká na vás' };
 
   return (
     <section className={`${C.card} p-4 sm:p-5 space-y-3.5 ${pending ? 'ring-2 ring-[#d8b878]' : ''}`}>
@@ -119,10 +120,10 @@ function OfferSection({ token, offer, onDecided }: { token: string; offer: Publi
       {offer.poznamka && <p className={`text-xs sm:text-sm whitespace-pre-line leading-relaxed border-l-[3px] border-[#e2cfa6] pl-3 ${C.ink}`}>{offer.poznamka}</p>}
 
       {offer.stav === 'SCHVALENO' && (
-        <p className="flex items-start gap-2 text-sm text-[#4f8a66]"><CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" /> Děkujeme, nabídku jste schválili{offer.rozhodnuto ? ` ${new Date(offer.rozhodnuto).toLocaleString('cs-CZ')}` : ''}. Pustíme se do práce.</p>
+        <p className="flex items-start gap-2 text-sm text-[#33674a]"><CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" /> Děkujeme, nabídku jste schválili{offer.rozhodnuto ? ` ${new Date(offer.rozhodnuto).toLocaleString('cs-CZ')}` : ''}. Pustíme se do práce.</p>
       )}
       {offer.stav === 'ODMITNUTO' && (
-        <p className="flex items-start gap-2 text-sm text-[#b5634b]"><XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> Nabídku jste odmítli. Ozveme se vám.{offer.duvod ? ` Důvod: „${offer.duvod}“` : ''}</p>
+        <p className="flex items-start gap-2 text-sm text-[#97452e]"><XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> Nabídku jste odmítli. Ozveme se vám.{offer.duvod ? ` Důvod: „${offer.duvod}“` : ''}</p>
       )}
       {offer.stav === 'ODESLANO' && offer.expired && (
         <p className={`flex items-start gap-2 text-sm ${C.muted}`}><Clock className="w-4 h-4 mt-0.5 flex-shrink-0" /> Platnost nabídky vypršela. Ozvěte se nám, připravíme novou.</p>
@@ -154,12 +155,12 @@ function OfferSection({ token, offer, onDecided }: { token: string; offer: Publi
           </label>
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={() => setMode('idle')} disabled={sending} className={`min-h-12 px-4 border border-[#d9cdb8] ${C.ink} text-sm rounded-[16px] touch-manipulation`}>Zpět</button>
-            <button type="button" onClick={() => submit('reject')} disabled={reason.trim().length < 3 || sending} className="min-h-12 px-4 bg-[#b5634b] disabled:opacity-40 text-white font-semibold text-sm rounded-[16px] touch-manipulation">{sending ? 'Odesílám…' : 'Odmítnout'}</button>
+            <button type="button" onClick={() => submit('reject')} disabled={reason.trim().length < 3 || sending} className="min-h-12 px-4 bg-[#97452e] disabled:opacity-40 text-white font-semibold text-sm rounded-[16px] touch-manipulation">{sending ? 'Odesílám…' : 'Odmítnout'}</button>
           </div>
         </div>
       )}
       <p className={`text-xs ${C.muted}`}>Verze nabídky {offer.verze}</p>
-      {err && <p className="text-sm text-[#b5634b]" role="alert">{err}</p>}
+      {err && <p className="text-sm text-[#97452e]" role="alert">{err}</p>}
     </section>
   );
 }
@@ -171,6 +172,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   const [error, setError] = useState('');
   const [activePhoto, setActivePhoto] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const photoDialog = useDialog(activePhoto !== null, () => setActivePhoto(null));
 
   const step = Math.min(5, Math.max(1, data?.currentStep || 1));
   const done = Boolean(data && step >= 5);
@@ -189,7 +191,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
     let alive = true;
     document.title = 'Aurivon Tracking';
     fetch(`/api/track/${token}`, { cache: 'no-store' })
-      .then(res => { if (!res.ok) throw new Error('Zakázka nebyla nalezena'); return res.json(); })
+      .then(res => { if (!res.ok) throw new Error(res.status === 404 ? 'not-found' : 'unavailable'); return res.json(); })
       .then(json => { 
         if (alive) { 
           setData(json); 
@@ -215,7 +217,7 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
       <link rel="apple-touch-icon" href="/apple-icon.png" />
       {/* Písma jen pro tuto veřejnou stránku (stejná jako na webu a v servisním záznamu). */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" precedence="default" />
       {children}
     </div>
   );
@@ -229,8 +231,18 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
   if (error || !data) {
     return shell(<div className="min-h-full flex flex-col items-center justify-center p-6 text-center flex-1">
         <div className="w-16 h-16 mb-5 opacity-70"><Dial /></div>
-        <h1 className="tracking-normal text-2xl font-semibold mb-2" style={C.serif}>Zakázku jsme nenašli</h1>
-        <p className={`text-sm ${C.muted} max-w-xs`}>Zkontrolujte prosím odkaz ze zprávy, nebo se nám ozvěte.</p>
+        {error === 'not-found' ? (
+          <>
+            <h1 className="tracking-normal text-2xl font-semibold mb-2" style={C.serif}>Zakázku jsme nenašli</h1>
+            <p className={`text-sm ${C.muted} max-w-xs`}>Zkontrolujte prosím odkaz ze zprávy, nebo se nám ozvěte.</p>
+          </>
+        ) : (
+          <>
+            <h1 className="tracking-normal text-2xl font-semibold mb-2" style={C.serif}>Teď se nedaří načíst stav</h1>
+            <p className={`text-sm ${C.muted} max-w-xs`} role="alert">Zakázka je v pořádku, jen se k ní teď nemůžeme připojit. Zkuste to prosím za chvíli.</p>
+            <button type="button" onClick={() => { setError(''); setLoading(true); setReloadKey(k => k + 1); }} className={`mt-5 min-h-12 px-5 border border-[#d9cdb8] ${C.ink} text-sm font-medium rounded-[16px]`}>Zkusit znovu</button>
+          </>
+        )}
       </div>);
   }
 
@@ -247,9 +259,9 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         <div className="max-w-xl mx-auto px-4 h-11 sm:h-12 flex items-center justify-center">
           <span 
             className="text-base sm:text-lg font-light uppercase tracking-[0.32em] text-[#2a251e]" 
-            style={{ fontFamily: "'Cormorant Garamond', 'Cinzel', Georgia, serif" }}
+            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
           >
-            Auri<em style={{ fontStyle: 'normal', color: '#a8803f' }}>v</em>on
+            Auri<em style={{ fontStyle: 'normal', color: '#85611f' }}>v</em>on
           </span>
         </div>
       </header>
@@ -258,15 +270,15 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         {/* ÚVOD */}
         <section className={`${C.card} p-3.5 sm:p-5 text-center`}>
           <div className="mx-auto w-14 h-14 sm:w-18 sm:h-18 rounded-[999px] overflow-hidden bg-[#f6ecda] shadow-[0_0_0_3px_#fff,0_0_0_4px_#ece3d3,0_8px_18px_-8px_rgba(70,45,10,0.4)]">
-            {hero ? <button type="button" onClick={() => setActivePhoto(hero.url_cesta)} className="w-full h-full"><img src={hero.url_cesta} alt="" className="w-full h-full object-cover" /></button> : <Dial />}
+            {hero ? <button type="button" onClick={() => setActivePhoto(hero.url_cesta)} aria-label="Zvětšit fotku hodinek" className="w-full h-full"><img src={hero.url_cesta} alt="" className="w-full h-full object-cover" /></button> : <Dial />}
           </div>
-          <p className="mt-1.5 text-xs sm:text-[13px] text-[#857b6c]">{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
+          <p className="mt-1.5 text-xs sm:text-[13px] text-[#6b6254]">{firstName ? `Dobrý den, ${firstName}` : 'Dobrý den'}, tady uvidíte, jak jsou na tom Vaše</p>
           <h1 className="tracking-normal text-xl sm:text-2xl leading-snug font-semibold mt-0.5" style={C.serif}>{title}</h1>
-          <div className={`mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[999px] text-xs font-semibold ${done ? 'bg-[#e7f1e9] text-[#4f8a66]' : 'bg-[#f6ecda] text-[#a8803f]'}`}>
+          <div className={`mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[999px] text-xs font-semibold ${done ? 'bg-[#e7f1e9] text-[#33674a]' : 'bg-[#f6ecda] text-[#85611f]'}`}>
             {done ? <Check className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-[999px] bg-[#a8803f] animate-pulse" />}
             {STEPS[step - 1].now}
           </div>
-          <div className="mt-1.5 flex flex-wrap justify-center items-center gap-x-3.5 gap-y-0.5 text-xs text-[#857b6c]">
+          <div className="mt-1.5 flex flex-wrap justify-center items-center gap-x-3.5 gap-y-0.5 text-xs text-[#6b6254]">
             <span>Zakázka č. <b className={`font-mono font-semibold ${C.ink}`}>{data.orderId}</b></span>
             {data.receivedAt && <span>• Přijato: <b className={`font-semibold ${C.ink}`}>{csDay(data.receivedAt)}</b></span>}
             {!done && data.deadline && <span>• Termín: <b className={`font-semibold ${C.ink}`}>{csDay(data.deadline)}</b></span>}
@@ -325,15 +337,15 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
               return (
                 <li key={s.label} className="relative flex gap-3.5 items-start">
                   <span className={`relative z-10 w-6 h-6 flex-shrink-0 rounded-[999px] flex items-center justify-center text-[11px] font-semibold transition-all ${
-                    isDone ? 'bg-[#e7f1e9] text-[#4f8a66]' : isNow ? 'bg-[#a8803f] text-white shadow-[0_0_0_3.5px_#f6ecda]' : 'bg-white border-2 border-[#ece3d3] text-[#b8ad9b]'}`}>
+                    isDone ? 'bg-[#e7f1e9] text-[#33674a]' : isNow ? 'bg-[#85611f] text-white shadow-[0_0_0_3.5px_#f6ecda]' : 'bg-white border-2 border-[#ece3d3] text-[#6b6254]'}`}>
                     {isDone ? <Check className="w-3.5 h-3.5" /> : n}
                   </span>
                   <span className="pt-0.5 min-w-0 flex-1">
-                    <span className={`block text-xs sm:text-[14px] font-semibold leading-tight ${isDone || isNow ? C.ink : 'text-[#b0a592]'}`}>
+                    <span className={`block text-xs sm:text-[14px] font-semibold leading-tight ${isDone || isNow ? C.ink : 'text-[#6b6254]'}`}>
                       {s.label}
-                      {isNow && <span className="ml-2 text-[10px] sm:text-[11px] font-medium text-[#a8803f] uppercase tracking-wider bg-[#f6ecda] px-1.5 py-0.5 rounded-[999px]">teď</span>}
+                      {isNow && <span className="ml-2 text-[10px] sm:text-[11px] font-medium text-[#85611f] uppercase tracking-wider bg-[#f6ecda] px-1.5 py-0.5 rounded-[999px]">teď</span>}
                     </span>
-                    <span className={`block text-[11px] sm:text-xs ${isNow ? C.muted : 'text-[#b8ad9b]'} leading-tight mt-0.5`}>
+                    <span className={`block text-[11px] sm:text-xs ${isNow ? C.muted : 'text-[#6b6254]'} leading-tight mt-0.5`}>
                       {s.desc}
                     </span>
                   </span>
@@ -358,18 +370,18 @@ export default function CustomerTrackPage({ params }: { params: Promise<{ token:
         )}
       </main>
 
-            <footer className="py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[10px] sm:text-[11px] text-[#857b6c] tracking-wider uppercase border-t border-[#ece3d3]/40">
+      <footer className="py-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[10px] sm:text-[11px] text-[#6b6254] tracking-wider uppercase border-t border-[#ece3d3]/40">
         <div className="max-w-lg mx-auto px-4 flex items-center justify-center gap-2 truncate">
           <span className="font-mono font-medium">Zakázka č. {data.orderId}</span>
           <span className="text-[#c5baa7]">&bull;</span>
-          <span className="tracking-widest text-[#9d9280]">Aurivon Atelier</span>
+          <span className="tracking-widest text-[#6b6254]">Aurivon Atelier</span>
           <span className="text-[#c5baa7]">&bull;</span>
-          <span className="text-[#9d9280]">Česká republika</span>
+          <span className="text-[#6b6254]">Česká republika</span>
         </div>
       </footer>
 
       {activePhoto && (
-        <div className="fixed inset-0 z-50 bg-[#1d1914]/95 flex items-center justify-center p-4" onClick={() => setActivePhoto(null)}>
+        <div ref={photoDialog} role="dialog" aria-modal="true" aria-label="Zvětšená fotka" tabIndex={-1} className="outline-none fixed inset-0 z-50 bg-[#1d1914]/95 flex items-center justify-center p-4" onClick={() => setActivePhoto(null)}>
           <button type="button" onClick={() => setActivePhoto(null)} aria-label="Zavřít" className="absolute top-4 right-4 w-11 h-11 rounded-[999px] bg-white/10 text-white flex items-center justify-center"><X className="w-5 h-5" /></button>
           <img src={activePhoto} alt="Zvětšená fotka" className="max-h-[85vh] max-w-[92vw] object-contain rounded-[16px]" onClick={e => e.stopPropagation()} />
         </div>

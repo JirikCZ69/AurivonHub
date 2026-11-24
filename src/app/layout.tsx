@@ -4,11 +4,11 @@ import "./globals.css";
 import { IOSPwaShield } from "@/components/IOSPwaShield";
 import { OrientationGuard } from "@/components/OrientationGuard";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   title: "Aurivon Hub",
-  description: "Advanced Management & AI Content Pipeline",
+  description: "Správa zakázek hodinářského ateliéru Aurivon",
   manifest: "/manifest.json?v=aurivon2026",
   icons: {
     icon: [

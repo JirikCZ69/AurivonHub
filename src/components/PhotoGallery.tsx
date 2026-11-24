@@ -532,7 +532,7 @@ export function PhotoGallery({ orderId }: Props) {
       {/* Luxury Fullscreen Lightbox Modal (Mounted to body for true 100vw x 100vh with Macro Zoom & Pan) */}
       {mounted && lightboxIndex !== null && photos[lightboxIndex] && createPortal(
         <div
-          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Prohlížení fotek" tabIndex={-1} className="outline-none fixed inset-0 z-[999999] bg-black/95 backdrop-blur-xl flex items-center justify-center select-none animate-in fade-in duration-150 overflow-hidden"
+          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Prohlížení fotek" tabIndex={-1} className="dark outline-none fixed inset-0 z-[999999] bg-black/95 backdrop-blur-xl flex items-center justify-center select-none animate-in fade-in duration-150 overflow-hidden"
           onClick={() => {
             if (zoom === 1) setLightboxIndex(null);
           }}

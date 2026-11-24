@@ -419,7 +419,7 @@ export default function DashboardPage() {
                             onMouseLeave={() => setHoveredBar(null)}
                           >
                             {/* Fancy Hover Tooltip s ambientní září a šipkou */}
-                            <div className={`absolute -top-7 left-1/2 -translate-x-1/2 transition-all duration-200 pointer-events-none z-30 whitespace-nowrap px-2 py-0.5 rounded-[2px] bg-[#080d1a] border border-blue-500/60 shadow-[0_4px_16px_rgba(0,0,0,0.7),0_0_10px_rgba(59,130,246,0.35)] flex items-center gap-1 ${
+                            <div className={`dark absolute -top-7 left-1/2 -translate-x-1/2 transition-all duration-200 pointer-events-none z-30 whitespace-nowrap px-2 py-0.5 rounded-[2px] bg-[#080d1a] border border-blue-500/60 shadow-[0_4px_16px_rgba(0,0,0,0.7),0_0_10px_rgba(59,130,246,0.35)] flex items-center gap-1 ${
                               isHovered ? 'opacity-100 -translate-y-0.5 scale-100' : 'opacity-0 translate-y-1 scale-95'
                             }`}>
                               <span className="text-[10px] font-mono font-bold tracking-tight text-white">

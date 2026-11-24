@@ -4,6 +4,9 @@
 @custom-variant short (@media (max-height: 500px));
 
 @theme {
+  --radius: 0px;
+  --radius-xs: 0px;
+  --radius-4xl: 0px;
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
@@ -39,8 +42,8 @@
     --border-soft: rgba(142, 163, 184, 0.35);
     
     --text-main: #0f172a;
-    --text-muted: #64748b;
-    --text-faint: #8ea3b8;
+    --text-muted: #516176;
+    --text-faint: #5c6b80;
 
     --sal: env(safe-area-inset-left, 0px);
     --sar: env(safe-area-inset-right, 0px);
@@ -60,7 +63,7 @@
     
     --text-main: #ffffff;
     --text-muted: #94a3b8; /* slate-400 */
-    --text-faint: #64748b; /* slate-500 */
+    --text-faint: #8492a8;
   }
 
   .dark input,
@@ -169,6 +172,7 @@ html, body {
 /* ==========================================================================
    Swiss Horology Typography & Harmonious Text Alignment
    ========================================================================== */
+@layer base {
 h1, h2, h3, h4, h5, h6 {
   text-wrap: balance;
   letter-spacing: 0.16em;
@@ -183,6 +187,7 @@ p, span, label {
 .font-mono, td, [data-numeric] {
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: 0.05em;
+}
 }
 
 /* Ambientní světlo: velmi slabý kužel světla shora přes celou obrazovku
@@ -242,6 +247,17 @@ nextjs-portal,
   --color-indigo-300: #e0e7ff; --color-indigo-400: #c7d2fe; --color-indigo-500: #b7c3fd; --color-indigo-600: #a7b4fc; --color-indigo-700: #97a4f6;
 }
 
+/* Světlý režim: akcentní text a ikony potřebují na světlém podkladu tmavší odstín (kontrast 4,5 : 1). */
+html:not(.dark) {
+  --color-blue-400: #2563eb;    --color-blue-500: #2563eb;
+  --color-cyan-400: #0e7490;    --color-cyan-500: #0e7490;
+  --color-emerald-400: #047857; --color-emerald-500: #047857; --color-emerald-600: #047857;
+  --color-amber-400: #a14a07;   --color-amber-500: #a14a07;   --color-amber-600: #974606;
+  --color-red-400: #c81e1e;     --color-red-500: #c81e1e;     --color-red-600: #b91c1c;
+  --color-purple-400: #7e22ce;  --color-purple-500: #7e22ce;
+  --color-pink-400: #be185d;    --color-pink-500: #be185d;    --color-pink-600: #be185d;
+}
+
 /* Plná tlačítka v pastelové barvě potřebují tmavý text (bílý by na nich zanikl). */
 .dark :is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
           .bg-red-500, .bg-red-600, .bg-red-700, .bg-pink-500, .bg-pink-600, .bg-amber-500, .bg-amber-600,
@@ -253,3 +269,23 @@ nextjs-portal,
   color: #0a0f1d !important;
 }
 
+/* Klávesnice: zaměřený prvek musí být vidět i tam, kde styl obrys vypíná. */
+:where(button, a, summary, [role="tab"], [role="menuitemradio"]):focus-visible {
+  outline: 2px solid var(--color-blue-500) !important;
+  outline-offset: 2px;
+}
+
+/* Dotyk: nízká tlačítka mají větší plochu pro prst, vzhled se nemění. */
+@media (pointer: coarse) {
+  :is(button, a):is(.h-5, .h-6, .h-7, .h-8):not(.absolute) { position: relative; }
+  :is(button, a):is(.h-5, .h-6, .h-7, .h-8)::after { content: ''; position: absolute; inset: -5px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

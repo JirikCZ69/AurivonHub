@@ -191,7 +191,7 @@ export function CarouselSlides({ asset, editable, onUpdated }: {
       {/* FULLSCREEN LIGHTBOX S PŘEPÍNÁNÍM ŠIPKAMI A SWIPE NA TELEFONU */}
       {mounted && currentSlide && lightboxIndex !== null && createPortal(
         <div
-          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Prohlížení slidů" tabIndex={-1} className="outline-none fixed inset-0 z-[999999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none animate-in fade-in duration-150 overflow-hidden"
+          ref={dialogRef} role="dialog" aria-modal="true" aria-label="Prohlížení slidů" tabIndex={-1} className="dark outline-none fixed inset-0 z-[999999] bg-black/95 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 select-none animate-in fade-in duration-150 overflow-hidden"
           style={{
             paddingLeft: 'var(--sal)',
             paddingRight: 'var(--sar)',

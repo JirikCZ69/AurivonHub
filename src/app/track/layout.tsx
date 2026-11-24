@@ -23,8 +23,6 @@ export const viewport: Viewport = {
   themeColor: '#f1e9dc',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
 };
 
@@ -43,7 +41,7 @@ export default function TrackLayout({ children }: { children: React.ReactNode })
           -webkit-overflow-scrolling: touch !important;
           background-color: #f1e9dc !important;
           overscroll-behavior-y: auto !important;
-          touch-action: pan-y !important;
+          touch-action: pan-y pinch-zoom !important;
         }
       `}</style>
       <script
