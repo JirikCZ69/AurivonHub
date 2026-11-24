@@ -25,7 +25,14 @@ async function validatePhotoSelection(orderId: number, raw: unknown): Promise<{ 
 export async function GET() {
   try {
     const assets = await prisma.marketingAsset.findMany({
-      include: { zakazka: { include: { fotky: { orderBy: { orderIndex: 'asc' } } } } },
+      include: {
+        zakazka: {
+          select: {
+            id: true, znacka: true, model: true, stav: true, kalibr: true,
+            fotky: { select: { id: true, url_cesta: true }, orderBy: { orderIndex: 'asc' } },
+          },
+        },
+      },
       orderBy: { vytvoreno_kdy: 'desc' },
     });
     // Ze kterých natáčení reel je („Demontáž", „Demontáž + Čištění", „Celý servis").
