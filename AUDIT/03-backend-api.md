@@ -369,9 +369,9 @@
 - **Popis zranitelnosti:**  
   1. V `.env.local` jsou uloženy živé produkční API klíče pro eBay Developer Program:
      ```env
-     EBAY_APP_ID="<EBAY_APP_ID>"
+     EBAY_APP_ID="JiriPodo-WatchRad-PRD-(odstraneno)"
      EBAY_DEV_ID="44939e70-1151-4f1c-bdf7-0d8dd504e12d"
-     EBAY_CERT_ID="<EBAY_CERT_ID>"
+     EBAY_CERT_ID="PRD-(odstraneno)"
      ```
   2. V `.gitignore` je uvedeno `*.db-wal` a `*.db-shm`, ale samotný soubor hlavní databáze `prisma/dev.db` (nebo `*.db`) **zde chybí**.
 - **Dopad:** Při neopatrném `git add .` hrozí commit produkční databáze s historií zakázek a zákazníků do GitHub repozitáře.

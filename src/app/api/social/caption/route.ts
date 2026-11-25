@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const prompt = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 500) : '';
   // Návrh pro reel, který ještě neexistuje (okno „Vytvořit reel"): { orderId, recordingIds } → jen vrátí text.
   if (!body?.assetId && body?.orderId) return previewForNewReel(Number(body.orderId), body.recordingIds, prompt);
-  if (!Number.isInteger(assetId) || assetId <= 0) return NextResponse.json({ error: 'Chybí platné assetId' }, { status: 400 });
+  if (!Number.isInteger(assetId) || assetId <= 0 || assetId >= 2 ** 31) return NextResponse.json({ error: 'Chybí platné assetId' }, { status: 400 });
 
   const asset = await prisma.marketingAsset.findUnique({
     where: { id: assetId }, include: { zakazka: { include: { dily: { include: { dil: true } } } } },
@@ -49,8 +49,8 @@ export async function POST(request: NextRequest) {
  * (jen etapy — jednotlivé kroky ověří až střih podle snímků). Nic neukládá.
  */
 async function previewForNewReel(orderId: number, rawIds: unknown, prompt: string) {
-  const ids = Array.isArray(rawIds) ? rawIds.map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 20) : [];
-  if (!Number.isInteger(orderId) || orderId <= 0 || !ids.length) {
+  const ids = Array.isArray(rawIds) ? rawIds.map(Number).filter(n => Number.isInteger(n) && n > 0 && n < 2 ** 31).slice(0, 20) : [];
+  if (!Number.isInteger(orderId) || orderId <= 0 || orderId >= 2 ** 31 || !ids.length) {
     return NextResponse.json({ error: 'Vyberte zakázku a aspoň jedno natáčení' }, { status: 400 });
   }
   const exists = await prisma.zakazka.findUnique({ where: { id: orderId }, select: { id: true } });

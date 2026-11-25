@@ -18,6 +18,7 @@ export async function assertPhoto(data: Buffer | string, ext: string, label = 'S
     if (head.length < 12 || head.toString('latin1', 4, 8) !== 'ftyp' || !HEIC_BRANDS.has(head.toString('latin1', 8, 12))) throw bad;
     return;
   }
+  if (data.length === 0) throw bad;
   const meta = await sharp(data, { limitInputPixels: MAX_PHOTO_PIXELS }).metadata().catch(() => null);
   if (!meta?.width || !meta.height || !FORMAT[ext.toLowerCase()]?.includes(meta.format ?? '')) throw bad;
   if (meta.width * meta.height > MAX_PHOTO_PIXELS || (meta.pages ?? 1) > 1) throw new UploadError(`${label}: fotka má příliš mnoho bodů`, 413);

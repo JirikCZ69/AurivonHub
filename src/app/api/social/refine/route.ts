@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
 
   if (!instruction) return NextResponse.json({ error: 'Instrukce pro AI nesmí být prázdná' }, { status: 400 });
   if (instruction.length > 1000) return NextResponse.json({ error: 'Instrukce je příliš dlouhá' }, { status: 400 });
-  if (assetId !== null && (!Number.isInteger(assetId) || assetId <= 0)) {
+  if (assetId !== null && (!Number.isInteger(assetId) || assetId <= 0 || assetId >= 2 ** 31)) {
     return NextResponse.json({ error: 'Neplatné assetId' }, { status: 400 });
   }
 

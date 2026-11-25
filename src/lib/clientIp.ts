@@ -19,5 +19,8 @@ export function limitKey(ip: string): string {
 export function clientIp(request: Request): string {
   const h = request.headers;
   const ip = h.get('cf-connecting-ip') || h.get('x-forwarded-for')?.split(',').pop() || 'neznámá';
-  return limitKey(ip.trim().slice(0, 64));
+  return ip.trim().slice(0, 64);
 }
+
+/** Klíč pro limity (doklad o schválení dostává celou adresu). */
+export const clientLimitKey = (request: Request) => limitKey(clientIp(request));

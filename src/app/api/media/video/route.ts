@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const directPath = searchParams.get('path');
 
     let filePath: string | null = null;
-    if (Number.isInteger(assetId) && assetId > 0) {
+    if (Number.isInteger(assetId) && assetId > 0 && assetId < 2 ** 31) {
       const asset = await prisma.marketingAsset.findUnique({ where: { id: assetId }, select: { video_cesta: true } });
       if (asset?.video_cesta) filePath = path.resolve(asset.video_cesta);
     } else if (directPath) {

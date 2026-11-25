@@ -109,7 +109,7 @@ export function rateLimit(key: string, max: number, windowMs: number): boolean {
   return true;
 }
 
-export { clientIp } from '@/lib/clientIp';
+export { clientIp, clientLimitKey } from '@/lib/clientIp';
 
 /** Požadavek z naší stránky (ne z cizího webu). Prohlížeče posílají Origin u POST vždy. */
 export function isSameOrigin(request: Request): boolean {

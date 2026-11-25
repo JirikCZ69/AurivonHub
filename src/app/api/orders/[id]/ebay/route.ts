@@ -6,7 +6,7 @@ import { buildEbayPreview, EbayError, getEbayStatus, publishToEbay, withdrawFrom
 
 export const dynamic = 'force-dynamic';
 
-const parseId = (raw: string) => { const id = Number(raw); return Number.isInteger(id) && id > 0 ? id : null; };
+const parseId = (raw: string) => { const id = Number(raw); return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null; };
 
 /** Náhled inzerátu (bez volání eBay) + stav napojení. ?price= cena v měně marketplace. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

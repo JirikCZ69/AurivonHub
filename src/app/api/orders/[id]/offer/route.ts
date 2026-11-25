@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 function parseId(raw: string): number | null {
   const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null;
 }
 
 function fail(err: unknown) {

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const body = await request.json().catch(() => null);
   const id = Number(body?.id);
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Chybí platné id' }, { status: 400 });
+  if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) return NextResponse.json({ error: 'Chybí platné id' }, { status: 400 });
   const res = await prisma.marketAlert.updateMany({ where: { id }, data: { is_read: true } });
   if (res.count === 0) return NextResponse.json({ error: 'Upozornění nenalezeno' }, { status: 404 });
   return NextResponse.json({ success: true });

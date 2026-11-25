@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { normalizeOrderState, ORDER_STATE_LABEL, TRACK_STEP } from '@/lib/orderStates';
 import { parseTimegrapher } from '@/lib/protocol';
-import { clientIp, publicOffer, rateLimit } from '@/lib/offers';
+import { clientLimitKey, publicOffer, rateLimit } from '@/lib/offers';
 import { findByTrackingToken, trackPhotos } from '@/lib/trackingToken';
 import { greetingName, withCustomerTexts } from '@/lib/customerTexts';
 
@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   try {
     const { token } = await params;
     // Hádání tokenů: max 60 dotazů za minutu z jedné IP.
-    if (!rateLimit(`track:${clientIp(request)}`, 60, 60_000)) {
+    if (!rateLimit(`track:${clientLimitKey(request)}`, 60, 60_000)) {
       return NextResponse.json({ error: 'Příliš mnoho požadavků' }, { status: 429 });
     }
     if (!token || !TOKEN_RE.test(token)) {

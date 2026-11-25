@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const assetId = Number(body?.assetId);
   const caption = typeof body?.caption === 'string' ? body.caption : undefined;
-  if (!Number.isInteger(assetId) || assetId <= 0) {
+  if (!Number.isInteger(assetId) || assetId <= 0 || assetId >= 2 ** 31) {
     return NextResponse.json({ error: 'assetId musí být kladné celé číslo' }, { status: 400 });
   }
   if (caption !== undefined && caption.length > 2200) {

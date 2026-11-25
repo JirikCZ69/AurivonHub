@@ -21,7 +21,7 @@ const jpgName = (name: string) => name.replace(/\.[a-z]+$/i, '.jpg');
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Neplatné ID' }, { status: 400 });
+  if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) return NextResponse.json({ error: 'Neplatné ID' }, { status: 400 });
   const o = await prisma.zakazka.findUnique({ where: { id }, include: { fotky: true } });
   if (!o) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
   const { photos } = buildAukroListing(o);

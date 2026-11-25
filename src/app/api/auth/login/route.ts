@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import prisma from '@/lib/prisma';
-import { clientIp } from '@/lib/clientIp';
+import { clientLimitKey } from '@/lib/clientIp';
 import {
   SESSION_COOKIE, clearLoginFailures, createSessionToken, hashPassword, isAuthConfigured, isPasswordSet,
   loginThrottle, registerLoginFailure, sessionCookieOptions, validateNewPassword, verifyPassword,
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
 
   // Veřejné požadavky sem vůbec neprojdou (hub-server, proxy); hlavičky s adresou se proto k rozlišení nepoužívají.
-  const throttleKey = `lan:${clientIp(request)}`;
+  const throttleKey = `lan:${clientLimitKey(request)}`;
   if (Number(request.headers.get('content-length')) > 4096) return NextResponse.json({ error: 'Neplatný požadavek' }, { status: 413 });
   const body = await request.json().catch(() => null);
   const password = typeof body?.password === 'string' && body.password.length <= 200 ? body.password : '';

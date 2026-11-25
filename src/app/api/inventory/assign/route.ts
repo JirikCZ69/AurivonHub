@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     const pId = Number(body.partId);
     const oId = Number(body.orderId);
 
-    if (!Number.isInteger(qty) || qty <= 0) {
+    if (!Number.isInteger(qty) || qty <= 0 || qty >= 2 ** 31) {
       return NextResponse.json({ error: 'Neplatné množství (musí být kladné celé číslo)' }, { status: 400 });
     }
     if (!Number.isInteger(pId) || !Number.isInteger(oId)) {

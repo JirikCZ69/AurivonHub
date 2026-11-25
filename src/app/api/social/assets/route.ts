@@ -14,7 +14,7 @@ const EDITABLE_STATES = new Set(['PENDING', 'READY_FOR_REVIEW', 'REJECTED']);
 async function validatePhotoSelection(orderId: number, raw: unknown): Promise<{ error: string } | { json: string }> {
   if (!Array.isArray(raw)) return { error: 'photoIds musí být pole ID fotek' };
   const ids = raw.map(Number);
-  if (ids.some(id => !Number.isInteger(id) || id <= 0)) return { error: 'Neplatné ID fotky' };
+  if (ids.some(id => !Number.isInteger(id) || id <= 0 || id >= 2 ** 31)) return { error: 'Neplatné ID fotky' };
   if (new Set(ids).size !== ids.length) return { error: 'Fotka je ve výběru dvakrát' };
   if (ids.length < 2 || ids.length > 10) return { error: 'Karusel potřebuje 2–10 fotek' };
   const photos = await prisma.fotka.findMany({ where: { id: { in: ids }, zakazka_id: orderId }, select: { id: true, url_cesta: true } });
@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
     const id = Number(body?.id);
-    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Chybí platné ID' }, { status: 400 });
+    if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) return NextResponse.json({ error: 'Chybí platné ID' }, { status: 400 });
 
     const data: Record<string, unknown> = {};
     if (typeof body.titulek === 'string') {
@@ -168,7 +168,7 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const id = Number(new URL(request.url).searchParams.get('id'));
-    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Chybí platné ID' }, { status: 400 });
+    if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) return NextResponse.json({ error: 'Chybí platné ID' }, { status: 400 });
 
     const asset = await prisma.marketingAsset.findUnique({ where: { id }, select: { stav: true } });
     if (!asset) return NextResponse.json({ error: 'Podklad nenalezen' }, { status: 404 });

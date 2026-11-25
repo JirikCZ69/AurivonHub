@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
 import { findByTrackingToken, trackPhotos } from '@/lib/trackingToken';
-import { clientIp, rateLimit } from '@/lib/offers';
+import { clientLimitKey, rateLimit } from '@/lib/offers';
 import { normalizeOrderState } from '@/lib/orderStates';
 import { aiVocative, withCustomerTexts } from '@/lib/customerTexts';
 
@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const { token } = await params;
   if (!TOKEN_RE.test(token)) return new NextResponse('Protokol nenalezen', { status: 404 });
 
-  if (!rateLimit(`protocol:${clientIp(request)}`, 60, 10 * 60_000)) return new NextResponse('Příliš mnoho požadavků, zkuste to za chvíli.', { status: 429 });
+  if (!rateLimit(`protocol:${clientLimitKey(request)}`, 60, 10 * 60_000)) return new NextResponse('Příliš mnoho požadavků, zkuste to za chvíli.', { status: 429 });
 
   const orderId = await findByTrackingToken(token);
   const order = orderId === null ? null : await prisma.zakazka.findUnique({

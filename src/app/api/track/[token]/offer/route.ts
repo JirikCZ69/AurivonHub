@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { clientIp, decideOffer, isSameOrigin, OfferError, rateLimit } from '@/lib/offers';
+import { clientIp, clientLimitKey, decideOffer, isSameOrigin, OfferError, rateLimit } from '@/lib/offers';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (!TOKEN_RE.test(token)) return NextResponse.json({ error: 'Nenalezeno' }, { status: 404 });
 
   const ip = clientIp(request);
-  if (!rateLimit(`offer-ip:${ip}`, 20, 10 * 60_000) || !rateLimit(`offer-tok:${token}`, 10, 10 * 60_000)) {
+  if (!rateLimit(`offer-ip:${clientLimitKey(request)}`, 20, 10 * 60_000) || !rateLimit(`offer-tok:${token}`, 10, 10 * 60_000)) {
     return NextResponse.json({ error: 'Příliš mnoho pokusů — zkuste to prosím za pár minut' }, { status: 429 });
   }
   if (!(request.headers.get('content-type') || '').includes('application/json') || !isSameOrigin(request)) {

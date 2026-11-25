@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import path from 'path';
 import prisma from '@/lib/prisma';
-import { clientIp, rateLimit } from '@/lib/offers';
+import { clientLimitKey, rateLimit } from '@/lib/offers';
 import { isInside } from '@/lib/videoStream';
 import { findByTrackingToken } from '@/lib/trackingToken';
 import { publicJpeg } from '@/lib/publicPhoto';
@@ -18,7 +18,7 @@ const notFound = () => new NextResponse('Nenalezeno', { status: 404, headers: { 
 export async function GET(request: Request, { params }: { params: Promise<{ token: string; photoId: string }> }) {
   const { token, photoId } = await params;
   if (!TOKEN_RE.test(token) || !/^[1-9]\d{0,8}$/.test(photoId)) return notFound();
-  if (!rateLimit(`track-photo:${clientIp(request)}`, 300, 60_000)) return new NextResponse('Příliš mnoho požadavků', { status: 429 });
+  if (!rateLimit(`track-photo:${clientLimitKey(request)}`, 300, 60_000)) return new NextResponse('Příliš mnoho požadavků', { status: 429 });
   const orderId = await findByTrackingToken(token);
   if (orderId === null) return notFound();
   const photo = await prisma.fotka.findFirst({

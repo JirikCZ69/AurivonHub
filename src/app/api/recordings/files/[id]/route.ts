@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 const parseId = async (params: Promise<{ id: string }>) => {
   const id = Number((await params).id);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null;
 };
 
 const fail = (err: unknown, what: string) => {
@@ -22,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!id) return NextResponse.json({ error: 'Neplatné ID' }, { status: 400 });
   const body = await request.json().catch(() => null);
   const target = Number(body?.zaznamId);
-  if (!Number.isInteger(target) || target <= 0) return NextResponse.json({ error: 'Chybí zaznamId' }, { status: 400 });
+  if (!Number.isInteger(target) || target <= 0 || target >= 2 ** 31) return NextResponse.json({ error: 'Chybí zaznamId' }, { status: 400 });
   try {
     await moveRecordingFile(id, target);
     return NextResponse.json({ success: true });

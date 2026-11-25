@@ -21,7 +21,7 @@ const ORDER_INCLUDE = {
 
 function parseId(raw: string): number | null {
   const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null;
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -57,7 +57,7 @@ export async function PUT(request: Request) {
     if (!body) return NextResponse.json({ error: 'Tělo požadavku není platný JSON' }, { status: 400 });
 
     const orderId = Number(body.orderId ?? body.id);
-    if (!Number.isInteger(orderId) || orderId <= 0) {
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId >= 2 ** 31) {
       return NextResponse.json({ error: 'Chybí nebo je neplatné orderId' }, { status: 400 });
     }
 

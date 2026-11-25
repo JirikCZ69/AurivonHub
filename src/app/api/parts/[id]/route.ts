@@ -4,7 +4,7 @@ import prisma from '@/lib/prisma';
 
 const parseId = async (params: Promise<{ id: string }>) => {
   const id = Number((await params).id);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null;
 };
 
 /** Naskladnění: { addedQty } (kladné celé číslo). */
@@ -14,7 +14,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   const body = await request.json().catch(() => null);
   const qty = Number(body?.addedQty);
-  if (!Number.isInteger(qty) || qty <= 0 || qty > 100_000) {
+  if (!Number.isInteger(qty) || qty <= 0 || qty >= 2 ** 31 || qty > 100_000) {
     return NextResponse.json({ error: 'Počet kusů musí být kladné celé číslo' }, { status: 400 });
   }
 

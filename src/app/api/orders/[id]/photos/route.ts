@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import fs from 'fs/promises';
 import path from 'path';
 import { assertPhoto } from '@/lib/imageCheck';
-import { nextPhotoSlot } from '@/lib/photoSlot';
+import { nextPhotoSlot, withPhotoLock } from '@/lib/photoSlot';
 import { syncToWeb } from '@/lib/eshopSync';
 import { isRequestAuthorized } from '@/lib/auth';
 import { MAX_PHOTO_BYTES, PHOTO_EXT, UploadError, randomName, safeExtension } from '@/lib/uploads';
@@ -17,7 +17,7 @@ const syncWeb = () => { syncToWeb().catch(err => console.error('[SYNC TRIGGER]',
 
 async function orderIdFrom(params: Promise<{ id: string }>) {
   const id = Number((await params).id);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null;
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -41,6 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const files = (await request.formData()).getAll('files').filter((f): f is File => f instanceof File);
     if (files.length === 0) throw new UploadError('Nebyly vybrány žádné soubory');
 
+    return await withPhotoLock(orderId, async () => {
     const existingCount = await prisma.fotka.count({ where: { zakazka_id: orderId } });
     if (existingCount + files.length > MAX_PHOTOS) {
       throw new UploadError(`Zakázka může mít nejvýše ${MAX_PHOTOS} fotek (teď ${existingCount}).`);
@@ -73,6 +74,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     syncWeb();
     return NextResponse.json({ success: true, count: created.length, photos: created });
+    });
   } catch (error) {
     // Uklidit soubory, ke kterým nevznikl záznam v DB.
     const known = new Set((await prisma.fotka.findMany({ where: { zakazka_id: orderId }, select: { url_cesta: true } })).map(f => path.basename(f.url_cesta)));
@@ -116,7 +118,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!isRequestAuthorized(request)) return unauthorized();
   const orderId = await orderIdFrom(params);
   const photoId = Number(new URL(request.url).searchParams.get('photoId'));
-  if (!orderId || !Number.isInteger(photoId) || photoId <= 0) {
+  if (!orderId || !Number.isInteger(photoId) || photoId <= 0 || photoId >= 2 ** 31) {
     return NextResponse.json({ error: 'Neplatné ID' }, { status: 400 });
   }
 

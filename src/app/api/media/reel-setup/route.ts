@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const orderId = Number(request.nextUrl.searchParams.get('orderId'));
   try {
     if (!orderId) return NextResponse.json({ orders: await orderList() });
-    if (!Number.isInteger(orderId) || orderId <= 0) return NextResponse.json({ error: 'Neplatná zakázka' }, { status: 400 });
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId >= 2 ** 31) return NextResponse.json({ error: 'Neplatná zakázka' }, { status: 400 });
     const order = await prisma.zakazka.findUnique({
       where: { id: orderId },
       select: { id: true, znacka: true, model: true, kalibr: true, material_pouzdra: true, stav: true, typ_zakazky: true },

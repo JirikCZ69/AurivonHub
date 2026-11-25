@@ -13,7 +13,7 @@ const GenerateSchema = z.object({
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = Number((await params).id);
-    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
+    if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
 
     const parsed = GenerateSchema.safeParse(await request.json().catch(() => ({})));
     if (!parsed.success) return NextResponse.json({ error: 'Neplatné parametry generování' }, { status: 400 });

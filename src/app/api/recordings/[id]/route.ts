@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 
 const parseId = async (params: Promise<{ id: string }>) => {
   const id = Number((await params).id);
-  return Number.isInteger(id) && id > 0 ? id : null;
+  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : null;
 };
 
 /** PATCH { nazev?, finished? } — přejmenování / konec natáčení ve Studiu. */

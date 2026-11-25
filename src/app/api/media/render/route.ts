@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
         : body.recordingId ? [Number(body.recordingId)] : [];
       let ids: number[] = [];
       if (requested.length) {
-        if (requested.length > 20 || requested.some(n => !Number.isInteger(n) || n <= 0)) {
+        if (requested.length > 20 || requested.some(n => !Number.isInteger(n) || n <= 0 || n >= 2 ** 31)) {
           return NextResponse.json({ error: 'Neplatný výběr natáčení' }, { status: 400 });
         }
         const found = await prisma.zaznam.findMany({ where: { id: { in: requested }, zakazka_id: orderId }, select: { id: true } });

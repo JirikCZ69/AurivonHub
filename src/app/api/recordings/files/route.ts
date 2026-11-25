@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   try {
     const orderId = Number(body?.orderId);
-    if (!Number.isInteger(orderId) || orderId <= 0) throw new UploadError('Vyberte zakázku, ke které video patří.');
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId >= 2 ** 31) throw new UploadError('Vyberte zakázku, ke které video patří.');
     const { file, received, duplicate } = await registerFile({
       orderId,
       name: String(body?.name || ''),

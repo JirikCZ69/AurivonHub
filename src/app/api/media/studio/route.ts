@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     const orderId = Number(body?.orderId);
     const intervals: Interval[] = Array.isArray(body?.intervals) ? body.intervals : [];
-    if (!Number.isInteger(orderId) || orderId <= 0 || !Array.isArray(body?.intervals)) {
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId >= 2 ** 31 || !Array.isArray(body?.intervals)) {
       return NextResponse.json({ error: 'orderId a intervals jsou povinné parametry' }, { status: 400 });
     }
     if (intervals.length > 5000) return NextResponse.json({ error: 'Příliš mnoho značek' }, { status: 400 });

@@ -5,7 +5,7 @@ import { assertPhoto, isVideoHead, readHead } from '@/lib/imageCheck';
 import prisma from '@/lib/prisma';
 import { isRequestAuthorized } from '@/lib/auth';
 import { recordOrderEvent } from '@/lib/orderEvents';
-import { nextPhotoSlot } from '@/lib/photoSlot';
+import { nextPhotoSlot, withPhotoLock } from '@/lib/photoSlot';
 import { syncToWeb } from '@/lib/eshopSync';
 import { orderFolder } from '@/lib/workspace';
 import {
@@ -30,7 +30,7 @@ export async function PUT(request: NextRequest) {
   const name = sp.get('name') || '';
 
   try {
-    if (!Number.isInteger(orderId) || orderId <= 0) throw new UploadError('Vyberte zakázku, ke které soubor patří.');
+    if (!Number.isInteger(orderId) || orderId <= 0 || orderId >= 2 ** 31) throw new UploadError('Vyberte zakázku, ke které soubor patří.');
     const order = await prisma.zakazka.findUnique({ where: { id: orderId } });
     if (!order) throw new UploadError(`Zakázka #${orderId} neexistuje`, 404);
 
@@ -65,8 +65,14 @@ export async function PUT(request: NextRequest) {
       throw err;
     }
 
-    const photo = await prisma.fotka.create({
-      data: { zakazka_id: order.id, url_cesta: `/uploads/orders/${order.id}/${filename}`, ...(await nextPhotoSlot(order.id)) },
+    const photo = await withPhotoLock(order.id, async () => {
+      if (await prisma.fotka.count({ where: { zakazka_id: order.id } }) >= 40) {
+        await fsp.unlink(dest).catch(() => {});
+        throw new UploadError('Zakázka už má 40 fotek (limit).');
+      }
+      return prisma.fotka.create({
+        data: { zakazka_id: order.id, url_cesta: `/uploads/orders/${order.id}/${filename}`, ...(await nextPhotoSlot(order.id)) },
+      });
     });
     syncToWeb().catch(err => console.warn('[SYNC] Fotka z Dropu:', err));
     return NextResponse.json({ success: true, category, orderId: order.id, size, photo });

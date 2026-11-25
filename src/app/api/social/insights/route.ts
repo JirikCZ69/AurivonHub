@@ -5,7 +5,7 @@ import { refreshInsightsNow } from '@/lib/insights';
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const assetId = Number(body?.assetId);
-  if (!Number.isInteger(assetId) || assetId <= 0) return NextResponse.json({ error: 'Chybí platné assetId' }, { status: 400 });
+  if (!Number.isInteger(assetId) || assetId <= 0 || assetId >= 2 ** 31) return NextResponse.json({ error: 'Chybí platné assetId' }, { status: 400 });
   try {
     const metrics = await refreshInsightsNow(assetId);
     return NextResponse.json({ success: !metrics.error, metrics, error: metrics.error ?? undefined });

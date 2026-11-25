@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   try {
     const znacka = body.znacka;
     const existingCustomerId = Number(body.zakaznik_id);
-    const hasExistingCustomer = Number.isInteger(existingCustomerId) && existingCustomerId > 0;
+    const hasExistingCustomer = Number.isInteger(existingCustomerId) && existingCustomerId > 0 && existingCustomerId < 2 ** 31;
     const customerName = str(body.zakaznik_jmeno);
     if (!hasExistingCustomer && !customerName) {
       return NextResponse.json({ error: 'Chybí zákazník' }, { status: 400 });

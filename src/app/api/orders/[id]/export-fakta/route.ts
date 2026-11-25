@@ -7,7 +7,7 @@ import { accessoriesOf, diagnosticLines } from '@/lib/orderFacts';
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = Number((await params).id);
-    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
+    if (!Number.isInteger(id) || id <= 0 || id >= 2 ** 31) return NextResponse.json({ error: 'Neplatné ID zakázky' }, { status: 400 });
 
     const order = await prisma.zakazka.findUnique({ where: { id }, include: { dily: { include: { dil: true } } } });
     if (!order) return NextResponse.json({ error: 'Zakázka nebyla nalezena' }, { status: 404 });
