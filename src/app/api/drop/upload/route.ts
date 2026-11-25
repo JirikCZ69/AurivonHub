@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import path from 'path';
+import fsp from 'fs/promises';
+import { assertPhoto, isVideoHead, readHead } from '@/lib/imageCheck';
 import prisma from '@/lib/prisma';
 import { isRequestAuthorized } from '@/lib/auth';
 import { recordOrderEvent } from '@/lib/orderEvents';
@@ -41,6 +43,10 @@ export async function PUT(request: NextRequest) {
       const dir = path.join(orderFolder(order, true)!, 'footage', 'raw');
       const dest = path.join(dir, randomName('raw_iphone', ext));
       const size = await streamBodyToFile(request.body, dest, max);
+      if (!isVideoHead(await readHead(dest))) {
+        await fsp.unlink(dest).catch(() => {});
+        throw new UploadError('Soubor není video (MP4 nebo MOV)', 415);
+      }
 
       // Surové záběry nejsou reel — reel vzniká v IG Návrzích („Nový reel“) nebo automaticky po dokončení zakázky.
       await recordOrderEvent(order.id, 'VIDEO_INGESTED', null, null, { file: path.basename(dest), size });
@@ -54,6 +60,10 @@ export async function PUT(request: NextRequest) {
     const filename = randomName('photo', ext);
     const dest = path.join(process.cwd(), 'public', 'uploads', 'orders', String(order.id), filename);
     const size = await streamBodyToFile(request.body, dest, max);
+    try { await assertPhoto(dest, ext); } catch (err) {
+      await fsp.unlink(dest).catch(() => {});
+      throw err;
+    }
 
     const photo = await prisma.fotka.create({
       data: { zakazka_id: order.id, url_cesta: `/uploads/orders/${order.id}/${filename}`, ...(await nextPhotoSlot(order.id)) },

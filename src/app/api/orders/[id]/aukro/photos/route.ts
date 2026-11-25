@@ -4,6 +4,7 @@ import path from 'path';
 import prisma from '@/lib/prisma';
 import { buildAukroListing } from '@/lib/aukro';
 import { buildZip } from '@/lib/zip';
+import { publicJpeg } from '@/lib/publicPhoto';
 import { isInside } from '@/lib/videoStream';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,8 @@ export const runtime = 'nodejs';
 
 const contentDisposition = (name: string) =>
   `attachment; filename="${name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '')}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+
+const jpgName = (name: string) => name.replace(/\.[a-z]+$/i, '.jpg');
 
 /**
  * Fotky pro inzerát: celý ZIP v pořadí jako v galerii (01_…, 02_…), nebo ?photo=<id> jednotlivě.
@@ -28,7 +31,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const read = async (url: string) => {
     const p = path.join(publicDir, ...url.replace(/^[/\\]+/, '').split(/[/\\]/));
     if (!isInside(publicDir, p)) throw new Error('mimo public');
-    return { data: await fs.readFile(p), mtime: (await fs.stat(p)).mtime };
+    // Bez EXIF a GPS: fotky jdou do veřejného inzerátu.
+    return { data: await publicJpeg(p, 4000), mtime: (await fs.stat(p)).mtime };
   };
 
   const one = new URL(request.url).searchParams.get('photo');
@@ -37,14 +41,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const ph = photos.find(p => String(p.id) === one);
       if (!ph) return NextResponse.json({ error: 'Fotka nenalezena' }, { status: 404 });
       const { data } = await read(ph.url);
-      const type = /\.png$/i.test(ph.name) ? 'image/png' : /\.webp$/i.test(ph.name) ? 'image/webp' : 'image/jpeg';
       return new NextResponse(new Uint8Array(data), {
-        headers: { 'Content-Type': type, 'Content-Disposition': contentDisposition(ph.name), 'Cache-Control': 'no-store' },
+        headers: { 'Content-Type': 'image/jpeg', 'Content-Disposition': contentDisposition(jpgName(ph.name)), 'Cache-Control': 'no-store' },
       });
     }
     const files: { name: string; data: Buffer; mtime: Date }[] = [];
     for (const ph of photos) {
-      try { files.push({ name: ph.name, ...(await read(ph.url)) }); } catch { /* chybějící soubor na disku přeskočit */ }
+      try { files.push({ name: jpgName(ph.name), ...(await read(ph.url)) }); } catch { /* chybějící soubor na disku přeskočit */ }
     }
     if (!files.length) return NextResponse.json({ error: 'Soubory fotek na disku chybí' }, { status: 404 });
     const zip = buildZip(files);

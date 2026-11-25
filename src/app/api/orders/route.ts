@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
 import { normalizeOrderState } from '@/lib/orderStates';
 import { newTrackingToken } from '@/lib/trackingToken';
+import { inputError, OrderCreateSchema } from '@/lib/zodSchemas';
 import { schedulePolish } from '@/lib/customerTexts';
 
 export async function GET() {
@@ -22,34 +23,16 @@ const INTERNAL_FLIP_CUSTOMER = 'Interní Flip';
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
-/** Číslo z formuláře: '' / undefined → fallback, nečíselný vstup → NaN (odmítne se). */
-function money(v: unknown, fallback: number | null): number | null {
-  if (v === undefined || v === null || v === '') return fallback;
-  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.').replace(/\s/g, ''));
-  return n;
-}
-
-function date(v: unknown, fallback: Date | null): Date | null {
-  if (!v) return fallback;
-  const d = new Date(String(v));
-  return isNaN(d.getTime()) ? fallback : d;
-}
-
-const tgJson = (v: unknown): string | null =>
-  !v ? null : typeof v === 'string' ? v : JSON.stringify(v);
-
 export async function POST(request: Request) {
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Tělo požadavku není platný JSON' }, { status: 400 });
-  }
+  const raw = await request.json().catch(() => null);
+  if (!raw || typeof raw !== 'object') return NextResponse.json({ error: 'Tělo požadavku není platný JSON' }, { status: 400 });
+  if (!str(raw.znacka)) return NextResponse.json({ error: 'Značka je povinná' }, { status: 400 });
+  const parsed = OrderCreateSchema.safeParse(raw);
+  if (!parsed.success) return NextResponse.json({ error: inputError(parsed.error) }, { status: 400 });
+  const body = parsed.data;
 
   try {
-    const znacka = str(body.znacka);
-    if (!znacka) return NextResponse.json({ error: 'Značka je povinná' }, { status: 400 });
-
+    const znacka = body.znacka;
     const existingCustomerId = Number(body.zakaznik_id);
     const hasExistingCustomer = Number.isInteger(existingCustomerId) && existingCustomerId > 0;
     const customerName = str(body.zakaznik_jmeno);
@@ -62,15 +45,6 @@ export async function POST(request: Request) {
 
     // Stejné pravidlo jako při úpravě: prodat jde jen to, co bylo na prodej.
     if (stav === 'Prodano') return NextResponse.json({ error: 'Nová zakázka nemůže být rovnou prodaná. Založte ji, přepněte na „Na prodej“ a potom na „Prodáno“.' }, { status: 409 });
-
-    const cenaOdhad = money(body.cena_odhad, null);
-    const cenaPrace = money(body.cena_prace, 0);
-    const naklady = money(body.naklady_ostatni, 0);
-    for (const [label, n] of [['Odhad ceny', cenaOdhad], ['Cena práce', cenaPrace], ['Ostatní náklady', naklady]] as const) {
-      if (n !== null && (!Number.isFinite(n) || n < 0)) {
-        return NextResponse.json({ error: `${label} musí být nezáporné číslo` }, { status: 400 });
-      }
-    }
 
     // Zákazník + zakázka atomicky: při chybě nevznikne osiřelý zákazník.
     const order = await prisma.$transaction(async (tx) => {
@@ -103,9 +77,9 @@ export async function POST(request: Request) {
           typ_zakazky: body.typ_zakazky === 'Flip' ? 'Flip' : 'Oprava',
           stav,
           diagnostika: str(body.diagnostika),
-          cena_odhad: cenaOdhad,
-          prijato_kdy: date(body.prijato_kdy, new Date())!,
-          deadline: date(body.deadline, null),
+          cena_odhad: body.cena_odhad,
+          prijato_kdy: body.prijato_kdy ?? new Date(),
+          deadline: body.deadline ?? null,
 
           kalibr: str(body.kalibr),
           material_pouzdra: str(body.material_pouzdra),
@@ -128,11 +102,11 @@ export async function POST(request: Request) {
           prisl_nic: Boolean(body.prisl_nic),
           prisl_jine: str(body.prisl_jine),
 
-          timegrapher_in: tgJson(body.timegrapher_in),
-          timegrapher_out: tgJson(body.timegrapher_out),
+          timegrapher_in: body.timegrapher_in ?? null,
+          timegrapher_out: body.timegrapher_out ?? null,
 
-          cena_prace: cenaPrace,
-          naklady_ostatni: naklady,
+          cena_prace: body.cena_prace ?? 0,
+          naklady_ostatni: body.naklady_ostatni ?? 0,
           eshop_publikovano: Boolean(body.eshop_publikovano),
           eshop_publikovano_kdy: stav === 'Na prodej' ? new Date() : null,
           eshop_vybrane: Boolean(body.eshop_vybrane),
@@ -144,7 +118,7 @@ export async function POST(request: Request) {
           eshop_kondice_en: str(body.eshop_kondice_en),
           eshop_velikost: str(body.eshop_velikost),
           // Token zákaznické stránky jen pro servis (u Flipu se nevytváří)
-          trackingToken: (body.typ_zakazky === 'Flip' || body.typZakazky === 'Flip') ? null : newTrackingToken(),
+          trackingToken: body.typ_zakazky === 'Flip' ? null : newTrackingToken(),
         },
         include: { zakaznik: true, dily: { include: { dil: true } } },
       });

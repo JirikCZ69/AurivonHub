@@ -25,15 +25,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Server nemá nastavený AUTH_SECRET (.env.local).' }, { status: 500 });
   }
 
-  const throttleKey = `${request.headers.has('cf-connecting-ip') ? 'cf' : 'lan'}:${clientIp(request)}`;
+  // Veřejné požadavky sem vůbec neprojdou (hub-server, proxy); hlavičky s adresou se proto k rozlišení nepoužívají.
+  const throttleKey = `lan:${clientIp(request)}`;
+  if (Number(request.headers.get('content-length')) > 4096) return NextResponse.json({ error: 'Neplatný požadavek' }, { status: 413 });
+  const body = await request.json().catch(() => null);
+  const password = typeof body?.password === 'string' && body.password.length <= 200 ? body.password : '';
+  let admin = await getAdmin();
+
+  // Kontrola limitu až těsně před ověřením a bez čekání mezi nimi: sto souběžných pokusů limit neobejde.
   const throttle = loginThrottle(throttleKey);
   if (throttle.blocked) {
     return NextResponse.json({ error: `Příliš mnoho pokusů. Zkuste to znovu za ${Math.ceil(throttle.retryAfterS / 60)} min.` }, { status: 429 });
   }
-
-  const body = await request.json().catch(() => null);
-  const password = typeof body?.password === 'string' ? body.password : '';
-  let admin = await getAdmin();
 
   // První spuštění: nastavení hesla jednorázovým kódem z .env.local (HUB_SETUP_CODE).
   if (!admin || !isPasswordSet(admin.heslo_hash)) {

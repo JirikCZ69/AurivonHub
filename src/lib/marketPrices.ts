@@ -101,7 +101,7 @@ export async function askingPrices(query: string, refresh = false): Promise<Pric
     const auction = !i.price && !!i.currentBidPrice || (!!i.buyingOptions?.includes('AUCTION') && !i.buyingOptions?.includes('FIXED_PRICE'));
     const ship = i.shippingOptions?.find(o => o.shippingCost?.currency === p.currency)?.shippingCost;
     return {
-      title: i.title, price: Number(p.value), currency: p.currency, url: i.itemWebUrl,
+      title: i.title, price: Number(p.value), currency: p.currency, url: /^https:\/\/([\w-]+\.)*ebay\.[a-z.]+\//i.test(i.itemWebUrl || '') ? i.itemWebUrl : 'https://www.ebay.de/',
       condition: i.condition || null, country: i.itemLocation?.country || null, seller: i.seller?.username || null,
       ship: ship ? Number(ship.value) : null, auction, image: i.image?.imageUrl || null,
     };

@@ -3,6 +3,7 @@ import path from 'path';
 import prisma from '@/lib/prisma';
 import { clientIp, rateLimit } from '@/lib/offers';
 import { isInside } from '@/lib/videoStream';
+import { findByTrackingToken } from '@/lib/trackingToken';
 import { publicJpeg } from '@/lib/publicPhoto';
 
 export const dynamic = 'force-dynamic';
@@ -18,8 +19,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const { token, photoId } = await params;
   if (!TOKEN_RE.test(token) || !/^[1-9]\d{0,8}$/.test(photoId)) return notFound();
   if (!rateLimit(`track-photo:${clientIp(request)}`, 300, 60_000)) return new NextResponse('Příliš mnoho požadavků', { status: 429 });
+  const orderId = await findByTrackingToken(token);
+  if (orderId === null) return notFound();
   const photo = await prisma.fotka.findFirst({
-    where: { id: Number(photoId), zakazka: { trackingToken: token, typ_zakazky: { not: 'Flip' } } },
+    where: { id: Number(photoId), zakazka_id: orderId, zakazka: { typ_zakazky: { not: 'Flip' } } },
     select: { url_cesta: true },
   });
   if (!photo) return notFound();

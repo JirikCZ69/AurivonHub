@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import fs from 'fs/promises';
 import path from 'path';
-import sharp from 'sharp';
+import { assertPhoto } from '@/lib/imageCheck';
 import { nextPhotoSlot } from '@/lib/photoSlot';
 import { syncToWeb } from '@/lib/eshopSync';
 import { isRequestAuthorized } from '@/lib/auth';
@@ -55,12 +55,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return { file, filename: randomName('photo', safeExtension(file.name, PHOTO_EXT)) };
     });
 
-    // Soubor musí být opravdu obrázek. HEIC z iPhonu knihovna číst neumí, ten se jen uloží.
-    for (const { file, filename } of prepared) {
-      if (/\.hei[cf]$/i.test(filename)) continue;
-      const readable = await sharp(Buffer.from(await file.arrayBuffer())).metadata().then(m => Boolean(m.width), () => false);
-      if (!readable) throw new UploadError(`${file.name}: soubor není čitelná fotka`);
-    }
+    // Soubor musí být opravdu fotka (obsah, ne jen přípona).
+    for (const { file, filename } of prepared) await assertPhoto(Buffer.from(await file.arrayBuffer()), path.extname(filename), file.name.slice(0, 80));
 
     const created = [];
     for (const { file, filename } of prepared) {
@@ -97,8 +93,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   if (!Array.isArray(body?.photos)) return NextResponse.json({ error: 'Neplatný formát dat' }, { status: 400 });
 
   const items = body.photos as { id: unknown; orderIndex: unknown; typ: unknown }[];
-  if (items.some(i => !Number.isInteger(i.id) || !Number.isInteger(i.orderIndex))) {
-    return NextResponse.json({ error: 'Každá fotka potřebuje číselné id a orderIndex' }, { status: 400 });
+  if (items.length > 200 || items.some(i => !Number.isInteger(i?.id) || (i.id as number) <= 0 || !Number.isInteger(i.orderIndex)
+    || (i.orderIndex as number) < 0 || (i.orderIndex as number) > 999
+    || (i.typ !== undefined && i.typ !== null && (typeof i.typ !== 'string' || !/^[\p{L}_-]{1,20}$/u.test(i.typ))))) {
+    return NextResponse.json({ error: 'Každá fotka potřebuje číselné id, pořadí 0–999 a platný typ' }, { status: 400 });
   }
   try {
     await prisma.$transaction(items.map(i => prisma.fotka.update({

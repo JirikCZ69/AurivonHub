@@ -1,10 +1,24 @@
 import { NextResponse } from 'next/server';
 import { queryLLM } from '@/lib/llm';
 
+/** Oprava překlepů nemůže text výrazně prodloužit; jinak AI odpovídá na něco jiného a platí původní text. */
+const plausible = (input: string, output: unknown) =>
+  (typeof output === 'string' && output.trim() && output.length <= input.length * 1.5 + 40 ? output.trim() : input);
+/** Výstup AI: jen pole, která jsme poslali, jen text a jen rozumná délka. */
+function onlyCorrections(input: Record<string, string>, output: unknown): Record<string, string> {
+  const o = output && typeof output === 'object' ? output as Record<string, unknown> : {};
+  return Object.fromEntries(Object.entries(input).map(([k, v]) => [k, plausible(v, Object.hasOwn(o, k) ? o[k] : v)]));
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { text, fields } = body as { text?: string; fields?: Record<string, string> };
+    const body = await request.json().catch(() => null);
+    const text = typeof body?.text === 'string' ? body.text as string : undefined;
+    const fields = body?.fields && typeof body.fields === 'object' && !Array.isArray(body.fields) ? body.fields as Record<string, unknown> : undefined;
+    // Náklady a zneužití: jen krátké texty a známý počet polí.
+    if ((text && text.length > 10_000) || (fields && (Object.keys(fields).length > 20 || JSON.stringify(fields).length > 20_000))) {
+      return NextResponse.json({ error: 'Text je příliš dlouhý' }, { status: 413 });
+    }
 
     if (!text && (!fields || Object.keys(fields).length === 0)) {
       return NextResponse.json({ error: 'Chybí text nebo pole k opravě' }, { status: 400 });
@@ -41,7 +55,7 @@ ${JSON.stringify(activeFields)}`;
       try {
         const { text: raw } = await queryLLM(prompt, { jsonFormat: true, temperature: 0.1, timeoutMs: 25000, preferFast: true });
         const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        corrected = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+        corrected = onlyCorrections(activeFields, JSON.parse(jsonMatch ? jsonMatch[0] : raw));
       } catch (err) {
         console.warn('[AI fix-text fields error]:', err);
         return NextResponse.json({ error: 'AI oprava selhala' }, { status: 500 });
@@ -74,7 +88,7 @@ ${text}`;
         return NextResponse.json({ error: 'AI oprava selhala' }, { status: 500 });
       }
 
-      return NextResponse.json({ text: resultText.trim() });
+      return NextResponse.json({ text: plausible(text, resultText.trim()) });
     }
 
     return NextResponse.json({ error: 'Neplatný požadavek' }, { status: 400 });

@@ -32,6 +32,9 @@ export async function POST(request: Request) {
     if (action === 'remove') { await removeWatch(String(body.q ?? '')); return NextResponse.json(await watchBoard()); }
     if (action === 'assume') {
       const num = (v: unknown) => (v === '' || v == null ? undefined : Number(v));
+      for (const [v, max, label] of [[num(body.servis), 1_000_000, 'Servis'], [num(body.poplatkyPct), 60, 'Poplatky'], [num(body.cilZisk), 1_000_000, 'Cílový zisk']] as const) {
+        if (v !== undefined && !(v >= 0 && v <= max)) return NextResponse.json({ error: `${label}: zadejte číslo od 0 do ${max.toLocaleString('cs-CZ')}` }, { status: 400 });
+      }
       await setAssumptions({ servis: num(body.servis), poplatkyPct: num(body.poplatkyPct), cilZisk: num(body.cilZisk) });
       return NextResponse.json({ ...(await watchBoard()), assume: await getAssumptions() });
     }

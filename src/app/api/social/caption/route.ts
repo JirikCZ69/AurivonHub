@@ -31,7 +31,12 @@ export async function POST(request: NextRequest) {
       ? (await prisma.zaznam.findMany({ where: { id: { in: ids } }, select: { nazev: true } })).map(z => z.nazev || '').filter(Boolean)
       : [];
     const result = await generatePostCaption(asset.zakazka, { type, phases: type === 'REEL' ? phasesShown(asset) : [], sessions, prompt });
-    await prisma.marketingAsset.update({ where: { id: asset.id }, data: { titulek: result.caption, hashtagy: result.hashtags } });
+    // AI trvá i desítky vteřin: mezitím mohl příspěvek odejít na Instagram. Starý kontejner má starý text.
+    const saved = await prisma.marketingAsset.updateMany({
+      where: { id: asset.id, stav: { notIn: ['PUBLISHING', 'PUBLISHED'] } },
+      data: { titulek: result.caption, hashtagy: result.hashtags, meta_media_id: null },
+    });
+    if (saved.count !== 1) return NextResponse.json({ error: 'Příspěvek se mezitím publikoval, popisek se nezměnil.' }, { status: 409 });
     return NextResponse.json({ success: true, ...result });
   } catch (err) {
     console.error('[Caption] Generování selhalo:', err);

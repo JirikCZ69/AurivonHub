@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     const footageDir = path.join(dir, 'footage');
     fs.mkdirSync(footageDir, { recursive: true });
 
-    const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(Number(v).toFixed(3)) : 0);
+    const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.min(86_400, Math.max(0, Number(Number(v).toFixed(3)))) : 0);
     const clean = intervals.map((iv, idx) => {
       const start = num(iv.start_sec);
       const end = num(iv.end_sec);

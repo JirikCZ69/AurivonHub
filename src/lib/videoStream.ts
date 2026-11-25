@@ -24,7 +24,7 @@ export function isInside(root: string, candidate: string): boolean {
 export function streamFile(filePath: string, rangeHeader: string | null): Response {
   const { size } = fs.statSync(filePath);
   const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
-  const base = { 'Accept-Ranges': 'bytes', 'Content-Type': type, 'Cache-Control': 'private, max-age=0' };
+  const base = { 'Accept-Ranges': 'bytes', 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=0' };
 
   if (rangeHeader) {
     const m = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);

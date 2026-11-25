@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { CustomerCreateSchema } from '@/lib/zodSchemas';
+import { inputError, CustomerCreateSchema } from '@/lib/zodSchemas';
 
 export async function GET() {
   try {
@@ -24,7 +24,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const parsed = CustomerCreateSchema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ error: 'Jméno zákazníka je povinné' }, { status: 400 });
+    if (!parsed.success) return NextResponse.json({ error: inputError(parsed.error) }, { status: 400 });
     const customer = await prisma.zakaznik.create({ data: parsed.data });
     return NextResponse.json(customer, { status: 201 });
   } catch (error) {

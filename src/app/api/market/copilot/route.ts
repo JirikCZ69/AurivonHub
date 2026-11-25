@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
 INZERÁT (od prodejce):
 """
-${listing}
+${listing.replace(/"{3,}/g, '"')}
 """
 
 VLASTNÍ NÁKUPY A PRODEJE ATELIÉRU (skutečná čísla):

@@ -42,8 +42,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (body.action === 'mark') {
     const listing = buildAukroListing(o);
     if (!listing.ready) return NextResponse.json({ error: `Inzerát není kompletní — chybí: ${listing.missing.join(', ')}` }, { status: 400 });
-    const url = (body.url || '').trim();
-    if (url && !/^https:\/\/(www\.)?aukro\.cz\//i.test(url)) return NextResponse.json({ error: 'Odkaz musí vést na aukro.cz (https://aukro.cz/…)' }, { status: 400 });
+    const url = (typeof body.url === 'string' ? body.url : '').trim();
+    if (url && (url.length > 500 || !/^https:\/\/(www\.)?aukro\.cz\/[^\s"'<>]*$/i.test(url))) return NextResponse.json({ error: 'Odkaz musí vést na aukro.cz (https://aukro.cz/…)' }, { status: 400 });
     // Žádné dvojí vystavení: označit jde jen jednou (dokud se nestáhne / neodznačí).
     const res = await prisma.zakazka.updateMany({
       where: { id, aukro_vystaveno: false },

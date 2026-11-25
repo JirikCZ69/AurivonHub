@@ -16,7 +16,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   ArrowLeft, Save, ExternalLink, Wrench, DollarSign, 
-  Sparkles, Plus, X, Watch, Trash2, Check, CheckCircle, Camera, Copy 
+  Sparkles, Plus, X, Watch, Trash2, Check, CheckCircle, Camera, Copy,
+  RefreshCw,
 } from 'lucide-react';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { RecordingPanel } from '@/components/RecordingPanel';
@@ -70,6 +71,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   // Veřejnou adresu sledování zná server (TRACK_PUBLIC_BASE_URL).
   const trackUrl = order?.trackingToken ? `${order.trackBase ?? ''}/track/${order.trackingToken}` : '';
   const [copiedTrack, setCopiedTrack] = useState(false);
+  /** Starý odkaz přestane platit (unikl, poslal se někomu jinému). */
+  const handleRotateTrackLink = async () => {
+    if (!window.confirm('Zrušit dosavadní odkaz a vytvořit nový? Zákazníkovi pak musíte poslat nový odkaz.')) return;
+    const res = await fetch(`/api/orders/${id}/track-link`, { method: 'POST' }).catch(() => null);
+    const d = await res?.json().catch(() => null);
+    if (!res?.ok || !d?.trackingToken) { setError(d?.error || 'Nový odkaz se nepodařilo vytvořit'); return; }
+    setOrder(o => (o ? { ...o, trackingToken: d.trackingToken } : o));
+  };
   const handleCopyTrackLink = async () => {
     if (!order?.trackingToken) return;
     const url = trackUrl;
@@ -518,6 +527,15 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" /> 
                 <span>Sledování</span>
               </a>
+              <button
+                type="button"
+                onClick={handleRotateTrackLink}
+                className="w-8 sm:w-9 border-l border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] transition-colors flex items-center justify-center touch-manipulation"
+                title="Zrušit starý odkaz a vytvořit nový"
+                aria-label="Zrušit starý odkaz na sledování a vytvořit nový"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[var(--text-faint)]" />
+              </button>
               <button
                 type="button"
                 onClick={handleCopyTrackLink}

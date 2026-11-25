@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
-import { trackPhotos } from '@/lib/trackingToken';
+import { findByTrackingToken, trackPhotos } from '@/lib/trackingToken';
 import { clientIp, rateLimit } from '@/lib/offers';
 import { normalizeOrderState } from '@/lib/orderStates';
 import { aiVocative, withCustomerTexts } from '@/lib/customerTexts';
@@ -15,8 +15,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
 
   if (!rateLimit(`protocol:${clientIp(request)}`, 60, 10 * 60_000)) return new NextResponse('Příliš mnoho požadavků, zkuste to za chvíli.', { status: 429 });
 
-  const order = await prisma.zakazka.findUnique({
-    where: { trackingToken: token },
+  const orderId = await findByTrackingToken(token);
+  const order = orderId === null ? null : await prisma.zakazka.findUnique({
+    where: { id: orderId },
     include: { zakaznik: true, dily: { include: { dil: true } }, nabidky: { where: { stav: 'SCHVALENO' }, orderBy: { verze: 'desc' }, take: 1 },
       fotky: { orderBy: { orderIndex: 'asc' }, select: { id: true, url_cesta: true, typ: true, orderIndex: true } }, zaznamy: { select: { nazev: true } } },
   });

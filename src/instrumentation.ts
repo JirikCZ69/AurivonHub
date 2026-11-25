@@ -6,8 +6,9 @@ export async function register() {
 
     // Přihlášení vydaná před poslední změnou hesla neplatí.
     try {
-      const [{ getSetting }, { SESSIONS_VALID_FROM_KEY, setSessionsValidFrom }] = await Promise.all([import('@/lib/settings'), import('@/lib/auth')]);
+      const [{ getSetting }, { SESSIONS_VALID_FROM_KEY, setSessionsValidFrom, REVOKED_SESSIONS_KEY, loadRevokedSessions }] = await Promise.all([import('@/lib/settings'), import('@/lib/auth')]);
       setSessionsValidFrom(Number(await getSetting(SESSIONS_VALID_FROM_KEY, '0')));
+      loadRevokedSessions(await getSetting(REVOKED_SESSIONS_KEY, '{}'));
     } catch (err) {
       console.error('[AUTH] Platnost přihlášení se nepodařilo načíst:', err);
     }

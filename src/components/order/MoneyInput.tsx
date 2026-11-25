@@ -11,7 +11,7 @@ export function MoneyInput({ label, value, onChange, placeholder = '0', unit = '
     <label className="block">
       <span className={FIN.lbl}>{label}</span>
       <div className="relative">
-        <input type="number" inputMode="decimal" min={0} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        <input type="number" inputMode="decimal" min={0} max={10000000} step="any" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
           className={`${FIN.inp} pr-9 ${accent ? 'font-bold text-emerald-600 dark:text-emerald-400 focus:border-emerald-500' : ''}`} />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-[var(--text-faint)] pointer-events-none">{unit}</span>
       </div>

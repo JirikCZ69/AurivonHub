@@ -24,7 +24,7 @@ async function instagramCrop(original: string): Promise<string> {
   await execFileAsync('ffmpeg', [
     '-y', '-loglevel', 'error', '-i', original,
     '-vf', 'scale=1080:1350:force_original_aspect_ratio=increase,crop=1080:1350',
-    '-q:v', '2', '-frames:v', '1', out,
+    '-map_metadata', '-1', '-q:v', '2', '-frames:v', '1', out,
   ], { timeout: 60_000 });
   return out;
 }

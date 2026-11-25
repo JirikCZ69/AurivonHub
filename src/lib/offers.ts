@@ -17,7 +17,8 @@ import { round2 } from '@/lib/orderFinance';
 import prisma from '@/lib/prisma';
 import { recordOrderEvent } from '@/lib/orderEvents';
 import { normalizeOrderState } from '@/lib/orderStates';
-import { newTrackingToken } from '@/lib/trackingToken';
+import { parseDateInRange } from '@/lib/zodSchemas';
+import { findByTrackingToken, newTrackingToken } from '@/lib/trackingToken';
 
 export type OfferItem = { typ: 'prace' | 'dil'; popis: string; mnozstvi: number; cena_kus: number };
 export type OfferState = 'KONCEPT' | 'ODESLANO' | 'SCHVALENO' | 'ODMITNUTO' | 'NAHRAZENO' | 'ZRUSENO';
@@ -37,11 +38,12 @@ export function normalizeItems(raw: unknown): OfferItem[] {
     const mnozstvi = Number(o.mnozstvi ?? 1);
     const cena = Number(o.cena_kus ?? 0);
     if (!popis) continue;
-    if (!Number.isFinite(mnozstvi) || mnozstvi <= 0 || mnozstvi > 999) throw new OfferError(`Neplatné množství u „${popis}"`);
+    if (!Number.isFinite(mnozstvi) || round2(mnozstvi) <= 0 || mnozstvi > 999) throw new OfferError(`Neplatné množství u „${popis}"`);
     if (!Number.isFinite(cena) || cena < 0 || cena > 10_000_000) throw new OfferError(`Neplatná cena u „${popis}"`);
     items.push({ typ: o.typ === 'dil' ? 'dil' : 'prace', popis, mnozstvi: round2(mnozstvi), cena_kus: round2(cena) });
   }
   if (items.length > 40) throw new OfferError('Nabídka může mít nejvýš 40 položek');
+  if (itemsTotal(items) > 10_000_000) throw new OfferError('Celková cena nabídky je nesmyslně vysoká');
   return items;
 }
 
@@ -102,6 +104,8 @@ export function rateLimit(key: string, max: number, windowMs: number): boolean {
   hits.push(now);
   buckets.set(key, hits);
   if (buckets.size > 5000) for (const [k, v] of buckets) if (!v.some(t => now - t < 3600_000)) buckets.delete(k);
+  // Tvrdý strop paměti: při záplavě adres se zahodí nejstarší záznamy.
+  while (buckets.size > 10_000) buckets.delete(buckets.keys().next().value as string);
   return true;
 }
 
@@ -135,8 +139,8 @@ function parseDay(v: unknown, label: string): Date | null {
   if (v === null || v === undefined || v === '') return null;
   const s = String(v).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new OfferError(`Neplatné datum: ${label}`);
-  const d = new Date(`${s}T12:00:00`);
-  if (Number.isNaN(d.getTime())) throw new OfferError(`Neplatné datum: ${label}`);
+  const d = parseDateInRange(`${s}T12:00:00`, 5 * 365, 2020);
+  if (!d) throw new OfferError(`Neplatné datum: ${label} (nejvýš 5 let dopředu)`);
   return d;
 }
 
@@ -251,7 +255,8 @@ export async function publicOffer(orderId: number) {
 export type DecisionInput = { offerId: unknown; verze: unknown; hash: unknown; decisionToken: unknown; decision: unknown; duvod?: unknown };
 
 export async function decideOffer(trackingToken: string, input: DecisionInput, meta: { ip: string; ua: string }) {
-  const order = await prisma.zakazka.findUnique({ where: { trackingToken }, select: { id: true, stav: true } });
+  const orderId = await findByTrackingToken(trackingToken);
+  const order = orderId === null ? null : await prisma.zakazka.findUnique({ where: { id: orderId }, select: { id: true, stav: true } });
   if (!order) throw new OfferError('Zakázka nenalezena', 404);
   if (['Předáno', 'Odevzdáno', 'Prodano'].includes(normalizeOrderState(order.stav) ?? '')) throw new OfferError('Zakázka už je uzavřená — kontaktujte prosím ateliér', 409);
   const offerId = Number(input.offerId);

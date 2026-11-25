@@ -7,7 +7,7 @@ import { factsFromOrder } from '@/lib/orderFacts';
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const instruction = typeof body?.instruction === 'string' ? body.instruction.trim() : '';
-  const currentCaption = typeof body?.currentCaption === 'string' ? body.currentCaption : '';
+  const currentCaption = typeof body?.currentCaption === 'string' ? body.currentCaption.slice(0, 4000) : '';
   const assetId = body?.assetId !== undefined ? Number(body.assetId) : null;
 
   if (!instruction) return NextResponse.json({ error: 'Instrukce pro AI nesmí být prázdná' }, { status: 400 });
@@ -33,7 +33,11 @@ ${asset ? phasesShown(asset).join(', ') : ''}`;
 
     // Uloží se jen skutečný výstup AI — při výpadku zůstává původní text netknutý.
     if (asset) {
-      await prisma.marketingAsset.update({ where: { id: asset.id }, data: { titulek: refinedCaption } });
+      const saved = await prisma.marketingAsset.updateMany({
+        where: { id: asset.id, stav: { notIn: ['PUBLISHING', 'PUBLISHED'] } },
+        data: { titulek: refinedCaption.slice(0, 2200), meta_media_id: null },
+      });
+      if (saved.count !== 1) return NextResponse.json({ error: 'Příspěvek je na Instagramu, popisek se tu nemění.' }, { status: 409 });
     }
 
     return NextResponse.json({

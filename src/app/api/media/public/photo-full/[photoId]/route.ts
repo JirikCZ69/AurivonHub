@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import prisma from '@/lib/prisma';
 import { verifyMediaSignature } from '@/lib/instagram';
-import { streamFile, isInside } from '@/lib/videoStream';
+import { isInside } from '@/lib/videoStream';
+import { publicJpeg } from '@/lib/publicPhoto';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -26,5 +27,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!isInside(publicDir, diskPath) || !fs.existsSync(diskPath)) {
     return NextResponse.json({ error: 'Nenalezeno' }, { status: 404 });
   }
-  return streamFile(diskPath, request.headers.get('range'));
+  // Veřejná kopie bez EXIF a GPS.
+  try {
+    const data = await publicJpeg(diskPath, 4000);
+    return new NextResponse(new Uint8Array(data), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=0', 'X-Content-Type-Options': 'nosniff' } });
+  } catch {
+    return NextResponse.json({ error: 'Nenalezeno' }, { status: 404 });
+  }
 }

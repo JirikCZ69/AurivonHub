@@ -32,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (body.action === 'publish') {
       if (body.confirm !== true) return NextResponse.json({ error: 'Vystavení je potřeba potvrdit' }, { status: 400 });
       const price = Number(body.price);
-      if (!Number.isFinite(price) || price <= 0 || price > 1_000_000) return NextResponse.json({ error: 'Neplatná cena' }, { status: 400 });
+      if (!Number.isFinite(price) || price < 1 || price > 1_000_000) return NextResponse.json({ error: 'Neplatná cena' }, { status: 400 });
       return NextResponse.json({ ok: true, ...(await publishToEbay(id, price)) });
     }
     if (body.action === 'withdraw') {

@@ -8,8 +8,8 @@ import { aiVocative, withCustomerTexts } from '@/lib/customerTexts';
  *  Výchozí je oficiální A4 protokol k tisku; ?v=zaznam vrátí přívětivý servisní záznam jako na /track. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const orderId = parseInt(id, 10);
-  if (isNaN(orderId)) {
+  const orderId = Number(id);
+  if (!/^[1-9]\d{0,8}$/.test(id)) {
     return new NextResponse('Neplatné ID zakázky', { status: 400 });
   }
 

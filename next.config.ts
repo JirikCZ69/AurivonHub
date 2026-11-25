@@ -1,5 +1,18 @@
 import type { NextConfig } from "next";
 
+// Next.js vkládá vlastní skripty do stránky, proto 'unsafe-inline'; ostatní zdroje jsou zavřené (nic se neposílá ani nenačítá odjinud).
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob:",
+  "connect-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "frame-src 'self'", "frame-ancestors 'self'", "form-action 'self'", "base-uri 'self'", "object-src 'none'",
+].join('; ');
+
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
@@ -39,7 +52,13 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // Cizí stránka nesmí Hub ani schválení nabídky vložit do rámu (clickjacking).
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+          { key: 'Content-Security-Policy', value: CSP },
+          // Fotoaparát a mikrofon Hub používá přes nahrávání souborů; studio značí pedálem, nic víc nepotřebuje.
+          { key: 'Permissions-Policy', value: 'geolocation=(), payment=(), usb=(), browsing-topics=()' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          // Jen u spojení přes HTTPS (track.aurivon.cz); přes HTTP ho prohlížeč ignoruje.
+          { key: 'Strict-Transport-Security', value: 'max-age=15552000' },
         ],
       },
       {

@@ -13,6 +13,7 @@ import { orderFolder } from '@/lib/workspace';
 import { recordOrderEvent, orderEventEmitter } from '@/lib/orderEvents';
 import { autoAdvance, stateFromRecordingName } from '@/lib/autoAdvance';
 import type { OrderStatus } from '@/types/domain';
+import { isVideoHead } from '@/lib/imageCheck';
 import { MAX_VIDEO_BYTES, UploadError, VIDEO_EXT, safeExtension } from '@/lib/uploads';
 
 export const CHUNK_BYTES = 8 * 1024 * 1024; // pod 10 MB limitem bufferu proxy a rozumné pro mobilní síť
@@ -28,7 +29,8 @@ export interface RegisterInput { orderId: number; name: string; size: number; la
  */
 export async function registerFile({ orderId, name, size, lastModified, zaznamId }: RegisterInput) {
   const ext = safeExtension(name, VIDEO_EXT);
-  if (!Number.isFinite(size) || size <= 0) throw new UploadError('Neplatná velikost souboru');
+  if (name.length > 255) throw new UploadError('Název souboru je příliš dlouhý');
+  if (!Number.isSafeInteger(size) || size <= 0) throw new UploadError('Neplatná velikost souboru');
   if (size > MAX_VIDEO_BYTES) throw new UploadError(`Soubor překračuje limit ${Math.round(MAX_VIDEO_BYTES / 1024 ** 3)} GB`, 413);
 
   const order = await prisma.zakazka.findUnique({ where: { id: orderId } });
@@ -65,7 +67,7 @@ export async function registerFile({ orderId, name, size, lastModified, zaznamId
       nazev: name,
       cesta,
       velikost: size,
-      upraveno_iphone: lastModified && Number.isFinite(lastModified) ? new Date(lastModified) : null,
+      upraveno_iphone: lastModified && lastModified > 946684800000 && lastModified < Date.now() + 86_400_000 ? new Date(lastModified) : null,
     },
   });
   return { file, received: 0, duplicate: false };
@@ -114,6 +116,7 @@ export async function appendChunk(uploadId: string, offset: number, chunk: Buffe
     if (chunk.length > CHUNK_BYTES) throw new UploadError('Kousek je větší než 8 MB', 413);
     if (current + chunk.length > f.velikost) throw new UploadError('Kousek přesahuje deklarovanou velikost souboru');
 
+    if (offset === 0 && !isVideoHead(chunk)) throw new UploadError('Soubor není video (MP4 nebo MOV)', 415);
     await fsp.appendFile(part, chunk);
     const received = current + chunk.length;
     await prisma.zaznamSoubor.update({ where: { id: f.id }, data: { prijato: received } });

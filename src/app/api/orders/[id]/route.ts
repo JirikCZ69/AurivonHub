@@ -3,7 +3,7 @@ import { newTrackingToken } from '@/lib/trackingToken';
 import type { Prisma } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
 import { syncToWeb } from '@/lib/eshopSync';
-import { OrderUpdateSchema } from '@/lib/zodSchemas';
+import { inputError, OrderUpdateSchema } from '@/lib/zodSchemas';
 import { handleStateTransitionTriggers } from '@/lib/orderEvents';
 import { canTransition, CLOSED_STATES, normalizeOrderState, ORDER_STATES } from '@/lib/orderStates';
 import type { OrderStatus } from '@/types/domain';
@@ -54,24 +54,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // 1. Validace (neznámá pole se zahodí)
     const parsed = OrderUpdateSchema.safeParse(rawBody);
     if (!parsed.success) {
-      const fields = [...new Set(parsed.error.issues.map(i => i.path.join('.')))].join(', ');
-      return NextResponse.json({ error: `Neplatná data v polích: ${fields}` }, { status: 400 });
+      return NextResponse.json({ error: inputError(parsed.error) }, { status: 400 });
     }
     // Prisma typy se se Zod výstupem nepotkávají 1:1 (datumy, JSON) — konverze níže.
     const data: Record<string, unknown> = { ...parsed.data };
 
-    for (const key of ['deadline', 'prijato_kdy', 'dokonceno_kdy', 'eshop_publikovano_kdy', 'prodano_kdy'] as const) {
-      if (data[key] === '') data[key] = null; // prázdné pole formuláře = bez data
-      if (data[key] === null && key === 'prijato_kdy') delete data[key]; // datum přijetí je povinné
-      if (data[key]) {
-        const d = new Date(data[key] as string);
-        if (isNaN(d.getTime())) return NextResponse.json({ error: `Neplatné datum v poli ${key}` }, { status: 400 });
-        data[key] = d;
-      }
-    }
-    for (const key of ['timegrapher_in', 'timegrapher_out'] as const) {
-      if (data[key] && typeof data[key] !== 'string') data[key] = JSON.stringify(data[key]);
-    }
+    if (!data.prijato_kdy) delete data.prijato_kdy; // datum přijetí je povinné
 
     const existingOrder = await prisma.zakazka.findUnique({ where: { id } });
     if (!existingOrder) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
@@ -124,7 +112,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (effectiveTyp !== 'Flip' && !existingOrder.trackingToken) data.trackingToken = newTrackingToken();
 
     // 6. Uložení
-    const order = await prisma.zakazka.update({ where: { id }, data: data as Prisma.ZakazkaUpdateInput, include: ORDER_INCLUDE });
+    //    Stav se mění jen z toho, který jsme ověřili: dvojklik ani souběh nespustí prodej dvakrát.
+    const saved = await prisma.zakazka.updateMany({
+      where: { id, ...(stateChanged ? { stav: existingOrder.stav } : {}) }, data: data as Prisma.ZakazkaUpdateManyMutationInput,
+    });
+    if (saved.count !== 1) return NextResponse.json({ error: 'Stav zakázky se mezitím změnil. Načtěte ji znovu.' }, { status: 409 });
+    const order = await prisma.zakazka.findUniqueOrThrow({ where: { id }, include: ORDER_INCLUDE });
 
     // Texty pro zákazníka (diakritika, oslovení) — Gemini na pozadí, jen když se zdroj změnil
     schedulePolish(id);

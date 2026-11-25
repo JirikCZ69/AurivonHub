@@ -35,7 +35,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function createSessionToken(userId: number): string {
-  const payload = b64url(Buffer.from(JSON.stringify({ uid: userId, exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_S })));
+  const payload = b64url(Buffer.from(JSON.stringify({ uid: userId, jti: crypto.randomBytes(8).toString('hex'), exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_S })));
   return `${payload}.${sign(payload)}`;
 }
 
@@ -44,17 +44,38 @@ export function createSessionToken(userId: number): string {
  * Drží se v paměti procesu (čte ho proxy), v DB je v Nastaveni a načte se při startu (instrumentation.ts).
  */
 export const SESSIONS_VALID_FROM_KEY = 'prihlaseni_platne_od';
-const sessionState = globalThis as unknown as { __aurivonSessionsValidFrom?: number };
+const sessionState = globalThis as unknown as { __aurivonSessionsValidFrom?: number; __aurivonRevoked?: Map<string, number> };
+
+/** Odhlášená přihlášení (otisk → konec platnosti). Odhlášením cookie přestane platit i tomu, kdo si ji okopíroval. */
+export const REVOKED_SESSIONS_KEY = 'prihlaseni_zrusena';
+const revoked = () => (sessionState.__aurivonRevoked ??= new Map<string, number>());
+const fingerprint = (token: string) => crypto.createHash('sha256').update(token).digest('base64url').slice(0, 32);
+export function loadRevokedSessions(json: string) {
+  try {
+    const now = Date.now() / 1000;
+    for (const [k, exp] of Object.entries(JSON.parse(json || '{}') as Record<string, number>)) if (exp > now) revoked().set(k, exp);
+  } catch { /* poškozený záznam: nic se neodvolá navíc */ }
+}
+/** Zneplatní jedno přihlášení; vrací seznam k uložení do DB. */
+export function revokeSession(token: string): string {
+  const now = Date.now() / 1000;
+  revoked().set(fingerprint(token), Math.floor(now + SESSION_MAX_AGE_S));
+  for (const [k, exp] of revoked()) if (exp < now) revoked().delete(k);
+  while (revoked().size > 500) revoked().delete(revoked().keys().next().value as string);
+  return JSON.stringify(Object.fromEntries(revoked()));
+}
+
 export function setSessionsValidFrom(seconds: number) {
   sessionState.__aurivonSessionsValidFrom = Number.isFinite(seconds) ? seconds : 0;
 }
 
 export function verifySessionToken(token: string | undefined | null): { uid: number } | null {
   if (!token || !isAuthConfigured()) return null;
-  const [payload, sig] = token.split('.');
-  if (!payload || !sig || !safeEqual(sig, sign(payload))) return null;
+  const [payload, sig, rest] = token.split('.');
+  if (rest !== undefined || !payload || !sig || !safeEqual(sig, sign(payload))) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (revoked().has(fingerprint(`${payload}.${sig}`))) return null;
     if (typeof data.uid !== 'number' || typeof data.exp !== 'number' || data.exp < Date.now() / 1000) return null;
     if (data.exp - SESSION_MAX_AGE_S < (sessionState.__aurivonSessionsValidFrom ?? 0)) return null;
     return { uid: data.uid };

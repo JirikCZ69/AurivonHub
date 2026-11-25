@@ -13,15 +13,15 @@ export async function POST(request: Request) {
   const session = verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);
   if (!session) return NextResponse.json({ error: 'Nepřihlášeno' }, { status: 401 });
 
-  if (loginThrottle('zmena-hesla').blocked) {
-    return NextResponse.json({ error: 'Příliš mnoho pokusů. Zkuste to znovu za 15 minut.' }, { status: 429 });
-  }
   const body = await request.json().catch(() => null);
   const current = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
   const next = body?.newPassword;
 
   const admin = await prisma.uzivatel.findUnique({ where: { id: session.uid } });
-  if (!admin || !verifyPassword(current, admin.heslo_hash)) {
+  if (loginThrottle('zmena-hesla').blocked) {
+    return NextResponse.json({ error: 'Příliš mnoho pokusů. Zkuste to znovu za 15 minut.' }, { status: 429 });
+  }
+  if (!admin || current.length > 200 || !verifyPassword(current, admin.heslo_hash)) {
     registerLoginFailure('zmena-hesla');
     return NextResponse.json({ error: 'Současné heslo není správné.' }, { status: 400 });
   }

@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { normalizeOrderState, ORDER_STATE_LABEL, TRACK_STEP } from '@/lib/orderStates';
 import { parseTimegrapher } from '@/lib/protocol';
 import { clientIp, publicOffer, rateLimit } from '@/lib/offers';
-import { trackPhotos } from '@/lib/trackingToken';
+import { findByTrackingToken, trackPhotos } from '@/lib/trackingToken';
 import { greetingName, withCustomerTexts } from '@/lib/customerTexts';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
@@ -19,8 +19,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       return NextResponse.json({ error: 'Zakázka s tímto kódem nebyla nalezena' }, { status: 404 });
     }
 
-    const stored = await prisma.zakazka.findUnique({
-      where: { trackingToken: token },
+    const orderId = await findByTrackingToken(token);
+    const stored = orderId === null ? null : await prisma.zakazka.findUnique({
+      where: { id: orderId },
       include: {
         zakaznik: { select: { jmeno: true } },
         fotky: { orderBy: { orderIndex: 'asc' }, select: { id: true, url_cesta: true, typ: true, orderIndex: true } },

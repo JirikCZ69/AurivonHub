@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       if (asset?.video_cesta) filePath = path.resolve(asset.video_cesta);
     } else if (directPath) {
       const resolved = path.resolve(directPath);
-      if ([workspaceRoot(), uploadsRoot()].some(root => isInside(root, resolved))) filePath = resolved;
+      if ([workspaceRoot(), uploadsRoot()].some(root => isInside(root, resolved)) && /\.(mp4|mov|m4v)$/i.test(resolved)) filePath = resolved;
     }
 
     if (!filePath || !fs.existsSync(/*turbopackIgnore: true*/ filePath)) {

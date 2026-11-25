@@ -25,9 +25,11 @@ export async function POST(request: NextRequest) {
 
   // Plánování
   if (body?.scheduledFor) {
-    const when = new Date(body.scheduledFor);
+    const when = new Date(typeof body.scheduledFor === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(body.scheduledFor) ? body.scheduledFor : NaN);
     if (isNaN(when.getTime())) return NextResponse.json({ error: 'Neplatný čas publikace' }, { status: 400 });
     if (when.getTime() < Date.now() - 60_000) return NextResponse.json({ error: 'Čas publikace je v minulosti' }, { status: 400 });
+    // Překlep v roce (2030, 9999) by příspěvek tiše pohřbil.
+    if (when.getTime() > Date.now() + 366 * 86_400_000) return NextResponse.json({ error: 'Čas publikace je víc než rok dopředu. Zkontrolujte datum.' }, { status: 400 });
     if (asset.stav === 'PUBLISHED' || asset.stav === 'PUBLISHING') {
       return NextResponse.json({ error: 'Podklad je už publikovaný' }, { status: 409 });
     }

@@ -21,6 +21,7 @@
  */
 import type { Fotka, Zakazka } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
+import { publicJpeg } from '@/lib/publicPhoto';
 import { withRetry } from '@/lib/retry';
 import { parseTimegrapher } from '@/lib/protocol';
 import { diagnosticLines } from '@/lib/orderFacts';
@@ -434,7 +435,8 @@ async function uploadPhotos(fotky: Fotka[], ids: number[]): Promise<string[]> {
     const type = IMAGE_TYPES[path.extname(disk).toLowerCase()];
     if (!type) throw new EbayError(`Fotka ${id}: nepodporovaný formát ${path.extname(disk)}`);
     const form = new FormData();
-    form.append('image', new Blob([fs.readFileSync(disk)], { type }), path.basename(disk));
+    // Bez EXIF a GPS: fotka na eBay je veřejná.
+    form.append('image', new Blob([new Uint8Array(await publicJpeg(disk, 4000))], { type: 'image/jpeg' }), `foto_${id}.jpg`);
     const res = await fetch(`${mediaBase()}/commerce/media/v1_beta/image/create_image_from_file`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': 'en-US' },
