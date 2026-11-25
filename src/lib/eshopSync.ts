@@ -114,7 +114,8 @@ async function runSync(): Promise<SyncResult> {
     // 1. Nabídka hodinek do e-shopu (inventory.js & inventory.json)
     // ─────────────────────────────────────────────────────────────
     const saleOrders = await prisma.zakazka.findMany({
-      where: { stav: { in: ['Na prodej', 'Prodano', 'Prodáno'] } },
+      // Prodané jen ty, které už v katalogu byly: zpětně zapsané prodeje zůstávají jen v Hubu.
+      where: { OR: [{ stav: 'Na prodej' }, { stav: { in: ['Prodano', 'Prodáno'] }, eshop_publikovano_kdy: { not: null } }] },
       include: {
         fotky: {
           orderBy: { orderIndex: 'asc' },
