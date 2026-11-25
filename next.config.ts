@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  poweredByHeader: false,
+  // next/image se nepoužívá; optimalizátor by jen stahoval adresy z parametru.
+  images: { unoptimized: true },
   allowedDevOrigins: [
     "jirikuv-pocitac.tail876b3f.ts.net",
     "jirikuv-pocitac.tail876b3f.ts.net:3000",

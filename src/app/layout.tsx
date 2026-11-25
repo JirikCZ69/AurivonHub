@@ -53,10 +53,8 @@ export default function RootLayout({
         <link rel="icon" href="/icon.png?v=aurivon2026" />
         <link rel="shortcut icon" href="/favicon.ico?v=aurivon2026" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=aurivon2026" />
-        <link rel="manifest" href="/manifest.json?v=aurivon2026" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Aurivon Hub" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="format-detection" content="telephone=no" />
         <meta name="color-scheme" content="dark" />

@@ -290,7 +290,7 @@ function rateGauge(t: T, r: number, before: number | null): string {
 const photoOf = (o: ProtocolOrder, typ: string) => (o.fotky || []).find(f => f.typ === typ)?.url_cesta;
 const heroPhoto = (o: ProtocolOrder) =>
   photoOf(o, 'titulni') || photoOf(o, 'cifernik') || [...(o.fotky || [])].filter(f => f.typ !== 'strojek').sort((a, b) => a.orderIndex - b.orderIndex)[0]?.url_cesta;
-const safeUrl = (u: string | undefined) => (u && /^\/uploads\/[\w./-]+$/.test(u) ? u : '');
+const safeUrl = (u: string | undefined) => (u && /^\/(?:uploads\/[\w./-]+|api\/track\/[a-f0-9]{16,64}\/photo\/\d+)$/.test(u) ? u : '');
 
 // ── Moduly (pořadí = pořadí v záznamu) ───────────────────────────────────────
 

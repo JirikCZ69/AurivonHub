@@ -42,7 +42,7 @@ function LoginForm() {
       if (!res.ok) throw new Error(data.error || 'Přihlášení selhalo.');
       const next = params.get('next');
       // Jen interní cesty — žádné přesměrování na cizí doménu.
-      router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
+      router.replace(next && /^\/(?![/\\])[!-~]*$/.test(next) ? next : '/dashboard');
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Přihlášení selhalo.');

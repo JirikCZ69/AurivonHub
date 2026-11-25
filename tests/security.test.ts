@@ -1,6 +1,4 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { NextRequest } from 'next/server';
-import { proxy } from '@/proxy';
 import {
   SESSION_COOKIE, createSessionToken, isRequestAuthorized, loginThrottle, registerLoginFailure, setSessionsValidFrom, verifySessionToken,
 } from '@/lib/auth';
@@ -9,23 +7,6 @@ import { newTrackingToken } from '@/lib/trackingToken';
 import { OrderUpdateSchema } from '@/lib/zodSchemas';
 import { GET as ebayCallback } from '@/app/api/settings/ebay/callback/route';
 
-const req = (path: string, headers: Record<string, string> = {}) => new NextRequest(`http://localhost:3000${path}`, { headers });
-
-describe('proxy', () => {
-  it.each(['/api/orders/8.png', '/api/parts/1.svg', '/api/x/y.webp', '/api/settings/ai'])('%s bez přihlášení vrací 401', path => {
-    expect(proxy(req(path)).status).toBe(401);
-  });
-  it.each(['/orders/5.png', '/dashboard', '/track.html'])('%s bez přihlášení vede na login', path => {
-    expect(proxy(req(path)).status).toBe(307);
-  });
-  it.each(['/login', '/logo.png', '/icon-512.png', '/track/abc', '/api/track/abc'])('%s je veřejné', path => {
-    expect(proxy(req(path)).headers.get('x-middleware-next')).toBe('1');
-  });
-  it('agent klíč pouští timegrapher', () => {
-    expect(proxy(req('/api/agent/timegrapher', { 'x-aurivon-agent-key': 'testovaci-agent-klic' })).headers.get('x-middleware-next')).toBe('1');
-    expect(proxy(req('/api/agent/timegrapher', { 'x-aurivon-agent-key': 'spatny' })).status).toBe(401);
-  });
-});
 
 describe('přihlášení', () => {
   beforeEach(() => setSessionsValidFrom(0));

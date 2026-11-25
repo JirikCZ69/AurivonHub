@@ -1,50 +1,42 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { AGENT_KEY_HEADER, SESSION_COOKIE, verifyAgentKey, verifySessionToken } from '@/lib/auth';
+import { isCrossSiteWrite, isPrivateRequest, publicTarget } from '@/lib/publicGate.mjs';
 
 /**
- * Brána celé aplikace. Bez platné session (nebo agent klíče pro skripty na PC)
- * se dovnitř nedostane žádná stránka ani API — Hub běží na 0.0.0.0 a je vidět v LAN/Tailscale.
+ * Brána celé aplikace (druhá vrstva; první je scripts/hub-server.mjs před Next.js).
  *
- * Veřejné zůstává jen:
- *  - přihlášení (/login, /api/auth/*),
- *  - klientský portál (/track/<token>, /api/track/<token>[/protocol]) chráněný 128bit tokenem,
- *  - fotky zakázek (/uploads/*) — portál je zobrazuje; názvy souborů jsou náhodné,
- *  - podepsané časově omezené odkazy na videa pro Meta (/api/media/public/*),
- *  - statické soubory PWA.
+ *  1. Požadavek z internetu (tunel, Funnel, cizí Host) smí jen na přesný seznam v lib/publicGate.mjs, jinak 404.
+ *  2. Z tohoto PC a z Tailscale je bez přihlášení (nebo klíče skriptů) dostupné jen:
+ *     přihlášení, zákaznická stránka /track, podepsané odkazy pro Instagram a eBay a ikony.
  */
-const PUBLIC_PREFIXES = [
-  '/login', '/api/auth/', '/track/', '/api/track/', '/uploads/',
-  '/api/media/public/', // podepsané odkazy pro Meta Graph API (HMAC + expirace ověřuje route)
-];
-const PUBLIC_FILES = new Set([
-  '/manifest.json', 
-  '/apple-touch-icon.png', 
-  '/favicon.ico', 
-  '/icon.png', 
-  '/apple-icon.png', 
-  '/logo.webp', 
-  '/logo.png',
-  '/favicon-16.webp', 
-  '/favicon-32.webp', 
-  '/favicon-48.webp', 
-  '/favicon-180.webp',
-  '/favicon-32.png'
-]);
+const PUBLIC_PATHS = new Set(['/login', '/api/auth/login', '/api/auth/logout']);
+const PUBLIC_PREFIXES = ['/track/', '/api/track/', '/api/media/public/'];
+const PUBLIC_FILES = new Set(['/manifest.json', '/robots.txt', '/logo.webp', '/logo.png']);
 
 function isPublic(pathname: string): boolean {
-  if (PUBLIC_FILES.has(pathname)) return true;
-  // Jen soubory přímo v kořeni webu: přípona v cestě nesmí odemknout API ani stránky (/api/orders/5.png).
-  if (/^\/[\w-]+\.(ico|png|webp|svg)$/.test(pathname)) return true;
-  return PUBLIC_PREFIXES.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p));
+  if (PUBLIC_PATHS.has(pathname) || PUBLIC_FILES.has(pathname)) return true;
+  // Jen ikony přímo v kořeni: přípona v cestě nesmí odemknout API ani stránky (/api/orders/5.png).
+  if (/^\/(?:favicon|icon|apple-icon|apple-touch-icon)[\w-]*\.(?:ico|png|webp)$/.test(pathname)) return true;
+  return PUBLIC_PREFIXES.some(p => pathname.startsWith(p));
 }
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  const headers = Object.fromEntries(request.headers);
+  if (!isPrivateRequest(headers)) {
+    const raw = new URL(request.url);
+    return publicTarget(request.method, raw.pathname + raw.search)
+      ? NextResponse.next()
+      : new NextResponse('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
+
+  if (isCrossSiteWrite(request.method, headers)) return NextResponse.json({ error: 'Požadavek z cizí stránky odmítnut' }, { status: 403 });
+
   if (isPublic(pathname)) return NextResponse.next();
 
-  const session = verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
-  if (session || verifyAgentKey(request.headers.get(AGENT_KEY_HEADER))) {
+  if (verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value) || verifyAgentKey(request.headers.get(AGENT_KEY_HEADER))) {
     return NextResponse.next();
   }
 
@@ -58,9 +50,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Mimo proxy:
-  //  - statické buildy a optimalizované obrázky,
+  // Mimo proxy jen:
+  //  - statické buildy,
   //  - upload routy: proxy bufferuje tělo jen do 10 MB a zbytek TIŠE zahodí (videa z iPhonu by
   //    se uložila useknutá). Tyto routy si přihlášení ověřují samy (isRequestAuthorized).
-  matcher: ['/((?!_next/static|_next/image|api/drop/upload|api/recordings/upload|api/orders/[^/]+/photos).*)'],
+  matcher: ['/((?!_next/static/|api/drop/upload$|api/recordings/upload/[^/]+$|api/orders/[^/]+/photos$).*)'],
 };

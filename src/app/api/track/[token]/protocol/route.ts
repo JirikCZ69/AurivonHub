@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { buildProtocolHtml, parseProtocolLang } from '@/lib/protocol';
+import { trackPhotos } from '@/lib/trackingToken';
 import { clientIp, rateLimit } from '@/lib/offers';
 import { normalizeOrderState } from '@/lib/orderStates';
 import { aiVocative, withCustomerTexts } from '@/lib/customerTexts';
@@ -17,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const order = await prisma.zakazka.findUnique({
     where: { trackingToken: token },
     include: { zakaznik: true, dily: { include: { dil: true } }, nabidky: { where: { stav: 'SCHVALENO' }, orderBy: { verze: 'desc' }, take: 1 },
-      fotky: { orderBy: { orderIndex: 'asc' }, select: { url_cesta: true, typ: true, orderIndex: true } }, zaznamy: { select: { nazev: true } } },
+      fotky: { orderBy: { orderIndex: 'asc' }, select: { id: true, url_cesta: true, typ: true, orderIndex: true } }, zaznamy: { select: { nazev: true } } },
   });
   if (!order || order.typ_zakazky === 'Flip' || order.zakaznik?.jmeno === 'Interní Flip') {
     return new NextResponse('Protokol zatím není k dispozici', { status: 404 });
@@ -29,9 +30,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
 
   // Texty opravené AI (diakritika, oslovení v 5. pádě); bez nich originál.
-  const shown = { ...withCustomerTexts(order), osloveni: aiVocative(order) };
+  const shown = { ...withCustomerTexts(order), fotky: trackPhotos(token, order.fotky), osloveni: aiVocative(order) };
   const lang = parseProtocolLang(new URL(request.url).searchParams.get('lang'));
   return new NextResponse(buildProtocolHtml(shown, lang), {
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' },
   });
 }

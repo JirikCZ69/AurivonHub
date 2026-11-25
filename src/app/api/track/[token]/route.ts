@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { normalizeOrderState, ORDER_STATE_LABEL, TRACK_STEP } from '@/lib/orderStates';
 import { parseTimegrapher } from '@/lib/protocol';
 import { clientIp, publicOffer, rateLimit } from '@/lib/offers';
+import { trackPhotos } from '@/lib/trackingToken';
 import { greetingName, withCustomerTexts } from '@/lib/customerTexts';
 
 const TOKEN_RE = /^[a-f0-9]{16,64}$/;
@@ -22,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       where: { trackingToken: token },
       include: {
         zakaznik: { select: { jmeno: true } },
-        fotky: { orderBy: { orderIndex: 'asc' }, select: { url_cesta: true, typ: true, orderIndex: true } },
+        fotky: { orderBy: { orderIndex: 'asc' }, select: { id: true, url_cesta: true, typ: true, orderIndex: true } },
       },
     });
     if (!stored || stored.typ_zakazky === 'Flip' || stored.zakaznik?.jmeno === 'Interní Flip') {
@@ -50,8 +51,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       brand: order.znacka,
       model: order.model || '',
       caliber: order.kalibr,
-      caseMaterial: order.material_pouzdra,
-      serialNumber: order.serial_number,
       customerName,
       greeting,
       status: state ? ORDER_STATE_LABEL[state] : order.stav,
@@ -59,14 +58,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       receivedAt: order.prijato_kdy,
       completedAt: order.dokonceno_kdy,
       deadline: order.deadline,
-      photos: order.fotky,
+      photos: trackPhotos(token, order.fotky),
       timegrapher: readings.length
         ? { rate: mean('d'), amplitude: mean('a'), beatError: mean('b'), positionsCount: readings.length }
         : null,
       hasProtocol: completed,
       protocolUrl: completed ? `/api/track/${token}/protocol` : null,
       offer: await publicOffer(order.id),
-    }, { headers: { 'Cache-Control': 'no-store' } });
+    }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
   } catch (error) {
     console.error('Tracking API error:', error);
     return NextResponse.json({ error: 'Chyba serveru' }, { status: 500 });
