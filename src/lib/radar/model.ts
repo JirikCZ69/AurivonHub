@@ -9,7 +9,7 @@
  */
 import { fold, movementFromText } from '@/lib/radar/normalize';
 
-export type Druh = 'HODINKY' | 'DAMSKE' | 'DETSKE' | 'KONVOLUT' | 'DIL' | 'NEKOMPLETNI';
+export type Druh = 'HODINKY' | 'DAMSKE' | 'DETSKE' | 'KAPESNI' | 'KONVOLUT' | 'DIL' | 'NEKOMPLETNI';
 export type Model = {
   znacka: string | null;     // kanonická značka (malými písmeny), null = nepoznáno
   rada: string | null;       // řada / přezdívka (prim: sport, televize…; seiko: 5, sportsmatic…)
@@ -189,6 +189,8 @@ function seikoModel(t: string): { rada: string | null; kalibr: string | null; qu
 const LOT = / (konvolut|konvult|lot of|lot|sada|sbirka hodinek|bundle|konvolut hodinek|\d+ ?ks|\d+ ?kusu|\d+ ?x hodinky|\d+ hodinek|[2-9]\d? (?:\w+ ){0,3}watches|\w*uhren) /;
 const LADIES = / (damske|damsky|damska|damen\w*|ladies|lady|womens|women|woman|womans|zenske|zensky) /;
 const KIDS = / (detske|detsky|chlapecke|chlapecky|divci|kinder|kinderuhr|boys|childrens) /;
+// Kapesní hodinky mají jiný trh a ceny — do srovnání s náramkovými nepatří (nález z prodaných kusů 2026-12-01).
+const POCKET = / (kapesni|kapesak\w*|klickov\w*|cibule|pocket|taschenuhr\w*|savonette|lepine) /;
 const PART = / (strojek|strojky|stroj|stroje|hodinovy stroj|hodinove stroje|cifernik|ciferniky|pouzdro|pouzdra|reminek|naramek|sklicko|korunka|rucicky|movement|uhrwerk|zifferblatt|gehause|dial|case|strap|bezel|rotor|armband|uhrenarmband|band|bander|armbander|bracelet) /;
 const WATCH = / (hodinky|hodinek|hodinkach|naramkove|naramkac\w*|watch|watches|uhr|armbanduhr|herrenuhr|montre|orologio) /;
 
@@ -204,6 +206,7 @@ export function druhOf(title: string): Druh {
   if (PART.test(t) && !WATCH.test(t)) return 'DIL';
   // „28 mm (měřeno bez korunky)" je údaj o rozměru, ne chybějící díl.
   if (INCOMPLETE.test(t.replace(/ (mm|mereno|merene|merena|prumer\w*|sirk\w*)( \w+){0,2} bez korunky /g, ' '))) return 'NEKOMPLETNI';
+  if (POCKET.test(t)) return 'KAPESNI';
   if (LADIES.test(t)) return 'DAMSKE';
   if (KIDS.test(t)) return 'DETSKE';
   return 'HODINKY';

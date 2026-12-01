@@ -74,6 +74,9 @@ describe('druh kusu', () => {
     expect(druhOf('Seiko Edelstahl Uhrenarmband/Band (Endstücke fehlen) für Teile')).toBe('DIL');
     expect(druhOf('Strojek Prim kal. 66')).toBe('DIL');
     expect(druhOf('Rare Vintage Woman Seiko Silver Watch Japan')).toBe('DAMSKE');
+    expect(druhOf('ETERNA KAPESNÍ HODINKY')).toBe('KAPESNI');
+    expect(druhOf('STŘÍBRNÉ KLÍČKOVKY')).toBe('KAPESNI');
+    expect(druhOf('Antique Pocket Watch Omega')).toBe('KAPESNI');
     expect(druhOf('OHNE GEHÄUSEBODEN FUNKTIONIERT NICHT FÜR TEILE SEIKO ACTUS')).toBe('NEKOMPLETNI');
     expect(druhOf('Nabízím starožitné náramkové hodinky Lenco. Chybí ručičky')).toBe('NEKOMPLETNI');
     expect(druhOf('Seiko Le Grand Sport 6G28 Watch Parts Repair No Crown')).toBe('NEKOMPLETNI');
@@ -223,7 +226,7 @@ describe('verdikt', () => {
   });
 
   it('konvolut, díl, dámské, nekompletní → MIMO; bez značky / bez dat → MALO_DAT', () => {
-    for (const druh of ['KONVOLUT', 'DIL', 'DAMSKE', 'DETSKE', 'NEKOMPLETNI'] as const) expect(valuate(cand({ druh }), data(), A, NOW).verdikt).toBe('MIMO');
+    for (const druh of ['KONVOLUT', 'DIL', 'DAMSKE', 'DETSKE', 'KAPESNI', 'NEKOMPLETNI'] as const) expect(valuate(cand({ druh }), data(), A, NOW).verdikt).toBe('MIMO');
     expect(valuate(cand({ znacka: null }), data(), A, NOW).verdikt).toBe('MALO_DAT');
     expect(valuate(cand({ znacka: 'doxa' }), data(), A, NOW).verdikt).toBe('MALO_DAT');
   });

@@ -8,6 +8,7 @@ import {
   Watch,
   Boxes,
   TrendingUp,
+  Radar,
   LogOut,
   Smartphone,
   Video,
@@ -33,6 +34,7 @@ export function Sidebar() {
     { name: 'iPhone Drop', href: '/drop', icon: Smartphone, mobileOnly: true },
     { name: 'Studio', href: '/studio', icon: Video },
     { name: 'IG Návrhy', href: '/media', icon: InstagramIcon },
+    { name: 'Radar', href: '/radar', icon: Radar },
     { name: 'Profit AI', href: '/market', icon: TrendingUp },
   ];
 

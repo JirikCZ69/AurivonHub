@@ -191,6 +191,7 @@ export function valuate(k: Candidate, data: { sold: Comp[]; asks: Comp[]; buys: 
   if (k.druh === 'DIL') return empty('MIMO', 'samotný díl, ne celé hodinky');
   if (k.druh === 'NEKOMPLETNI') return empty('MIMO', 'podle názvu chybí podstatný díl');
   if (k.druh === 'DAMSKE' || k.druh === 'DETSKE') return empty('MIMO', k.druh === 'DAMSKE' ? 'dámské hodinky' : 'dětské hodinky');
+  if (k.druh === 'KAPESNI') return empty('MIMO', 'kapesní hodinky');
   if (!k.znacka) return empty('MALO_DAT', 'značka nepoznána');
 
   // Konečná cena: aukce → max(aktuální příhoz, medián prodaných nefunkčních); Kup teď → cena.
@@ -223,7 +224,7 @@ export function valuate(k: Candidate, data: { sold: Comp[]; asks: Comp[]; buys: 
   const unknownEnd = auction && !konecnaZnama;
   let verdikt: Verdikt, duvod: string | null = null;
   if (nakup > a.limitCzk) verdikt = 'NAD_LIMIT';
-  else if (unknownEnd) { verdikt = maxPrihoz! > itemNow ? 'VYHODNE' : 'NEVYHODNE'; duvod = `konečná cena aukce neznámá — přihazuj nejvýš do ${maxPrihoz} Kč`; }
+  else if (unknownEnd) { verdikt = maxPrihoz! > itemNow ? 'VYHODNE' : 'NEVYHODNE'; duvod = `konečná cena aukce neznámá — přihazuj nejvýš do ${maxPrihoz!.toLocaleString('cs-CZ')} Kč`; }
   else if (ziskNizky >= a.cilZisk) verdikt = 'VYHODNE';
   else if (ziskNizky >= 0) verdikt = 'NA_HRANE';
   else verdikt = 'NEVYHODNE';

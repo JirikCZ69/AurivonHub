@@ -13,7 +13,7 @@
  * Výpadek jednoho zdroje nezastaví druhý ani Hub; stav zdroje je v RadarBeh (UI: „Aukro nedostupné").
  */
 import prisma from '@/lib/prisma';
-import { getSetting } from '@/lib/settings';
+import { getSetting, setSetting } from '@/lib/settings';
 import { eurRate } from '@/lib/cnb';
 import { browseSearch } from '@/lib/ebay';
 import { AukroUnavailable, aukroDetail, aukroSearchPage } from '@/lib/radar/aukroClient';
@@ -21,7 +21,7 @@ import {
   aukroBuyerFee, aukroCondition, aukroImages, aukroMovement, aukroOutcome, aukroShipping, fromAukroSearch, fromEbay, withCzk,
   type AukroDetail, type AukroSekce, type EbayItem, type RadarVstup,
 } from '@/lib/radar/normalize';
-import { radarAccuracy, radarValuate } from '@/lib/radar/valuate';
+import { radarAccuracy, radarAssumptions, radarValuate } from '@/lib/radar/valuate';
 
 export const RADAR_KEYS = { limit: 'radar_limit_czk', brands: 'radar_znacky' } as const;
 const DEFAULT_LIMIT = 3000;
@@ -43,6 +43,12 @@ export async function radarConfig(): Promise<RadarConfig> {
   let brands = DEFAULT_BRANDS;
   try { const b = JSON.parse(await getSetting(RADAR_KEYS.brands, '')); if (Array.isArray(b) && b.every(x => typeof x === 'string')) brands = b; } catch { /* výchozí */ }
   return { limitCzk: Number.isFinite(limit) && limit > 0 ? limit : DEFAULT_LIMIT, brands };
+}
+
+/** Uloží nastavení z UI (hodnoty už ověřené v API). */
+export async function setRadarConfig(c: { limitCzk?: number; brands?: string[] }) {
+  if (c.limitCzk != null) await setSetting(RADAR_KEYS.limit, String(c.limitCzk));
+  if (c.brands) await setSetting(RADAR_KEYS.brands, JSON.stringify(c.brands));
 }
 
 const g = globalThis as unknown as { __aurivonRadar?: { busy: boolean } };
@@ -405,18 +411,20 @@ export async function radarStatus() {
     radarAccuracy(),
   ]);
   return {
-    busy: radarBusy(), config: cfg, zdroje,
+    busy: radarBusy(), config: cfg, predpoklady: await radarAssumptions(cfg.limitCzk), zdroje,
     verdikty: Object.fromEntries(verdikty.map(v => [v.verdikt ?? 'NEOCENENO', v._count._all])),
     presnost,
     pocty: {
       aktivni: count(r => r.stav === 'AKTIVNI'),
-      kandidati: count(r => r.stav === 'AKTIVNI' && (r.stav_kod === 'NEFUNKCNI' || r.stav_kod === 'POSKOZENO')),
+      kandidati: count(r => r.stav === 'AKTIVNI' && r.stav_kod === 'NEFUNKCNI'),
       prodano: count(r => r.stav === 'PRODANO'),
       prodano_funkcni: count(r => r.stav === 'PRODANO' && ['POUZITE', 'OPRAVENE', 'ZANOVNI'].includes(r.stav_kod)),
       prodano_nefunkcni: count(r => r.stav === 'PRODANO' && r.stav_kod === 'NEFUNKCNI'),
       neprodano: count(r => r.stav === 'NEPRODANO'),
       zmizelo: count(r => r.stav === 'ZMIZELO'),
       ceka_na_vysledek: await prisma.radarNabidka.count({ where: { stav: 'AKTIVNI', kontrola_po: { lte: new Date() } } }),
+      // Prodané kusy, ze kterých radar počítá (celé náramkové hodinky, funkční i nefunkční) = záložka „Prodané (srovnání)".
+      srovnani: await prisma.radarNabidka.count({ where: { stav: 'PRODANO', druh: 'HODINKY', konecna_cena_czk: { gt: 0 }, stav_kod: { in: ['POUZITE', 'OPRAVENE', 'ZANOVNI', 'NEFUNKCNI'] } } }),
     },
   };
 }
