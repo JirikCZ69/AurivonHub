@@ -1,0 +1,892 @@
+{
+"itemId": 7141500317,
+"id": 7141500317,
+"state": "ENDED",
+"itemType": "BIDDING",
+"itemArchived": false,
+"soldQuantity": 1,
+"startingQuantity": 1,
+"quantity": 0,
+"biddersCount": 5,
+"watchingUserCount": 14,
+"price": {
+"amount": 281.0,
+"currency": "CZK"
+},
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"buyNowActive": false,
+"startingTime": "2026-11-15T21:40:01.625+01:00",
+"endingTime": "2026-11-25T21:40:00+01:00",
+"descriptionStripped": "Viz.foto.",
+"attributes": [
+{
+"attributeId": 8820,
+"attributeKey": "3",
+"attributeLandingPage": false,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeSeoUrl": "4-6-dni",
+"attributeValue": "4-6 dní",
+"position": 0
+}
+],
+"images": {
+"small": [
+{
+"position": 0,
+"url": "https://cdn.aukro.cz/images/sk1794672120740/73x73/anglie-mala-polni-ii-sv-valka-pekny-stav-308633606.jpeg",
+"thumbnailState": "ALL"
+},
+{
+"position": 1,
+"url": "https://cdn.aukro.cz/images/sk1794672129007/73x73/anglie-mala-polni-ii-sv-valka-pekny-stav-308633614.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 2,
+"url": "https://cdn.aukro.cz/images/sk1794672139000/73x73/anglie-mala-polni-ii-sv-valka-pekny-stav-308633635.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 3,
+"url": "https://cdn.aukro.cz/images/sk1794672151109/73x73/anglie-mala-polni-ii-sv-valka-pekny-stav-308633648.jpeg",
+"thumbnailState": "BASIC"
+}
+],
+"medium_preview": [
+{
+"position": 0,
+"url": "https://cdn.aukro.cz/images/sk1794672120740/thumbnail/anglie-mala-polni-ii-sv-valka-pekny-stav-308633606.jpeg",
+"thumbnailState": "ALL"
+},
+{
+"position": 1,
+"url": "https://cdn.aukro.cz/images/sk1794672129007/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633614.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 2,
+"url": "https://cdn.aukro.cz/images/sk1794672139000/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633635.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 3,
+"url": "https://cdn.aukro.cz/images/sk1794672151109/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633648.jpeg",
+"thumbnailState": "BASIC"
+}
+],
+"original": [
+{
+"position": 0,
+"url": "https://cdn.aukro.cz/images/sk1794672120740/anglie-mala-polni-ii-sv-valka-pekny-stav-308633606.jpeg",
+"thumbnailState": "ALL"
+},
+{
+"position": 1,
+"url": "https://cdn.aukro.cz/images/sk1794672129007/anglie-mala-polni-ii-sv-valka-pekny-stav-308633614.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 2,
+"url": "https://cdn.aukro.cz/images/sk1794672139000/anglie-mala-polni-ii-sv-valka-pekny-stav-308633635.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 3,
+"url": "https://cdn.aukro.cz/images/sk1794672151109/anglie-mala-polni-ii-sv-valka-pekny-stav-308633648.jpeg",
+"thumbnailState": "BASIC"
+}
+],
+"medium": [
+{
+"position": 0,
+"url": "https://cdn.aukro.cz/images/sk1794672120740/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633606.jpeg",
+"thumbnailState": "ALL"
+},
+{
+"position": 1,
+"url": "https://cdn.aukro.cz/images/sk1794672129007/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633614.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 2,
+"url": "https://cdn.aukro.cz/images/sk1794672139000/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633635.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 3,
+"url": "https://cdn.aukro.cz/images/sk1794672151109/400x300/anglie-mala-polni-ii-sv-valka-pekny-stav-308633648.jpeg",
+"thumbnailState": "BASIC"
+}
+],
+"large": [
+{
+"position": 0,
+"url": "https://cdn.aukro.cz/images/sk1794672120740/730x548/anglie-mala-polni-ii-sv-valka-pekny-stav-308633606.jpeg",
+"thumbnailState": "ALL"
+},
+{
+"position": 1,
+"url": "https://cdn.aukro.cz/images/sk1794672129007/730x548/anglie-mala-polni-ii-sv-valka-pekny-stav-308633614.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 2,
+"url": "https://cdn.aukro.cz/images/sk1794672139000/730x548/anglie-mala-polni-ii-sv-valka-pekny-stav-308633635.jpeg",
+"thumbnailState": "BASIC"
+},
+{
+"position": 3,
+"url": "https://cdn.aukro.cz/images/sk1794672151109/730x548/anglie-mala-polni-ii-sv-valka-pekny-stav-308633648.jpeg",
+"thumbnailState": "BASIC"
+}
+]
+},
+"shippingOptions": [
+{
+"aukroShipping": false,
+"firstPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/personal_take_over.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": true,
+"shippingMethodCode": "PERSONAL_TAKEOVER_ADVANCED_PAYMENT",
+"shippingMethodId": 12,
+"shippingMethodName": "Osobní převzetí po platbě předem",
+"shippingServiceCode": "PERSONAL_TAKEOVER_ADVANCED_PAYMENT",
+"shippingServiceName": "Osobní převzetí",
+"shippingServicePosition": 99,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "CZ",
+"firstPackagePrice": {
+"amount": 69,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/balikovna.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "CESKA_POSTA",
+"shippingMethodCode": "AUKRO_BALIKOVNA",
+"shippingMethodId": 27,
+"shippingMethodName": "Balíkovna přes Aukro na výdejní místo",
+"shippingServiceCode": "AUKRO_BALIKOVNA",
+"shippingServiceName": "Balíkovna",
+"shippingServicePosition": 10,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "CZ",
+"firstPackagePrice": {
+"amount": 77,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA",
+"shippingMethodId": 26,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "CZ",
+"firstPackagePrice": {
+"amount": 79,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_VM_CZ_CZ",
+"shippingMethodId": 43,
+"shippingMethodName": "PPL přes Aukro na výdejní místo",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "SK",
+"firstPackagePrice": {
+"amount": 87,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_SK",
+"shippingMethodId": 31,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo SK",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "HU",
+"firstPackagePrice": {
+"amount": 99,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_HU",
+"shippingMethodId": 57,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo HU",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "CZ",
+"firstPackagePrice": {
+"amount": 105,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/balikovna.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "CESKA_POSTA",
+"shippingMethodCode": "AUKRO_BALIKOVNA_ADDRESS",
+"shippingMethodId": 41,
+"shippingMethodName": "Balíkovna přes Aukro na adresu",
+"shippingServiceCode": "AUKRO_BALIKOVNA",
+"shippingServiceName": "Balíkovna",
+"shippingServicePosition": 10,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "CZ",
+"firstPackagePrice": {
+"amount": 107,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_ADDRESS",
+"shippingMethodId": 25,
+"shippingMethodName": "Zásilkovna přes Aukro na adresu",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "CZ",
+"firstPackagePrice": {
+"amount": 109,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_CZ",
+"shippingMethodId": 45,
+"shippingMethodName": "PPL přes Aukro na adresu",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "SK",
+"firstPackagePrice": {
+"amount": 119,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_VM_CZ_SK",
+"shippingMethodId": 44,
+"shippingMethodName": "PPL přes Aukro na výdejní místo SK",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "RO",
+"firstPackagePrice": {
+"amount": 125,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_RO",
+"shippingMethodId": 251,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo RO",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "BG",
+"firstPackagePrice": {
+"amount": 129,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_BG",
+"shippingMethodId": 252,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo BG",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "HR",
+"firstPackagePrice": {
+"amount": 129,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_HR",
+"shippingMethodId": 124,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo HR",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "PL",
+"firstPackagePrice": {
+"amount": 129,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_VM_CZ_PL",
+"shippingMethodId": 144,
+"shippingMethodName": "PPL přes Aukro na výdejní místo PL",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "SK",
+"firstPackagePrice": {
+"amount": 132,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_ADDRESS_CZ_SK",
+"shippingMethodId": 28,
+"shippingMethodName": "Zásilkovna přes Aukro na adresu SK",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "SI",
+"firstPackagePrice": {
+"amount": 139,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_SI",
+"shippingMethodId": 125,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo SI",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "PL",
+"firstPackagePrice": {
+"amount": 139,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_PL",
+"shippingMethodId": 142,
+"shippingMethodName": "PPL přes Aukro na adresu PL",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "SK",
+"firstPackagePrice": {
+"amount": 155,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_SK",
+"shippingMethodId": 46,
+"shippingMethodName": "PPL přes Aukro na adresu SK",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "PL",
+"firstPackagePrice": {
+"amount": 159,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_CZ_PL",
+"shippingMethodId": 145,
+"shippingMethodName": "Zásilkovna přes Aukro na výdejní místo PL",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "DE",
+"firstPackagePrice": {
+"amount": 159,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_VM_CZ_DE",
+"shippingMethodId": 143,
+"shippingMethodName": "PPL přes Aukro na výdejní místo DE",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "DE",
+"firstPackagePrice": {
+"amount": 169,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_DE",
+"shippingMethodId": 139,
+"shippingMethodName": "PPL přes Aukro na adresu DE",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "HU",
+"firstPackagePrice": {
+"amount": 169,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_HU",
+"shippingMethodId": 140,
+"shippingMethodName": "PPL přes Aukro na adresu HU",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "RO",
+"firstPackagePrice": {
+"amount": 189,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_ADDRESS_CZ_RO",
+"shippingMethodId": 253,
+"shippingMethodName": "Zásilkovna přes Aukro na adresu RO",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "AT",
+"firstPackagePrice": {
+"amount": 189,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_AT",
+"shippingMethodId": 138,
+"shippingMethodName": "PPL přes Aukro na adresu AT",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "BG",
+"firstPackagePrice": {
+"amount": 209,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_ADDRESS_CZ_BG",
+"shippingMethodId": 254,
+"shippingMethodName": "Zásilkovna přes Aukro na adresu BG",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "DE",
+"firstPackagePrice": {
+"amount": 249,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_ADDRESS_CZ_DE",
+"shippingMethodId": 134,
+"shippingMethodName": "Zásilkovna přes Aukro na adresu DE",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "AT",
+"firstPackagePrice": {
+"amount": 249,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/zasilkovna_logo.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "ZASILKOVNA",
+"shippingMethodCode": "AUKRO_ZASILKOVNA_ADDRESS_CZ_AT",
+"shippingMethodId": 135,
+"shippingMethodName": "Zásilkovna přes Aukro na adresu AT",
+"shippingServiceCode": "AUKRO_ZASILKOVNA",
+"shippingServiceName": "Zásilkovna",
+"shippingServicePosition": 31,
+"traceable": true
+},
+{
+"aukroShipping": true,
+"countryFrom": "CZ",
+"countryTo": "SI",
+"firstPackagePrice": {
+"amount": 269,
+"currency": "CZK"
+},
+"freeOfCharge": false,
+"iconUrl": "https://f.aukro.cz/static-images/emails/ppl.png",
+"nextPackagePrice": {
+"amount": 0,
+"currency": "CZK"
+},
+"packageQuantity": 99,
+"paymentBefore": true,
+"personalPickup": false,
+"shippingCarrierCode": "PPL",
+"shippingMethodCode": "AUKRO_PPL_ADDRESS_CZ_SI",
+"shippingMethodId": 141,
+"shippingMethodName": "PPL přes Aukro na adresu SI",
+"shippingServiceCode": "AUKRO_PPL",
+"shippingServiceName": "PPL přes Aukro",
+"shippingServicePosition": 41,
+"traceable": true
+}
+],
+"buyerProtectionFeeInfo": {
+"chargeOnDealRatePercents": 5.0,
+"actualFixedPrice": {
+"amount": 5.0,
+"currency": "CZK"
+},
+"actualPriceLimit": {
+"amount": 500.0,
+"currency": "CZK"
+}
+},
+"seller": {
+"showName": "ludekad",
+"rating": 2718,
+"positiveFeedbackPercentage": 0.9967,
+"feedbackUniqueUserCount": 2723,
+"registrationDomain": "CZ"
+}
+}

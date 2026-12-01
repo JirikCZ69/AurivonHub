@@ -573,21 +573,29 @@ export async function applicationToken(): Promise<string> {
 
 export type BrowseItem = {
   itemId: string; legacyItemId?: string; title: string; itemWebUrl: string;
-  price?: { value: string; currency: string }; condition?: string; seller?: { username?: string };
+  price?: { value: string; currency: string }; condition?: string; conditionId?: string;
+  seller?: { username?: string; feedbackScore?: number; feedbackPercentage?: string };
   itemLocation?: { country?: string };
-  buyingOptions?: string[]; currentBidPrice?: { value: string; currency: string };
-  shippingOptions?: { shippingCost?: { value: string; currency: string } }[];
-  image?: { imageUrl?: string };
+  buyingOptions?: string[]; currentBidPrice?: { value: string; currency: string }; bidCount?: number;
+  shippingOptions?: { shippingCostType?: string; shippingCost?: { value: string; currency: string } }[];
+  image?: { imageUrl?: string }; additionalImages?: { imageUrl?: string }[];
+  itemEndDate?: string; itemCreationDate?: string; shortDescription?: string;
 };
 
-/** item_summary/search — vrací inzerované (ne prodejní) ceny. */
-export async function browseSearch(q: string, opts: { marketplace?: string; categoryId?: string; limit?: number; filter?: string } = {}) {
+/**
+ * item_summary/search — vrací inzerované (ne prodejní) ceny.
+ * `deliveryCountry` = poštovné se spočítá pro doručení do této země (hlavička X-EBAY-C-ENDUSERCTX).
+ */
+export async function browseSearch(q: string, opts: { marketplace?: string; categoryId?: string; limit?: number; offset?: number; filter?: string; deliveryCountry?: string } = {}) {
   const params = new URLSearchParams({
     q, category_ids: opts.categoryId || '31387', limit: String(opts.limit ?? 100),
     filter: opts.filter ?? 'conditions:{USED},buyingOptions:{FIXED_PRICE|AUCTION}',
   });
+  if (opts.offset) params.set('offset', String(opts.offset));
+  const headers: Record<string, string> = { Authorization: `Bearer ${await applicationToken()}`, 'X-EBAY-C-MARKETPLACE-ID': opts.marketplace || 'EBAY_DE', 'Accept-Language': 'de-DE' };
+  if (opts.deliveryCountry) headers['X-EBAY-C-ENDUSERCTX'] = `contextualLocation=country%3D${encodeURIComponent(opts.deliveryCountry)}`;
   const res = await fetch(`${apiBase()}/buy/browse/v1/item_summary/search?${params}`, {
-    headers: { Authorization: `Bearer ${await applicationToken()}`, 'X-EBAY-C-MARKETPLACE-ID': opts.marketplace || 'EBAY_DE', 'Accept-Language': 'de-DE' },
+    headers,
     signal: AbortSignal.timeout(20_000),
   });
   const data = await res.json().catch(() => ({})) as { total?: number; itemSummaries?: BrowseItem[]; errors?: { message?: string }[] };

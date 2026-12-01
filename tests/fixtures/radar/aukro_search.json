@@ -1,0 +1,5165 @@
+{
+"hodinky": [
+{
+"itemId": 7140176334,
+"itemName": "Náramkové hodinky dámské 6",
+"seoUrl": "naramkove-hodinky-damske-6",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-29T20:35:02+01:00",
+"endingTime": "2026-12-04T20:34:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 90.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 167,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1793799662764/thumbnail/naramkove-hodinky-damske-6-306275987.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "solmann",
+"rating": 3436,
+"positiveFeedbackPercentage": 0.9906,
+"feedbackUniqueUserCount": 3467,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7140176397,
+"itemName": "Náramkové hodinky dámské 7",
+"seoUrl": "naramkove-hodinky-damske-7",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-29T20:36:02+01:00",
+"endingTime": "2026-12-04T20:35:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 90.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 167,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1793799718505/thumbnail/naramkove-hodinky-damske-7-306276064.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "solmann",
+"rating": 3436,
+"positiveFeedbackPercentage": 0.9906,
+"feedbackUniqueUserCount": 3467,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7140970823,
+"itemName": "Pánské hodinky Armani Exchange – k opravě / na díly",
+"seoUrl": "panske-hodinky-armani-exchange-k-oprave-na-dily",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-10T08:56:00.77+01:00",
+"endingTime": "2026-12-10T08:55:24+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 889.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 889.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 968,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Armani",
+"attributeValueId": 8,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1794297375328/thumbnail/panske-hodinky-armani-exchange-k-oprave-na-dily-307635188.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Lh128",
+"rating": 76,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 76,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7141108361,
+"itemName": "5 dřevěných hodinek HOLZKERN Premium (vadné strojky) hodinky",
+"seoUrl": "5-drevenych-hodinek-holzkern-premium-vadne-strojky-hodinky",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-11T10:19:01.119+01:00",
+"endingTime": "2026-12-11T10:18:56+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 2499.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 2499.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 2576,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1794388646536/thumbnail/5-drevenych-hodinek-holzkern-premium-vadne-strojky-hodinky-307982740.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "robozne",
+"rating": 13,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 13,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7129472107,
+"itemName": "Damské hodinky Orstar Quartz",
+"seoUrl": "damske-hodinky-orstar-quartz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-30T09:44:01+01:00",
+"endingTime": "2026-12-07T09:42:27+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 199.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 264,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1778000223814/thumbnail/damske-hodinky-orstar-quartz-272265970.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vasilxxx",
+"rating": 151,
+"positiveFeedbackPercentage": 0.9934999999999999,
+"feedbackUniqueUserCount": 152,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7131361126,
+"itemName": "DONOR!!! Hodinky CMD-30B lcd REMOTE CONTROL vintage dálkové ovládání",
+"seoUrl": "donor-hodinky-cmd-30b-lcd-remote-control-vintage-dalkove-ovladani",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-23T22:26:01+01:00",
+"endingTime": "2026-12-23T22:24:33+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 2649.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 2649.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 2726,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Casio",
+"attributeValueId": 16,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1787689459226/thumbnail/donor-hodinky-cmd-30b-lcd-remote-control-vintage-dalkove-ovladani-292357236.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "RicarduZonta1",
+"rating": 128,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 128,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7135754857,
+"itemName": "4× vintage digitální hodinky – OMAC, SOMMA, ideal, D’Ace – přívěsek",
+"seoUrl": "4-vintage-digitalni-hodinky-omac-somma-ideal-dace-privesek",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90722,
+"name": "Hodinky unisex",
+"seoUrl": "hodinky-unisex"
+}
+],
+"startingTime": "2026-11-30T17:57:01+01:00",
+"endingTime": "2026-12-03T17:55:44+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 299.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 398,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1790870052076/thumbnail/4-vintage-digitalni-hodinky-omac-somma-ideal-dace-privesek-298999521.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 2,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "AuctionHunters",
+"rating": 173,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 173,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7140895385,
+"itemName": "Hodinky Geneva",
+"seoUrl": "hodinky-geneva",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-09T18:58:01.811+01:00",
+"endingTime": "2026-12-09T18:57:31+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 80.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 80.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 159,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1759674647217/thumbnail/hodinky-geneva-242504149.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 4,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Kambo75",
+"rating": 626,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 626,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7140895402,
+"itemName": "Hodinky Philip Persio",
+"seoUrl": "hodinky-philip-persio",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-09T18:58:03.502+01:00",
+"endingTime": "2026-12-09T18:57:31+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 50.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 50.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 129,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1759674262061/thumbnail/hodinky-philip-persio-242503345.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 4,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Kambo75",
+"rating": 626,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 626,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142945076,
+"itemName": "Balík 4x dámské hodinky – Lorus, Timex, Adora, Adec",
+"seoUrl": "balik-4x-damske-hodinky-lorus-timex-adora-adec",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-25T16:54:00.673+01:00",
+"endingTime": "2026-12-02T16:53:01+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 250.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 319,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1793645763054/thumbnail/balik-4x-damske-hodinky-lorus-timex-adora-adec-305786409.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "janp3835",
+"rating": 103,
+"positiveFeedbackPercentage": 0.9813,
+"feedbackUniqueUserCount": 105,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143504429,
+"itemName": "Elegantní hodinky QUARTZ s černým řemínkem",
+"seoUrl": "elegantni-hodinky-quartz-s-cernym-reminkem",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-30T16:38:00.186+01:00",
+"endingTime": "2026-12-10T16:37:36+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 120.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 189,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 2,
+"attributeName": "Strojek",
+"attributeValue": "Quartz - bateriový",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 3,
+"attributeName": "Průměr ciferníku [mm]",
+"attributeValue": "24",
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "1-2 dny",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 4,
+"attributeName": "Barva Ciferníku",
+"attributeValue": "Černá",
+"attributeValueId": 2,
+"position": 0
+},
+{
+"attributeId": 7110,
+"attributeName": "Materiál řemínku",
+"attributeValue": "Kůže",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 6,
+"attributeName": "Vodotěsnost",
+"attributeValue": "Bez vodotěsnosti",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1782817358419/thumbnail/elegantni-hodinky-quartz-s-cernym-reminkem-283572945.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "sa-boh",
+"rating": 887,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 887,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7126862750,
+"itemName": "Dámské náramkové hodinky Perfect s 213 (24586)",
+"seoUrl": "damske-naramkove-hodinky-perfect-s-213-24586",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-20T06:44:01+01:00",
+"endingTime": "2026-12-20T06:42:48+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 270.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 270.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 355,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 18152,
+"attributeName": "Kód zboží",
+"attributeValue": "24586",
+"position": 10
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1741937336330/thumbnail/damske-naramkove-hodinky-perfect-s-213-24586-222596282.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "davidwimmer",
+"rating": 6307,
+"positiveFeedbackPercentage": 0.9997,
+"feedbackUniqueUserCount": 6307,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143364351,
+"itemName": "Hodinky Juriko - Quartz",
+"seoUrl": "hodinky-juriko-quartz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90725,
+"name": "Ostatní hodinky",
+"seoUrl": "ostatni-hodinky"
+}
+],
+"startingTime": "2026-11-29T13:22:00.837+01:00",
+"endingTime": "2026-12-09T13:21:16+01:00",
+"auction": true,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 550.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 500.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 569,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795954726356/thumbnail/hodinky-juriko-quartz-311792618.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "suomak",
+"rating": 48,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 48,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143366735,
+"itemName": "Hodinky 17 Kamhen",
+"seoUrl": "hodinky-17-kamhen",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90725,
+"name": "Ostatní hodinky",
+"seoUrl": "ostatni-hodinky"
+}
+],
+"startingTime": "2026-11-29T13:55:00.462+01:00",
+"endingTime": "2026-12-09T13:54:45+01:00",
+"auction": true,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 600.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 500.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 569,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795956501138/thumbnail/hodinky-17-kamhen-311796725.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "suomak",
+"rating": 48,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 48,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7077274778,
+"itemName": "Nabízím náramkové pánské hodinky Quartz",
+"seoUrl": "nabizim-naramkove-panske-hodinky-quartz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-26T20:25:02+01:00",
+"endingTime": "2026-12-03T20:23:21+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 49.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 118,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1734031257164/thumbnail/nabizim-naramkove-panske-hodinky-quartz-213458785.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 5,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7077274980,
+"itemName": "Nabízím náramkové pánské hodinky",
+"seoUrl": "nabizim-naramkove-panske-hodinky",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-26T20:27:01+01:00",
+"endingTime": "2026-12-03T20:25:35+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 99.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 168,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1734031432904/thumbnail/nabizim-naramkove-panske-hodinky-213459139.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082542879,
+"itemName": "Nabízím pánské hodinky Quartz",
+"seoUrl": "nabizim-panske-hodinky-quartz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-27T17:36:01+01:00",
+"endingTime": "2026-12-04T17:34:52+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 99.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 162,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740155618359/thumbnail/nabizim-panske-hodinky-quartz-220365643.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 3,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082543788,
+"itemName": "Nabízím pánské hodinky Eiger",
+"seoUrl": "nabizim-panske-hodinky-eiger",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-27T17:46:01+01:00",
+"endingTime": "2026-12-04T17:44:45+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 99.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 162,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740156206670/thumbnail/nabizim-panske-hodinky-eiger-220367079.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 2,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082545759,
+"itemName": "Nabízím dámské hodinky MPM Quality",
+"seoUrl": "nabizim-damske-hodinky-mpm-quality",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-27T18:12:01+01:00",
+"endingTime": "2026-12-04T18:10:48+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 100.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 163,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740157730393/thumbnail/nabizim-damske-hodinky-mpm-quality-220370609.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082547262,
+"itemName": "Nabízím pánské hodinky Xmarinz.",
+"seoUrl": "nabizim-panske-hodinky-xmarinz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-27T18:31:02+01:00",
+"endingTime": "2026-12-04T18:29:24+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 150.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 213,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740158844127/thumbnail/nabizim-panske-hodinky-xmarinz-220373621.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082548013,
+"itemName": "Nabízím dámské hodinky Quatrz.",
+"seoUrl": "nabizim-damske-hodinky-quatrz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-27T18:41:01+01:00",
+"endingTime": "2026-12-04T18:39:10+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 120.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 183,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740159499512/thumbnail/nabizim-damske-hodinky-quatrz-220375540.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082548877,
+"itemName": "Nabízím dámské hodinky Geneva.",
+"seoUrl": "nabizim-damske-hodinky-geneva",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-27T18:49:01+01:00",
+"endingTime": "2026-12-04T18:47:38+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 90.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 153,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740159958771/thumbnail/nabizim-damske-hodinky-geneva-220376962.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082549200,
+"itemName": "Nabízím dámské hodinky Pulsar",
+"seoUrl": "nabizim-damske-hodinky-pulsar",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-27T18:53:01+01:00",
+"endingTime": "2026-12-04T18:51:35+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 399.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 462,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740160200913/thumbnail/nabizim-damske-hodinky-pulsar-220377444.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7082550074,
+"itemName": "Nabízím dámské hodinky Quatrz .",
+"seoUrl": "nabizim-damske-hodinky-quatrz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-27T19:03:02+01:00",
+"endingTime": "2026-12-04T19:01:55+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 200.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 263,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Quartz",
+"attributeValueId": 46,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740160854550/thumbnail/nabizim-damske-hodinky-quatrz-220379285.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 2,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7083019496,
+"itemName": "Nabízím pásnké hodinky GT.",
+"seoUrl": "nabizim-pasnke-hodinky-gt",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-26T20:09:01+01:00",
+"endingTime": "2026-12-03T20:07:18+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 100.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 163,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "7-10 dní",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740683133310/thumbnail/nabizim-pasnke-hodinky-gt-221050201.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 3,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7083020123,
+"itemName": "Nabízím hodinky .Funkčnost nezkoušena.",
+"seoUrl": "nabizim-hodinky-funkcnost-nezkousena",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-26T20:13:02+01:00",
+"endingTime": "2026-12-03T20:11:16+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 50.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 113,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740683413701/thumbnail/nabizim-hodinky-funkcnost-nezkousena-221050939.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7083020995,
+"itemName": "Nabízím dámské hodinky Avon",
+"seoUrl": "nabizim-damske-hodinky-avon",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-26T20:17:02+01:00",
+"endingTime": "2026-12-03T20:15:31+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 50.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 113,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740683660983/thumbnail/nabizim-damske-hodinky-avon-221051614.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7083021824,
+"itemName": "Nabízím dámské hodinky Breil",
+"seoUrl": "nabizim-damske-hodinky-breil",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-26T20:22:02+01:00",
+"endingTime": "2026-12-03T20:20:09+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1000.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1063,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740683767511/thumbnail/nabizim-damske-hodinky-breil-221051849.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7083022239,
+"itemName": "Nabízím dámské hodinky",
+"seoUrl": "nabizim-damske-hodinky",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-26T20:24:02+01:00",
+"endingTime": "2026-12-03T20:22:37+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 99.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 162,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1740684096152/thumbnail/nabizim-damske-hodinky-221052586.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7103893435,
+"itemName": "Hodinky SECCO - dětské s původní plechovou dózou",
+"seoUrl": "hodinky-secco-detske-s-puvodni-plechovou-dozou",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90723,
+"name": "Dětské hodinky",
+"seoUrl": "hodinky-detske"
+}
+],
+"startingTime": "2026-11-19T18:45:02+01:00",
+"endingTime": "2026-12-19T18:44:16+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 169.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 169.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 234,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1764005817372/thumbnail/hodinky-secco-detske-s-puvodni-plechovou-dozou-248633700.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "entry24",
+"rating": 453,
+"positiveFeedbackPercentage": 0.985,
+"feedbackUniqueUserCount": 460,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7119496245,
+"itemName": "Pánské hodinky Geneva",
+"seoUrl": "panske-hodinky-geneva",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-25T19:35:02+01:00",
+"endingTime": "2026-12-02T19:33:27+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 99.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 164,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 7110,
+"attributeName": "Materiál řemínku",
+"attributeValue": "Kov",
+"attributeValueId": 30,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Geneve",
+"attributeValueId": 96,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1778088595249/thumbnail/panske-hodinky-geneva-272420348.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "hanas846",
+"rating": 78,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 78,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7125778317,
+"itemName": "Hodinky GENEVA v etue",
+"seoUrl": "hodinky-geneva-v-etue",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90725,
+"name": "Ostatní hodinky",
+"seoUrl": "ostatni-hodinky"
+}
+],
+"startingTime": "2026-11-28T17:10:02+01:00",
+"endingTime": "2026-12-05T17:08:31+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 125.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 190,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Geneve",
+"attributeValueId": 96,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1777556579992/thumbnail/hodinky-geneva-v-etue-271296887.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "kollectika",
+"rating": 749,
+"positiveFeedbackPercentage": 0.996,
+"feedbackUniqueUserCount": 752,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7127742428,
+"itemName": "Nefunkční hodinky -čtyři kusy",
+"seoUrl": "nefunkcni-hodinky-ctyri-kusy",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90725,
+"name": "Ostatní hodinky",
+"seoUrl": "ostatni-hodinky"
+}
+],
+"startingTime": "2026-11-28T18:33:01+01:00",
+"endingTime": "2026-12-05T18:31:37+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 100.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 165,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1785601725350/thumbnail/nefunkcni-hodinky-ctyri-kusy-288475295.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "josefk1240",
+"rating": 201,
+"positiveFeedbackPercentage": 0.9951000000000001,
+"feedbackUniqueUserCount": 202,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7137525461,
+"itemName": "Elegantní zlaté švýcarské hodinky Asora. Značeno 14 K.",
+"seoUrl": "elegantni-zlate-svycarske-hodinky-asora-znaceno-14-k",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-25T23:19:01+01:00",
+"endingTime": "2026-12-02T23:17:16+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 14500.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 14565,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1792012383386/thumbnail/elegantni-zlate-svycarske-hodinky-asora-znaceno-14-k-302023704.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7139108548,
+"itemName": "Nabízím pánské hodinky MVMT",
+"seoUrl": "nabizim-panske-hodinky-mvmt",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-12-01T19:00:04+01:00",
+"endingTime": "2026-12-08T18:58:32+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 150.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 215.0,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "7-10 dní",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1771705696780/thumbnail/nabizim-panske-hodinky-mvmt-260592562.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Ate-lier",
+"rating": 1548,
+"positiveFeedbackPercentage": 0.9974,
+"feedbackUniqueUserCount": 1551,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142542276,
+"itemName": "Použité pánské hodinky Bentime Quartz",
+"seoUrl": "pouzite-panske-hodinky-bentime-quartz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-22T15:25:00.672+01:00",
+"endingTime": "2026-12-02T15:24:54+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 20.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 89,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795357134602/thumbnail/pouzite-panske-hodinky-bentime-quartz-310357107.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vodoznak",
+"rating": 15,
+"positiveFeedbackPercentage": 0.8946999999999999,
+"feedbackUniqueUserCount": 17,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142545856,
+"itemName": "Použité dámské digitální hodinky Stempo",
+"seoUrl": "pouzite-damske-digitalni-hodinky-stempo",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-22T16:03:00.608+01:00",
+"endingTime": "2026-12-02T16:02:50+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 100.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 169,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795359555916/thumbnail/pouzite-damske-digitalni-hodinky-stempo-310366566.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vodoznak",
+"rating": 15,
+"positiveFeedbackPercentage": 0.8946999999999999,
+"feedbackUniqueUserCount": 17,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142546515,
+"itemName": "Použité pánské hodinky Feca-Swiss Airmaster 17 kamenů",
+"seoUrl": "pouzite-panske-hodinky-feca-swiss-airmaster-17-kamenu",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90721,
+"name": "Pánské hodinky",
+"seoUrl": "hodinky-panske"
+}
+],
+"startingTime": "2026-11-22T16:10:00.685+01:00",
+"endingTime": "2026-12-02T16:09:29+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 500.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 569,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795359961053/thumbnail/pouzite-panske-hodinky-feca-swiss-airmaster-17-kamenu-310368556.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vodoznak",
+"rating": 15,
+"positiveFeedbackPercentage": 0.8946999999999999,
+"feedbackUniqueUserCount": 17,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142549411,
+"itemName": "Použité hodinky Kolber Geneve, Quartz, Swiss",
+"seoUrl": "pouzite-hodinky-kolber-geneve-quartz-swiss",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-22T16:35:00.833+01:00",
+"endingTime": "2026-12-02T16:34:43+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 60.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 129,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795361447074/thumbnail/pouzite-hodinky-kolber-geneve-quartz-swiss-310374722.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vodoznak",
+"rating": 15,
+"positiveFeedbackPercentage": 0.8946999999999999,
+"feedbackUniqueUserCount": 17,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142550661,
+"itemName": "Použité Dámské hodinky Casio, Quartz,",
+"seoUrl": "pouzite-damske-hodinky-casio-quartz",
+"categoryPath": [
+{
+"id": 90713,
+"name": "Šperky a hodinky",
+"seoUrl": "sperky-a-hodinky"
+},
+{
+"id": 90719,
+"name": "Hodinky",
+"seoUrl": "hodinky"
+},
+{
+"id": 90720,
+"name": "Dámské hodinky",
+"seoUrl": "hodinky-damske"
+}
+],
+"startingTime": "2026-11-22T16:44:00.528+01:00",
+"endingTime": "2026-12-02T16:43:21+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 200.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 269,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 48,
+"attributeName": "Stav zboží",
+"attributeValue": "Nefunkční / na díly",
+"attributeValueId": 4,
+"position": 0
+},
+{
+"attributeId": 1534,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795362075201/thumbnail/pouzite-damske-hodinky-casio-quartz-310377833.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 0,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vodoznak",
+"rating": 15,
+"positiveFeedbackPercentage": 0.8946999999999999,
+"feedbackUniqueUserCount": 17,
+"registrationDomain": "CZ"
+}
+}
+],
+"starozitne": [
+{
+"itemId": 7143692291,
+"itemName": "Seiko",
+"seoUrl": "seiko",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T17:03:00.203+01:00",
+"endingTime": "2026-12-08T17:02:42+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 70,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796140911109/thumbnail/seiko-312366673.jpeg",
+"buyersCountRelative": 1,
+"watchersCount": 4,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "kristynab569",
+"rating": 0,
+"positiveFeedbackPercentage": 0.0,
+"feedbackUniqueUserCount": 0,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143693139,
+"itemName": "Certina New Art",
+"seoUrl": "certina-new-art",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T17:12:00.235+01:00",
+"endingTime": "2026-12-08T17:11:40+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 70,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796141437771/thumbnail/certina-new-art-312368567.jpeg",
+"buyersCountRelative": 1,
+"watchersCount": 2,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "kristynab569",
+"rating": 0,
+"positiveFeedbackPercentage": 0.0,
+"feedbackUniqueUserCount": 0,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143188540,
+"itemName": "Pánské hodinky PRIM \"Brusel\", 60. léta",
+"seoUrl": "panske-hodinky-prim-brusel-60-leta",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:30:03.767+01:00",
+"endingTime": "2026-12-06T20:30:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 3,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 68,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 66,
+"attributeName": "Období ",
+"attributeValue": "60.–70. léta 20. století",
+"attributeValueId": 6,
+"position": 0
+},
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 604,
+"attributeName": "Značka",
+"attributeValue": "PRIM",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795800310453/thumbnail/panske-hodinky-prim-brusel-60-leta-311487569.jpeg",
+"buyersCountRelative": 3,
+"watchersCount": 17,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "JanSch1",
+"rating": 879,
+"positiveFeedbackPercentage": 0.9989,
+"feedbackUniqueUserCount": 879,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143493981,
+"itemName": "*** NEW OLD STOCK S KRABIČKOU PRIM REFERENCE: 66 464 3 - 1982 ***",
+"seoUrl": "new-old-stock-s-krabickou-prim-reference-66-464-3-1982",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-30T21:06:00.226+01:00",
+"endingTime": "2026-12-10T21:05:13+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 51,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 120,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795008410265/thumbnail/new-old-stock-s-krabickou-prim-reference-66-464-3-1982-309492344.jpeg",
+"buyersCountRelative": 5,
+"watchersCount": 20,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Nickiii1",
+"rating": 958,
+"positiveFeedbackPercentage": 0.9856999999999999,
+"feedbackUniqueUserCount": 967,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142461754,
+"itemName": "Rallye 17 Jewels Shockproof kal FE 140 (servisované)",
+"seoUrl": "rallye-17-jewels-shockproof-kal-fe-140-servisovane",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:15:04.21+01:00",
+"endingTime": "2026-12-06T20:15:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 5,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 74,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795292687330/thumbnail/rallye-17-jewels-shockproof-kal-fe-140-servisovane-310209163.jpeg",
+"buyersCountRelative": 4,
+"watchersCount": 25,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "rybiz_angrest",
+"rating": 63,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 63,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143367131,
+"itemName": "STARÉ ZLACENÉ NÁRAMKY NA HODINKY zn. MAGEX - NIKDY NEPOUŽITÉ 10ks PÁNS",
+"seoUrl": "stare-zlacene-naramky-na-hodinky-zn-magex-nikdy-nepouzite-10ks-pans",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:23:01.108+01:00",
+"endingTime": "2026-12-06T20:23:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 3,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 103,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795957043482/thumbnail/stare-zlacene-naramky-na-hodinky-zn-magex-nikdy-nepouzite-10ks-pans-311798902.jpeg",
+"buyersCountRelative": 2,
+"watchersCount": 7,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "zelvicka_xP",
+"rating": 130,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 130,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143298556,
+"itemName": "Prim 17 Jewels – styl „á la Rolex“, datumovka, jdoucí",
+"seoUrl": "prim-17-jewels-styl-a-la-rolex-datumovka-jdouci",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T20:20:01.011+01:00",
+"endingTime": "2026-12-05T20:19:16+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 749,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 826,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795893517661/thumbnail/prim-17-jewels-styl-a-la-rolex-datumovka-jdouci-311691454.jpeg",
+"buyersCountRelative": 4,
+"watchersCount": 22,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142800436,
+"itemName": "Vojenské letecké hodinky LANCO / Langendorf Watch/ 2.světová.TOP!!RARE",
+"seoUrl": "vojenske-letecke-hodinky-lanco-langendorf-watch-2-svetova-top-rare",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-24T20:04:02.711+01:00",
+"endingTime": "2026-12-04T20:04:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 530,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 599,
+"currency": "CZK"
+},
+"attributes": [
+{
+"additionalProperties": {
+"backgroundColor": "#996D00",
+"id": 1
+},
+"attributeId": 130546,
+"attributeName": "Štítky",
+"attributeValue": "Expert doporučuje",
+"attributeValueId": 1,
+"position": 0,
+"valueTooltip": "Nabídka prošla důkladnou kontrolou znalců v daném oboru. AUKRO experti se zaměřuji na pravost a unikátnost nabízených předmětů."
+},
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 604,
+"attributeName": "Značka",
+"attributeValue": "Ostatní",
+"attributeValueId": 28,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795525856266/thumbnail/vojenske-letecke-hodinky-lanco-langendorf-watch-2-svetova-top-rare-310815963.jpeg",
+"buyersCountRelative": 9,
+"watchersCount": 68,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "drogista12",
+"rating": 1914,
+"positiveFeedbackPercentage": 0.9953,
+"feedbackUniqueUserCount": 1923,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143189638,
+"itemName": "Pánské hodinky PRIM \"Klasik\", \"Brusel\" 60. léta",
+"seoUrl": "panske-hodinky-prim-klasik-brusel-60-leta",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:35:02.785+01:00",
+"endingTime": "2026-12-06T20:35:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 39,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 104,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 66,
+"attributeName": "Období ",
+"attributeValue": "60.–70. léta 20. století",
+"attributeValueId": 6,
+"position": 0
+},
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 604,
+"attributeName": "Značka",
+"attributeValue": "PRIM",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795801611288/thumbnail/panske-hodinky-prim-klasik-brusel-60-leta-311490900.jpeg",
+"buyersCountRelative": 5,
+"watchersCount": 28,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "JanSch1",
+"rating": 879,
+"positiveFeedbackPercentage": 0.9989,
+"feedbackUniqueUserCount": 879,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143189120,
+"itemName": "Vojenské Letecké hodinky RELLUM….",
+"seoUrl": "vojenske-letecke-hodinky-rellum",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-27T18:41:00.677+01:00",
+"endingTime": "2026-12-02T18:40:26+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 267,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 336,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "2-3 dny",
+"attributeValueId": 2,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795801105609/thumbnail/vojenske-letecke-hodinky-rellum-311489810.jpeg",
+"buyersCountRelative": 10,
+"watchersCount": 56,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Fischerman-1",
+"rating": 905,
+"positiveFeedbackPercentage": 0.9978,
+"feedbackUniqueUserCount": 907,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143296360,
+"itemName": "Elegantní zlacené hodinky Glashütte 17 Rubis – mechanické, jdoucí",
+"seoUrl": "elegantni-zlacene-hodinky-glashutte-17-rubis-mechanicke-jdouci",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T20:02:00.66+01:00",
+"endingTime": "2026-12-05T20:01:19+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 566,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 643,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795892398053/thumbnail/elegantni-zlacene-hodinky-glashutte-17-rubis-mechanicke-jdouci-311687639.jpeg",
+"buyersCountRelative": 10,
+"watchersCount": 36,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143348252,
+"itemName": "Starožitné hodinky PRIM Typ 011 kal. 50 + krabička a ZL",
+"seoUrl": "starozitne-hodinky-prim-typ-011-kal-50-krabicka-a-zl",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T18:00:01.003+01:00",
+"endingTime": "2026-12-06T18:00:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 220,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 283,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795945482776/thumbnail/starozitne-hodinky-prim-typ-011-kal-50-krabicka-a-zl-311767827.jpeg",
+"buyersCountRelative": 8,
+"watchersCount": 34,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "ladislavp295",
+"rating": 444,
+"positiveFeedbackPercentage": 0.9868000000000001,
+"feedbackUniqueUserCount": 450,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142802449,
+"itemName": "Casio CMD-40Wrist RemoteController kalkulačka learn function vintage",
+"seoUrl": "casio-cmd-40wrist-remotecontroller-kalkulacka-learn-function-vintage",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-26T21:05:01.525+01:00",
+"endingTime": "2026-12-06T21:05:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 650,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 719,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795527454726/thumbnail/casio-cmd-40wrist-remotecontroller-kalkulacka-learn-function-vintage-310819268.jpeg",
+"buyersCountRelative": 7,
+"watchersCount": 39,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Client:42116811",
+"rating": 30,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 30,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143292194,
+"itemName": "Glashůtte Spezimatic černý ciferník pěkný stav! OD 1Kč",
+"seoUrl": "glashutte-spezimatic-cerny-cifernik-pekny-stav-od-1kc",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T19:30:00.68+01:00",
+"endingTime": "2026-12-05T19:29:19+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1186,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1263,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795890484763/thumbnail/glashutte-spezimatic-cerny-cifernik-pekny-stav-od-1kc-311682490.jpeg",
+"buyersCountRelative": 10,
+"watchersCount": 40,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143292788,
+"itemName": "Vintage potápěčské hodinky Glashütte Spezichron 22 Rubis super stav!",
+"seoUrl": "vintage-potapecske-hodinky-glashutte-spezichron-22-rubis-super-stav",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T19:34:00.539+01:00",
+"endingTime": "2026-12-05T19:33:47+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1740,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1817,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795890722564/thumbnail/vintage-potapecske-hodinky-glashutte-spezichron-22-rubis-super-stav-311683140.jpeg",
+"buyersCountRelative": 14,
+"watchersCount": 95,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143186111,
+"itemName": "Pánské hodinky PRIM \"Elegant\", 70. léta",
+"seoUrl": "panske-hodinky-prim-elegant-70-leta",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:40:02.434+01:00",
+"endingTime": "2026-12-06T20:40:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 3,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 68,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 66,
+"attributeName": "Období ",
+"attributeValue": "60.–70. léta 20. století",
+"attributeValueId": 6,
+"position": 0
+},
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 604,
+"attributeName": "Značka",
+"attributeValue": "PRIM",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795799708749/thumbnail/panske-hodinky-prim-elegant-70-leta-311485062.jpeg",
+"buyersCountRelative": 3,
+"watchersCount": 18,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "JanSch1",
+"rating": 879,
+"positiveFeedbackPercentage": 0.9989,
+"feedbackUniqueUserCount": 879,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143300500,
+"itemName": "Prim 17 Jewels Incabloc – zlacené, jdoucí",
+"seoUrl": "prim-17-jewels-incabloc-zlacene-jdouci",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T20:41:00.639+01:00",
+"endingTime": "2026-12-05T20:40:15+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 580,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 657,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795894743042/thumbnail/prim-17-jewels-incabloc-zlacene-jdouci-311694124.jpeg",
+"buyersCountRelative": 4,
+"watchersCount": 33,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143297126,
+"itemName": "Vzácné sovětské hodinky Strela Chronograph – pro sběratele k servisu",
+"seoUrl": "vzacne-sovetske-hodinky-strela-chronograph-pro-sberatele-k-servisu",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T20:08:00.659+01:00",
+"endingTime": "2026-12-05T20:07:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1774,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1851,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795892688786/thumbnail/vzacne-sovetske-hodinky-strela-chronograph-pro-sberatele-k-servisu-311689102.jpeg",
+"buyersCountRelative": 15,
+"watchersCount": 60,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143382539,
+"itemName": "Citizen Tiffany Blue Diver",
+"seoUrl": "citizen-tiffany-blue-diver",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:20:03.672+01:00",
+"endingTime": "2026-12-06T20:20:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 935,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 994,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Quartz - baterie",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "2-3 dny",
+"attributeValueId": 2,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795966562223/thumbnail/citizen-tiffany-blue-diver-311825571.jpeg",
+"buyersCountRelative": 10,
+"watchersCount": 43,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "atelier-jeronimo",
+"rating": 394,
+"positiveFeedbackPercentage": 0.9925,
+"feedbackUniqueUserCount": 397,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143366267,
+"itemName": "NÁRAMKOVÉ HODINKY \" PRIM SPORT 1 \" FUNKČNÍ!!",
+"seoUrl": "naramkove-hodinky-prim-sport-1-funkcni",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:16:01.551+01:00",
+"endingTime": "2026-12-06T20:16:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 271,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 371,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795956540548/thumbnail/naramkove-hodinky-prim-sport-1-funkcni-311796776.jpeg",
+"buyersCountRelative": 11,
+"watchersCount": 48,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "zelvicka_xP",
+"rating": 130,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 130,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142561392,
+"itemName": "RUSKÉ HODINKY POBEDA (S1616)",
+"seoUrl": "ruske-hodinky-pobeda-s1616",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-30T20:50:01+01:00",
+"endingTime": "2026-12-07T20:49:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 300.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 390,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795367031920/thumbnail/ruske-hodinky-pobeda-s1616-310400528.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 5,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "sberatel222",
+"rating": 2728,
+"positiveFeedbackPercentage": 0.9995999999999999,
+"feedbackUniqueUserCount": 2723,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142561818,
+"itemName": "SLEPECKÉ RUSKÉ HODINKY RAKETA (S1619)",
+"seoUrl": "slepecke-ruske-hodinky-raketa-s1619",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-30T20:56:01+01:00",
+"endingTime": "2026-12-07T20:55:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1200.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1290,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795367164946/thumbnail/slepecke-ruske-hodinky-raketa-s1619-310401150.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 8,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "sberatel222",
+"rating": 2728,
+"positiveFeedbackPercentage": 0.9995999999999999,
+"feedbackUniqueUserCount": 2723,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142562640,
+"itemName": "RUSKÉ HODINKY POLJOT (S1627)",
+"seoUrl": "ruske-hodinky-poljot-s1627",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-30T21:07:01+01:00",
+"endingTime": "2026-12-07T21:06:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 200.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 290,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "4-6 dní",
+"attributeValueId": 3,
+"position": 0
+},
+{
+"attributeId": 604,
+"attributeName": "Značka",
+"attributeValue": "Poljot",
+"attributeValueId": 8,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795367664454/thumbnail/ruske-hodinky-poljot-s1627-310403527.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 11,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "sberatel222",
+"rating": 2728,
+"positiveFeedbackPercentage": 0.9995999999999999,
+"feedbackUniqueUserCount": 2723,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143295024,
+"itemName": "Legendární mechanické hodinky Poljot Chronograph 23 Jewels od 1Kč!!",
+"seoUrl": "legendarni-mechanicke-hodinky-poljot-chronograph-23-jewels-od-1kc",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T19:49:00.409+01:00",
+"endingTime": "2026-12-05T19:48:32+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1657,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1734,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795891571851/thumbnail/legendarni-mechanicke-hodinky-poljot-chronograph-23-jewels-od-1kc-311685595.jpeg",
+"buyersCountRelative": 8,
+"watchersCount": 51,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143297090,
+"itemName": "LETECKÉ HODINKY LEMANIA - MAJETEK VOJENSKÉ SPRÁVY",
+"seoUrl": "letecke-hodinky-lemania-majetek-vojenske-spravy",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:20:04.71+01:00",
+"endingTime": "2026-12-06T20:20:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 5600,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 5677,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795892486186/thumbnail/letecke-hodinky-lemania-majetek-vojenske-spravy-311688217.jpeg",
+"buyersCountRelative": 17,
+"watchersCount": 71,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "123skloporcelan",
+"rating": 40,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 40,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143298257,
+"itemName": "Elegantní československé hodinky Prim 17 Jewels (styl Diplomat)",
+"seoUrl": "elegantni-ceskoslovenske-hodinky-prim-17-jewels-styl-diplomat",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-28T20:17:00.414+01:00",
+"endingTime": "2026-12-05T20:16:29+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1029,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 1106,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795893252631/thumbnail/elegantni-ceskoslovenske-hodinky-prim-17-jewels-styl-diplomat-311690830.jpeg",
+"buyersCountRelative": 7,
+"watchersCount": 41,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143380841,
+"itemName": "TECHNOS Sky Light Automatic",
+"seoUrl": "technos-sky-light-automatic",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:15:04.001+01:00",
+"endingTime": "2026-12-06T20:15:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 360,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 423,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 66,
+"attributeName": "Období ",
+"attributeValue": "60.–70. léta 20. století",
+"attributeValueId": 6,
+"position": 0
+},
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Automatický nátah",
+"attributeValueId": 2,
+"position": 0
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "2-3 dny",
+"attributeValueId": 2,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795965960458/thumbnail/technos-sky-light-automatic-311823836.jpeg",
+"buyersCountRelative": 7,
+"watchersCount": 38,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "atelier-jeronimo",
+"rating": 394,
+"positiveFeedbackPercentage": 0.9925,
+"feedbackUniqueUserCount": 397,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143478186,
+"itemName": "Prim \"po Spartak\" strojček Typ 010 - vzácne",
+"seoUrl": "prim-po-spartak-strojcek-typ-010-vzacne",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-30T20:21:00.899+01:00",
+"endingTime": "2026-12-07T20:21:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 174,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 251,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796033836099/thumbnail/prim-po-spartak-strojcek-typ-010-vzacne-311981536.jpeg",
+"buyersCountRelative": 10,
+"watchersCount": 43,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "vintagewatch",
+"rating": 1266,
+"positiveFeedbackPercentage": 0.9992,
+"feedbackUniqueUserCount": 1266,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143692696,
+"itemName": "Dvoje staré hodinky - PRIM / GUB GLASHÜTTE",
+"seoUrl": "dvoje-stare-hodinky-prim-gub-glashutte",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T17:08:00.158+01:00",
+"endingTime": "2026-12-06T17:07:32+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 70.0,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796140797867/thumbnail/dvoje-stare-hodinky-prim-gub-glashutte-312366404.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 4,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "SanBal88",
+"rating": 139,
+"positiveFeedbackPercentage": 0.9929000000000001,
+"feedbackUniqueUserCount": 140,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143693322,
+"itemName": "Certina DS Automaticky 20",
+"seoUrl": "certina-ds-automaticky-20",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T17:14:00.251+01:00",
+"endingTime": "2026-12-08T17:13:45+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 1.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 70.0,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796141572094/thumbnail/certina-ds-automaticky-20-312368963.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 4,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "kristynab569",
+"rating": 0,
+"positiveFeedbackPercentage": 0.0,
+"feedbackUniqueUserCount": 0,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143371268,
+"itemName": "LUFTWAFFE veliké náramkové hodinky",
+"seoUrl": "luftwaffe-velike-naramkove-hodinky",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T19:06:01.064+01:00",
+"endingTime": "2026-12-06T19:06:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 2610,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 2710,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 19,
+"attributeName": "Typ hodinového strojku ",
+"attributeValue": "Mechanický nátah",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795960414897/thumbnail/luftwaffe-velike-naramkove-hodinky-311806919.jpeg",
+"buyersCountRelative": 8,
+"watchersCount": 35,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "ANTIQUEVSE",
+"rating": 2676,
+"positiveFeedbackPercentage": 0.9978,
+"feedbackUniqueUserCount": 2681,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143411714,
+"itemName": "VINTAGE CHRONOGRAF ORIOSA 17 JEWELS INCABLOC – PLNĚ FUNKČNÍ",
+"seoUrl": "vintage-chronograf-oriosa-17-jewels-incabloc-plne-funkcni",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:35:02.223+01:00",
+"endingTime": "2026-12-06T20:34:33+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 5088,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 5165,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795980681170/thumbnail/vintage-chronograf-oriosa-17-jewels-incabloc-plne-funkcni-311884320.jpeg",
+"buyersCountRelative": 8,
+"watchersCount": 39,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143654395,
+"itemName": "IWC Schaffhausen cal 83 - číselník",
+"seoUrl": "iwc-schaffhausen-cal-83-ciselnik",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T13:42:00.098+01:00",
+"endingTime": "2026-12-08T13:41:58+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 5900.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 5900.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 5990.0,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796128899671/thumbnail/iwc-schaffhausen-cal-83-ciselnik-312298336.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 2,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Pop_Shop",
+"rating": 687,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 687,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143655762,
+"itemName": "Lemania chronograf cal 15TL (33.3chro) - číselník",
+"seoUrl": "lemania-chronograf-cal-15tl-33-3chro-ciselnik",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T13:49:00.086+01:00",
+"endingTime": "2026-12-08T13:48:15+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 7500.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 7500.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 7590.0,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796129279434/thumbnail/lemania-chronograf-cal-15tl-33-3chro-ciselnik-312301743.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Pop_Shop",
+"rating": 687,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 687,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143662436,
+"itemName": "LIP chronograph cal Valjoux 23 - číselník",
+"seoUrl": "lip-chronograph-cal-valjoux-23-ciselnik",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T14:23:00.123+01:00",
+"endingTime": "2026-12-08T14:22:37+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 7900.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 7900.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 7990.0,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796131340988/thumbnail/lip-chronograph-cal-valjoux-23-ciselnik-312319019.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Pop_Shop",
+"rating": 687,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 687,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143664980,
+"itemName": "Paul Buhre chronograph cal Valjoux 22 - číselník",
+"seoUrl": "paul-buhre-chronograph-cal-valjoux-22-ciselnik",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-12-01T14:36:00.267+01:00",
+"endingTime": "2026-12-08T14:35:55+01:00",
+"auction": false,
+"buyNowActive": true,
+"buyNowPrice": {
+"amount": 6900.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 6900.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 6990.0,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1796132145394/thumbnail/paul-buhre-chronograph-cal-valjoux-22-ciselnik-312326181.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 1,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Pop_Shop",
+"rating": 687,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 687,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143102922,
+"itemName": "Sběratelská legenda CAMEL TROPHY 2829 World Time - RARITNÍ KOUSEK!!",
+"seoUrl": "sberatelska-legenda-camel-trophy-2829-world-time-raritni-kousek",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-26T21:06:01.527+01:00",
+"endingTime": "2026-12-06T21:05:18+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 170,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 259,
+"currency": "CZK"
+},
+"attributes": [
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "2-3 dny",
+"attributeValueId": 2,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795723349379/thumbnail/sberatelska-legenda-camel-trophy-2829-world-time-raritni-kousek-311340339.jpeg",
+"buyersCountRelative": 6,
+"watchersCount": 31,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "luxuszhistorie",
+"rating": 85,
+"positiveFeedbackPercentage": 1.0,
+"feedbackUniqueUserCount": 85,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7142938879,
+"itemName": "Velice žádaná kniha PRIM - druhé rozšířené vydání.",
+"seoUrl": "velice-zadana-kniha-prim-druhe-rozsirene-vydani",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-25T20:23:01.159+01:00",
+"endingTime": "2026-12-02T20:23:00+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 2000.0,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 2075,
+"currency": "CZK"
+},
+"attributes": [
+{
+"additionalProperties": {
+"backgroundColor": "#996D00",
+"id": 1
+},
+"attributeId": 130546,
+"attributeName": "Štítky",
+"attributeValue": "Expert doporučuje",
+"attributeValueId": 1,
+"position": 0,
+"valueTooltip": "Nabídka prošla důkladnou kontrolou znalců v daném oboru. AUKRO experti se zaměřuji na pravost a unikátnost nabízených předmětů."
+},
+{
+"attributeId": 8820,
+"attributeName": "Doba dodání (od obdržení platby)",
+"attributeValue": "2-3 dny",
+"attributeValueId": 2,
+"position": 0
+},
+{
+"attributeId": 604,
+"attributeName": "Značka",
+"attributeValue": "PRIM",
+"attributeValueId": 1,
+"position": 0
+}
+],
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795618205979/thumbnail/velice-zadana-kniha-prim-druhe-rozsirene-vydani-311047502.jpeg",
+"buyersCountRelative": 0,
+"watchersCount": 15,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "PeterFarmer",
+"rating": 712,
+"positiveFeedbackPercentage": 0.9986,
+"feedbackUniqueUserCount": 713,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143409787,
+"itemName": "VZÁCNÉ HISTORICKÉ LETECKÉ HODINKY ETERNA",
+"seoUrl": "vzacne-historicke-letecke-hodinky-eterna",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-29T20:21:01.172+01:00",
+"endingTime": "2026-12-06T20:20:38+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 0.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 6555,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 6632,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795979989167/thumbnail/vzacne-historicke-letecke-hodinky-eterna-311881472.jpeg",
+"buyersCountRelative": 12,
+"watchersCount": 49,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Schneibergrova",
+"rating": 71,
+"positiveFeedbackPercentage": 0.9863013698630136,
+"feedbackUniqueUserCount": 91,
+"registrationDomain": "CZ"
+}
+},
+{
+"itemId": 7143543675,
+"itemName": "PRIM TRAKTOR",
+"seoUrl": "prim-traktor",
+"categoryPath": [
+{
+"id": 47039,
+"name": "Starožitnosti a umění",
+"seoUrl": "starozitnosti-a-umeni"
+},
+{
+"id": 47075,
+"name": "Starožitnosti",
+"seoUrl": "starozitnosti"
+},
+{
+"id": 47078,
+"name": "Starožitné hodinky a hodiny",
+"seoUrl": "starozitne-hodiny-hodinky"
+},
+{
+"id": 47081,
+"name": "Starožitné náramkové hodinky",
+"seoUrl": "starozitne-naramkove-hodinky"
+}
+],
+"startingTime": "2026-11-30T21:19:00.455+01:00",
+"endingTime": "2026-12-05T21:18:18+01:00",
+"auction": true,
+"buyNowActive": false,
+"buyNowPrice": {
+"amount": 3150.0,
+"currency": "CZK"
+},
+"price": {
+"amount": 460,
+"currency": "CZK"
+},
+"priceWithShipping": {
+"amount": 537,
+"currency": "CZK"
+},
+"titleImageUrl": "https://cdn.aukro.cz/images/sk1795591356103/thumbnail/prim-traktor-310984048.jpeg",
+"buyersCountRelative": 6,
+"watchersCount": 21,
+"itemState": "ACTIVE",
+"seller": {
+"showName": "Sparta-Renata",
+"rating": 930,
+"positiveFeedbackPercentage": 0.9864,
+"feedbackUniqueUserCount": 943,
+"registrationDomain": "CZ"
+}
+}
+]
+}

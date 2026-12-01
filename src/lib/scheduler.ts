@@ -80,6 +80,13 @@ export function startScheduler() {
   }).catch(err => console.error('[SCHEDULER] Trh:', err));
   setTimeout(marketWatch, 120_000).unref?.();
   setInterval(marketWatch, 3600_000).unref?.();
+  // Watch Radar: sběr z Aukra a eBay (průchod á 6 h, výsledky skončených aukcí a detaily kandidátů každý tik).
+  // Výpadek zdroje se jen zapíše do RadarBeh („Aukro nedostupné"), Hub běží dál.
+  const radar = () => import('@/lib/radar/collector').then(m => m.radarTick()).then(r => {
+    if (!r.busy && r.log.length) console.log(`[SCHEDULER] Radar: ${r.log.join(' | ')}`);
+  }).catch(err => console.error('[SCHEDULER] Radar:', err));
+  setTimeout(radar, 180_000).unref?.();
+  setInterval(radar, 10 * 60_000).unref?.();
   // Texty pro zákazníka: dožene zastaralé (přejmenovaný zákazník, výpadek Gemini) — max. 3 za čtvrthodinu.
   const customerTexts = () => import('@/lib/customerTexts').then(m => m.polishStale(3)).then(n => {
     if (n) console.log(`[SCHEDULER] Texty pro zákazníka: přepsáno ${n}`);

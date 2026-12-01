@@ -390,3 +390,73 @@ model MarketPriceSnapshot {
 
   @@index([dotaz, vytvoreno])
 }
+
+/// Watch Radar: jeden inzerát z Aukra nebo eBay, jak ho radar viděl (src/lib/radar).
+/// Nefunkční kusy = kandidáti k nákupu; funkční / opravené = srovnávací prodeje (po skončení konečná cena).
+/// Ceny vždy v měně nabídky + přepočet na Kč kurzem ČNB z doby, kdy byla cena zjištěna.
+model RadarNabidka {
+  id                 Int       @id @default(autoincrement())
+  zdroj              String    // AUKRO | EBAY
+  externi_id         String    // číslo nabídky u zdroje
+  url                String
+  sekce              String    // AUKRO: hodinky | starozitne; EBAY: marketplace (EBAY_DE)
+  nazev              String
+  popis              String?   // text popisu z detailu (zkrácený), null = detail ještě nebyl načten
+  kategorie          String?
+  prodejce           String?
+  prodejce_hodnoceni Int?      // počet hodnocení
+  prodejce_pozitivni Float?    // podíl pozitivních 0–1
+  zeme               String?   // země odeslání (ISO 3166)
+  format             String    // AUKCE | KUP_TED | AUKCE_KUP_TED
+  stav_zbozi         String?   // stav přesně tak, jak ho uvádí zdroj
+  stav_kod           String    // NEFUNKCNI | POSKOZENO | POUZITE | OPRAVENE | ZANOVNI | NOVE | NEZNAMY
+  znacka_zdroj       String?   // značka z parametrů zdroje
+  strojek            String    // RUCNI | AUTOMAT | MECHANICKY | NEZNAMY (quartz se neukládá)
+  mena               String    // CZK | EUR
+  cena               Float     // aktuální cena (u aukce aktuální příhoz)
+  cena_kup_ted       Float?
+  postovne           Float?    // nejlevnější doprava do ČR v měně nabídky; null = neznámé
+  poplatek_kupujici  Float?    // Aukro služby (odhad z parametrů nabídky), v Kč
+  dovoz_dph          Boolean   @default(false) // odesláno mimo EU → +21 % DPH
+  kurz_czk           Float?    // EUR→CZK v době zjištění ceny (u CZK null)
+  cena_czk           Float
+  celkem_czk         Float?    // cena + doprava + poplatek kupujícího (+ DPH) = cena až k vám
+  prihazujici        Int?
+  sledujici          Int?
+  zacatek            DateTime?
+  konec              DateTime?
+  fotky_json         String    @default("[]")
+  stav               String    @default("AKTIVNI") // AKTIVNI | PRODANO | NEPRODANO | ZMIZELO
+  konecna_cena       Float?    // v měně nabídky
+  konecna_cena_czk   Float?
+  prodano_ks         Int?
+  prvni_videno       DateTime  @default(now())
+  naposledy_videno   DateTime  @default(now())
+  detail_kdy         DateTime?
+  uzavreno_kdy       DateTime?
+  kontrola_po        DateTime? // od kdy se má zjistit výsledek (konec aukce / zmizení z výpisu)
+  kontrola_pokusy    Int       @default(0)
+
+  @@unique([zdroj, externi_id])
+  @@index([stav, kontrola_po])
+  @@index([stav_kod, stav])
+  @@index([zdroj, naposledy_videno])
+}
+
+/// Watch Radar: záznam jednoho běhu sběru (stav zdrojů, „Aukro nedostupné" atd.).
+model RadarBeh {
+  id        Int       @id @default(autoincrement())
+  zdroj     String    // AUKRO | EBAY
+  typ       String    // PRUCHOD | VYSLEDKY | DETAILY
+  zacatek   DateTime  @default(now())
+  konec     DateTime?
+  ok        Boolean   @default(false)
+  uplny     Boolean   @default(false) // průchod prošel všechny stránky (jen pak se smí soudit „zmizelo z výpisu")
+  pozadavku Int       @default(0)
+  nalezeno  Int       @default(0)
+  novych    Int       @default(0)
+  uzavreno  Int       @default(0)
+  chyba     String?
+
+  @@index([zdroj, typ, zacatek])
+}
