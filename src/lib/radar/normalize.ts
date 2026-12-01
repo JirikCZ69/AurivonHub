@@ -51,7 +51,7 @@ export function conditionFromText(text: string): StavKod | null {
 
 // Kinetic / autoquartz má rotor, ale je to quartz → kontroluje se jako první. „kremenn" (křemenné), ne „krem" (krémový ciferník).
 const QUARTZ_HYBRID = /\b(kinetic|auto ?quartz|autoquarz|spring ?drive)\b/;
-const QUARTZ = /\b(quartz|quarz|kvarc\w*|kremenn\w*|bateri\w*|battery|batterie|lcd|digital\w*|digitalni|solar\w*|eco drive|radio controlled|radiem rizen\w*|rizen\w* radiem|funkuhr|dcf ?77|smart ?watch|chytre hodinky)\b/;
+const QUARTZ = /\b(quartz\w*|quarz\w*|kvarc\w*|kremenn\w*|bateri\w*|battery|batterie|lcd|digital\w*|digitalni|solar\w*|eco drive|radio controlled|radiem rizen\w*|rizen\w* radiem|funkuhr|dcf ?77|smart ?watch|chytre hodinky)\b/;
 const AUTOMAT = /\b(automat\w*|automatic|automatik|self ?winding|selbstaufzug|samonatahov\w*)\b/;
 const MANUAL = /\b(rucni natah\w*|mechanick\w* natah|natahovac\w*|hand ?wound|hand ?winding|manual wind\w*|handaufzug)\b/;
 

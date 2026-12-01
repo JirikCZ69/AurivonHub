@@ -21,6 +21,7 @@ import {
   aukroBuyerFee, aukroCondition, aukroImages, aukroMovement, aukroOutcome, aukroShipping, fromAukroSearch, fromEbay, withCzk,
   type AukroDetail, type AukroSekce, type EbayItem, type RadarVstup,
 } from '@/lib/radar/normalize';
+import { radarAccuracy, radarValuate } from '@/lib/radar/valuate';
 
 export const RADAR_KEYS = { limit: 'radar_limit_czk', brands: 'radar_znacky' } as const;
 const DEFAULT_LIMIT = 3000;
@@ -365,6 +366,13 @@ export async function radarTick(opts: { force?: boolean } = {}) {
       log.push(`eBay nedostupné: ${errText(e)}`);
     }
     if (new Date().getHours() === 4) await radarCleanup().catch(() => {});
+    // Ocenění je čistě lokální výpočet — běží i při výpadku obou zdrojů (nová data o prodejích, změna předpokladů).
+    try {
+      const v = await radarValuate(cfg.limitCzk);
+      log.push(`Ocenění: ${v.kandidatu} kandidátů (srovnání: ${v.srovnani.prodano} prodaných, ${v.srovnani.nabidky} nabídek, ${v.srovnani.nakupy} nákupů)${v.quartz ? `, ${v.quartz} quartz odstraněno` : ''}`);
+    } catch (e) {
+      log.push(`Ocenění selhalo: ${errText(e)}`);
+    }
   } finally {
     state.busy = false;
   }
@@ -391,9 +399,15 @@ export async function radarStatus() {
   }
   const group = await prisma.radarNabidka.groupBy({ by: ['zdroj', 'stav', 'stav_kod'], _count: { _all: true } });
   const count = (f: (r: (typeof group)[number]) => boolean) => group.filter(f).reduce((a, r) => a + r._count._all, 0);
-  const cfg = await radarConfig();
+  const [cfg, verdikty, presnost] = await Promise.all([
+    radarConfig(),
+    prisma.radarNabidka.groupBy({ by: ['verdikt'], where: { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI' }, _count: { _all: true } }),
+    radarAccuracy(),
+  ]);
   return {
     busy: radarBusy(), config: cfg, zdroje,
+    verdikty: Object.fromEntries(verdikty.map(v => [v.verdikt ?? 'NEOCENENO', v._count._all])),
+    presnost,
     pocty: {
       aktivni: count(r => r.stav === 'AKTIVNI'),
       kandidati: count(r => r.stav === 'AKTIVNI' && (r.stav_kod === 'NEFUNKCNI' || r.stav_kod === 'POSKOZENO')),

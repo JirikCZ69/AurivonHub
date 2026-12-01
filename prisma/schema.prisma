@@ -437,7 +437,37 @@ model RadarNabidka {
   kontrola_po        DateTime? // od kdy se má zjistit výsledek (konec aukce / zmizení z výpisu)
   kontrola_pokusy    Int       @default(0)
 
+  // Rozpoznaný model (src/lib/radar/model.ts) — u všech nabídek (i srovnávacích).
+  model_znacka       String?
+  model_rada         String?
+  model_kalibr       String?
+  model_klic         String?   // „prim|sport|66"
+  model_jistota      Float?    // 0–1
+  druh               String?   // HODINKY | DAMSKE | DETSKE | KONVOLUT | DIL
+
+  // Ocenění kandidáta (src/lib/radar/valuation.ts) — jen aktivní nefunkční kusy; po skončení zůstane poslední
+  // odhad (porovnání odhadu konečné ceny se skutečností = měření přesnosti).
+  odhad_prodej_nizky  Int?      // prodejní cena po opravě — spodní čtvrtina
+  odhad_prodej_stred  Int?      // medián
+  odhad_prodej_vysoky Int?      // horní čtvrtina
+  odhad_zdroj         String?   // odkud čísla jsou (vaše prodeje / Aukro / nabídky · úroveň shody)
+  odhad_uroven        Int?      // 1 = řada+kalibr … 5 = jen značka
+  odhad_pocet         Int?      // počet srovnávacích kusů
+  odhad_konecna_czk   Float?    // odhad ceny zboží (aukce: konečný příhoz)
+  odhad_konecna_znama Boolean?  // aukce: odhad z dat (true) / jen aktuální příhoz (false)
+  odhad_nakup_czk     Float?    // nákup až k vám při odhadnuté konečné ceně
+  odhad_naklady_czk   Float?    // servis + rezerva + poplatky z prodeje
+  zisk_nizky          Float?    // opatrný zisk (spodní čtvrtina prodejů)
+  zisk_stredni        Float?
+  max_prihoz          Float?    // nejvyšší příhoz s cílovým ziskem (jen aukce)
+  verdikt             String?   // VYHODNE | NA_HRANE | NEVYHODNE | MALO_DAT | NAD_LIMIT | MIMO
+  jistota             Int?      // 0–100
+  duvod               String?
+  oceneno_kdy         DateTime?
+
   @@unique([zdroj, externi_id])
+  @@index([verdikt, stav])
+  @@index([model_znacka, stav])
   @@index([stav, kontrola_po])
   @@index([stav_kod, stav])
   @@index([zdroj, naposledy_videno])
