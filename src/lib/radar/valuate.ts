@@ -13,8 +13,9 @@ import { getSetting } from '@/lib/settings';
 import { getAssumptions } from '@/lib/marketWatch';
 import { isSoldState } from '@/lib/orderStates';
 import { fold } from '@/lib/radar/normalize';
-import { modelKey, recognize, type Druh } from '@/lib/radar/model';
+import { missingFromDescription, modelKey, recognize, type Druh } from '@/lib/radar/model';
 import { learnAskRatio, valuate, type Assume, type Comp } from '@/lib/radar/valuation';
+import { missingParts, PART_LABEL, readFotoAi } from '@/lib/radar/vision';
 
 export const RADAR_REZERVA_KEY = 'radar_rezerva_pct';
 const DEFAULT_REZERVA_PCT = 10;
@@ -50,7 +51,7 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
       id: true, zdroj: true, nazev: true, popis: true, znacka_zdroj: true, strojek: true, stav: true, stav_kod: true, format: true, prodejce: true,
       cena: true, cena_czk: true, cena_kup_ted: true, kurz_czk: true, mena: true, postovne: true, dovoz_dph: true, poplatek_kupujici: true,
       konecna_cena_czk: true, uzavreno_kdy: true, naposledy_videno: true, detail_kdy: true,
-      model_klic: true, model_jistota: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true,
+      model_klic: true, model_jistota: true, foto_ai: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true,
     },
   });
   const quartzIds: number[] = [];
@@ -106,7 +107,8 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
       jistotaModelu: r.model_jistota ?? 0, zdroj: r.zdroj as 'AUKRO' | 'EBAY', format: r.format,
       cenaCzk: r.cena_czk, cenaKupTedCzk: r.cena_kup_ted != null ? r.cena_kup_ted * k : null,
       postovneCzk: r.postovne != null ? r.postovne * k : null, dovozDph: r.dovoz_dph, poplatekKupujici: r.poplatek_kupujici, kurz: r.kurz_czk,
-      maPopis: !!r.detail_kdy,
+      maPopis: !!r.detail_kdy, chybiPopis: missingFromDescription(r.popis),
+      chybiFoto: missingParts(readFotoAi(r.foto_ai)).map(p => PART_LABEL[p]),
     }, { sold, asks, buys, askRatio: r.model_znacka ? ratioFor(r.model_znacka) : null }, assume, now);
     return prisma.radarNabidka.update({
       where: { id: r.id },

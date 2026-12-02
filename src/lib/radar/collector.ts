@@ -22,6 +22,7 @@ import {
   type AukroDetail, type AukroSekce, type EbayItem, type RadarVstup,
 } from '@/lib/radar/normalize';
 import { radarAccuracy, radarAssumptions, radarValuate } from '@/lib/radar/valuate';
+import { radarPhotoChecks } from '@/lib/radar/vision';
 
 export const RADAR_KEYS = { limit: 'radar_limit_czk', brands: 'radar_znacky' } as const;
 const DEFAULT_LIMIT = 3000;
@@ -372,6 +373,10 @@ export async function radarTick(opts: { force?: boolean } = {}) {
       log.push(`eBay nedostupné: ${errText(e)}`);
     }
     if (new Date().getHours() === 4) await radarCleanup().catch(() => {});
+    // Fotky (Gemini) před oceněním, ať se nový výsledek promítne hned. Výpadek AI sběr ani ocenění nezastaví.
+    const foto = await radarPhotoChecks();
+    if (foto.checked || foto.failed) log.push(`Fotky AI: ${foto.checked} zkontrolováno${foto.failed ? `, ${foto.failed} nešlo` : ''}`);
+    else if (foto.skipped && !foto.skipped.startsWith('denní strop')) log.push(`Fotky AI: ${foto.skipped}`);
     // Ocenění je čistě lokální výpočet — běží i při výpadku obou zdrojů (nová data o prodejích, změna předpokladů).
     try {
       const v = await radarValuate(cfg.limitCzk);

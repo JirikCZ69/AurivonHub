@@ -30,6 +30,10 @@ export type Candidate = {
   zdroj: 'AUKRO' | 'EBAY'; format: string; cenaCzk: number; cenaKupTedCzk: number | null;
   postovneCzk: number | null; dovozDph: boolean; poplatekKupujici: number | null; kurz: number | null;
   maPopis: boolean;
+  /** Popis zmiňuje chybějící díl (model.ts missingFromDescription). */
+  chybiPopis?: { veta: string; jiste: boolean } | null;
+  /** Díly, které AI na fotkách viděla chybět (vision.ts) — jen varování, AI se může mýlit. */
+  chybiFoto?: string[];
 };
 
 export type Range = { nizky: number; stred: number; vysoky: number; pocet: number; uroven: number; zdroj: string };
@@ -192,6 +196,8 @@ export function valuate(k: Candidate, data: { sold: Comp[]; asks: Comp[]; buys: 
   if (k.druh === 'NEKOMPLETNI') return empty('MIMO', 'podle názvu chybí podstatný díl');
   if (k.druh === 'DAMSKE' || k.druh === 'DETSKE') return empty('MIMO', k.druh === 'DAMSKE' ? 'dámské hodinky' : 'dětské hodinky');
   if (k.druh === 'KAPESNI') return empty('MIMO', 'kapesní hodinky');
+  // Chybějící díl jasně napsaný v popisu = nekompletní, stejně jako v názvu. Citace, ať jde rozhodnutí ověřit.
+  if (k.chybiPopis?.jiste) return empty('MIMO', `podle popisu chybí díl: „${k.chybiPopis.veta}"`);
   if (!k.znacka) return empty('MALO_DAT', 'značka nepoznána');
 
   // Konečná cena: aukce → max(aktuální příhoz, medián prodaných nefunkčních); Kup teď → cena.
@@ -217,7 +223,9 @@ export function valuate(k: Candidate, data: { sold: Comp[]; asks: Comp[]; buys: 
   const buyF = auction && !konecnaZnama ? 0.8 : 1;
   const descF = k.zdroj === 'AUKRO' && !k.maPopis ? 0.9 : 1;
   const nF = prodej.pocet >= 8 ? 1 : prodej.pocet >= 4 ? 0.9 : 0.8;
-  const jistota = Math.round(base * sourceF * modelF * buyF * descF * nF);
+  const missingF = k.chybiPopis ? 0.7 : 1; // jen výčet klíčových slov (jistý nález skončil výš jako MIMO)
+  const photoF = k.chybiFoto?.length ? 0.6 : 1;
+  const jistota = Math.round(base * sourceF * modelF * buyF * descF * nF * missingF * photoF);
 
   // Aukce bez odhadu konečné ceny: zisk při dnešním příhozu by byl klam (aukce za 1 Kč neskončí za 1 Kč).
   // Ukáže se jen max. příhoz a verdikt podle toho, jestli je ještě prostor přihazovat.
@@ -231,6 +239,14 @@ export function valuate(k: Candidate, data: { sold: Comp[]; asks: Comp[]; buys: 
   if (verdikt === 'VYHODNE' && jistota < MIN_JISTOTA_VYHODNE) {
     verdikt = 'NA_HRANE';
     duvod = `vypadá výhodně, ale odhad je hrubý (${prodej.zdroj}) — ověř model${duvod ? `; ${duvod}` : ''}`;
+  }
+  if (k.chybiFoto?.length) {
+    if (verdikt === 'VYHODNE') verdikt = 'NA_HRANE';
+    duvod = `na fotkách podle AI chybí: ${k.chybiFoto.join(', ')} — ověř${duvod ? `; ${duvod}` : ''}`;
+  }
+  if (k.chybiPopis) {
+    if (verdikt === 'VYHODNE') verdikt = 'NA_HRANE';
+    duvod = `popis zmiňuje „${k.chybiPopis.veta}" (ve výčtu klíčových slov) — ověř na fotkách${duvod ? `; ${duvod}` : ''}`;
   }
 
   return {

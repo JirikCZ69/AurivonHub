@@ -200,12 +200,41 @@ const INCOMPLETE = new RegExp(
   ` (nekompletni|neuplne|neuplny|unvollstandig|incomplete|(?:bez|chybi|ohne|no|without|missing) ${MISSING_PART}|${MISSING_PART} (?:chybi|fehlt|fehlen|missing)) `,
 );
 
+/** Text (už normalizovaný) zmiňuje chybějící podstatný díl. „28 mm (měřeno bez korunky)" je rozměr, ne chybějící díl. */
+// Řemínek / pásek nevadí: „rozbitý pásek nekompletní" ani „nekompletní řemínek" nejsou nekompletní hodinky.
+const STRAP = '(?:pasek\\w*|pasku|reminek|reminku|remink\\w*|naramek|naramku|strap\\w*|band\\w*|armband\\w*|bracelet)';
+const STRAP_NOTE = new RegExp(` (?:${STRAP}(?: \\w+){0,2} (?:nekompletni|neuplne|neuplny|chybi|fehlt|missing)|(?:nekompletni|neuplny|neuplne) ${STRAP}) `, 'g');
+const saysMissing = (t: string) => INCOMPLETE.test(
+  t.replace(/ (mm|mereno|merene|merena|prumer\w*|sirk\w*)( \w+){0,2} bez korunky /g, ' ').replace(STRAP_NOTE, ' '),
+);
+
+/** Výčet klíčových slov („na díly, bez korunky, patina, …") — prodejci jím lákají hledání, pravdivost nejde poznat. */
+const TAG_LIST_COMMAS = 8;
+
+/**
+ * Chybějící díl podle POPISU (prodejci ho častěji napíšou do popisu než do názvu).
+ * Bere se věta po větě; `jiste` = běžná věta („Nefunkční, chybí zadní víčko"), ne výčet klíčových slov.
+ * Ověřeno na 185 kandidátech (2026-12-02): 2 jisté nálezy (chybí víčko, torzo), 1 výčet slov.
+ * Fotky to zatím nenahradí: lokální vision model (Qwen3-VL-8B) chybějící korunku na skutečných inzerátech nepoznal.
+ */
+export function missingFromDescription(popis?: string | null): { veta: string; jiste: boolean } | null {
+  if (!popis) return null;
+  let weak: { veta: string; jiste: boolean } | null = null;
+  for (const raw of popis.slice(0, 6000).split(/[.!?\n;]+/)) {
+    const s = raw.replace(/\s+/g, ' ').trim();
+    if (s.length < 4 || !saysMissing(norm(s))) continue;
+    if ((s.match(/,/g) ?? []).length < TAG_LIST_COMMAS) return { veta: s.length > 160 ? `${s.slice(0, 157)}…` : s, jiste: true };
+    // Z výčtu ukázat jen ty položky, které díl zmiňují.
+    weak ??= { veta: s.split(',').map(x => x.trim()).filter(x => saysMissing(norm(x))).join(', ').slice(0, 160), jiste: false };
+  }
+  return weak;
+}
+
 export function druhOf(title: string): Druh {
   const t = norm(title);
   if (LOT.test(t)) return 'KONVOLUT';
   if (PART.test(t) && !WATCH.test(t)) return 'DIL';
-  // „28 mm (měřeno bez korunky)" je údaj o rozměru, ne chybějící díl.
-  if (INCOMPLETE.test(t.replace(/ (mm|mereno|merene|merena|prumer\w*|sirk\w*)( \w+){0,2} bez korunky /g, ' '))) return 'NEKOMPLETNI';
+  if (saysMissing(t)) return 'NEKOMPLETNI';
   if (POCKET.test(t)) return 'KAPESNI';
   if (LADIES.test(t)) return 'DAMSKE';
   if (KIDS.test(t)) return 'DETSKE';

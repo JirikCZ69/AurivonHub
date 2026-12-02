@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import prisma from '@/lib/prisma';
-import { brandOf, druhOf, modelKey, modelLabel, recognize } from '@/lib/radar/model';
+import { brandOf, druhOf, missingFromDescription, modelKey, modelLabel, recognize } from '@/lib/radar/model';
 import {
   estimateBuy, estimateSell, landed, learnAskRatio, maxItemPrice, MIN_JISTOTA_VYHODNE, priceStats, valuate, weightedQuantile,
   type Assume, type Candidate, type Comp,
@@ -63,6 +63,29 @@ describe('model z názvu', () => {
     expect(modelLabel({ znacka: 'prim', rada: 'sport', kalibr: '66' })).toBe('Prim Sport (kal. 66)');
     expect(modelLabel({ znacka: 'seiko', rada: 'king seiko', kalibr: '5626' })).toBe('King Seiko · 5626');
     expect(modelLabel({ znacka: null, rada: null, kalibr: null })).toBe('Neznámá značka');
+  });
+});
+
+describe('chybějící díl v popisu', () => {
+  it('jasná věta = jistý nález (skutečné popisy z Aukra)', () => {
+    expect(missingFromDescription('Hodinky po dědovi. Nefunkční, chybí zadní víčko. Posílám Zásilkovnou.'))
+      .toEqual({ veta: 'Nefunkční, chybí zadní víčko', jiste: true });
+    expect(missingFromDescription('Hodinky jsou nekompletní torzo – chybí ručičky, sklíčko')?.jiste).toBe(true);
+    expect(missingFromDescription('Uhr läuft nicht. Krone fehlt.')?.jiste).toBe(true);
+  });
+
+  it('výčet klíčových slov = jen slabý nález, ukáže se jen položka s dílem', () => {
+    const tags = 'Stav: viz fota, PRIM, hodinky PRIM, patina, nerezové dýnko, poškrábané sklíčko, na opravu, na díly, k renovaci, pro hodináře, bez korunky, chybí korunka, netestováno, retro hodinky';
+    expect(missingFromDescription(tags)).toEqual({ veta: 'bez korunky, chybí korunka', jiste: false });
+  });
+
+  it('bez zmínky, zápor nebo rozměr „bez korunky" = nic', () => {
+    expect(missingFromDescription(null)).toBeNull();
+    expect(missingFromDescription('Hodinky nejdou, nic nechybí, korunka nechybí. Sklo bez škrábanců.')).toBeNull();
+    expect(missingFromDescription('Průměr 35 mm bez korunky, nefunkční.')).toBeNull();
+    // Skutečný popis: nekompletní je pásek, ne hodinky.
+    expect(missingFromDescription('Rozbitý pásek nekompletní moc z něj nezbylo. Krupnute sklíčko v rohu.')).toBeNull();
+    expect(missingFromDescription('Nekompletní řemínek, hodinky celé.')).toBeNull();
   });
 });
 
@@ -223,6 +246,18 @@ describe('verdikt', () => {
     const v = valuate(cand({ rada: null, kalibr: null, jistotaModelu: 0.4, cenaKupTedCzk: 100, cenaCzk: 100 }), data({ sold: [], asks }), A, NOW);
     expect(v.verdikt).toBe('NA_HRANE');
     expect(v.duvod).toContain('hrubý');
+  });
+
+  it('popis: jistý chybějící díl → MIMO s citací; výčet slov → nanejvýš NA_HRANE a nižší jistota', () => {
+    const sure = valuate(cand({ chybiPopis: { veta: 'chybí zadní víčko', jiste: true } }), data(), A, NOW);
+    expect(sure.verdikt).toBe('MIMO');
+    expect(sure.duvod).toContain('chybí zadní víčko');
+    const clean = valuate(cand(), data(), A, NOW);
+    const weak = valuate(cand({ chybiPopis: { veta: 'bez korunky', jiste: false } }), data(), A, NOW);
+    expect(clean.verdikt).toBe('VYHODNE');
+    expect(weak.verdikt).toBe('NA_HRANE');
+    expect(weak.jistota).toBeLessThan(clean.jistota);
+    expect(weak.duvod).toContain('ověř na fotkách');
   });
 
   it('konvolut, díl, dámské, nekompletní → MIMO; bez značky / bez dat → MALO_DAT', () => {

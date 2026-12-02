@@ -376,6 +376,15 @@ function CandidateCard({ it, now, assume }: { it: RadarItem; now: number; assume
           </div>
           <a href={it.url} target="_blank" rel="noreferrer noopener" className="block text-[11.5px] leading-snug text-[var(--text-main)] hover:text-blue-400 line-clamp-2" title={it.nazev}>{it.nazev}</a>
           <FormatBadge it={it} now={now} />
+          {it.chybi ? (
+            <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-start gap-1 leading-snug" title={it.chybi.jiste ? 'Prodejce to píše v popisu' : 'Ve výčtu klíčových slov — nemusí platit, ověř na fotkách'}>
+              <AlertTriangle className="w-3 h-3 mt-px flex-shrink-0" />
+              <span>{it.chybi.jiste ? 'Popis: ' : 'Popis (výčet slov): '}„{it.chybi.veta}“</span>
+            </p>
+          ) : !it.popisCten && (
+            <p className="text-[9.5px] text-[var(--text-faint)]">popis nečten</p>
+          )}
+          <PhotoCheck f={it.fotoAi} />
         </div>
       </div>
 
@@ -445,6 +454,22 @@ function CandidateCard({ it, now, assume }: { it: RadarItem; now: number; assume
         )}
       </div>
     </article>
+  );
+}
+
+/** Výsledek kontroly fotek AI. Nikdy netvrdí „kompletní" — AI malou chybějící korunku na fotkách často nevidí. */
+function PhotoCheck({ f }: { f: RadarItem['fotoAi'] }) {
+  if (!f) return <p className="text-[9.5px] text-[var(--text-faint)]">fotky zatím nekontrolovány — úplnost ověř sám</p>;
+  if (f.chyba) return <p className="text-[9.5px] text-[var(--text-faint)]" title={f.chyba}>fotky AI zkontrolovat nešlo — úplnost ověř sám</p>;
+  if (f.chybi.length) return (
+    <p className="text-[10px] text-amber-600 dark:text-amber-400 flex items-start gap-1 leading-snug" title={f.pozn ?? undefined}>
+      <AlertTriangle className="w-3 h-3 mt-px flex-shrink-0" /><span>Fotky (AI): chybí {f.chybi.join(', ')} — ověř</span>
+    </p>
+  );
+  return (
+    <p className="text-[9.5px] text-[var(--text-faint)]" title="AI na fotkách nic chybějícího neviděla. Malou chybějící korunku ale často nepozná — zkontroluj okraj pouzdra u 3. hodiny.">
+      fotky (AI): nic chybějícího neviděla · korunku ověř sám
+    </p>
   );
 }
 

@@ -465,7 +465,13 @@ model RadarNabidka {
   duvod               String?
   oceneno_kdy         DateTime?
 
+  // Kontrola úplnosti z fotek (src/lib/radar/vision.ts, Gemini) — jen varování, nikdy „ověřeno kompletní".
+  foto_ai             String?   // JSON { korunka, rucicky, sklo, cifernik, viko: present|missing|unclear…, pozn, model }
+  foto_ai_kdy         DateTime?
+  foto_ai_chyba       String?   // proč kontrola neproběhla (fotky nešly stáhnout, odpověď nešla přečíst)
+
   @@unique([zdroj, externi_id])
+  @@index([foto_ai_kdy])
   @@index([verdikt, stav])
   @@index([model_znacka, stav])
   @@index([stav, kontrola_po])

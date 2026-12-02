@@ -9,7 +9,8 @@
 import prisma from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma/client';
 import { aukroBuyerFee } from '@/lib/radar/normalize';
-import { modelLabel } from '@/lib/radar/model';
+import { missingFromDescription, modelLabel } from '@/lib/radar/model';
+import { missingParts, PART_LABEL, readFotoAi } from '@/lib/radar/vision';
 
 export const VIEWS = ['kandidati', 'prodane'] as const;
 export const VERDIKT_FILTERS = ['doporucene', 'VYHODNE', 'NA_HRANE', 'NEVYHODNE', 'NAD_LIMIT', 'MALO_DAT', 'MIMO', 'vse'] as const;
@@ -84,7 +85,7 @@ function orderBy(q: RadarQuery): Prisma.RadarNabidkaOrderByWithRelationInput[] {
 }
 
 const SELECT = {
-  id: true, zdroj: true, url: true, nazev: true, format: true, stav: true, stav_kod: true, strojek: true,
+  id: true, zdroj: true, url: true, nazev: true, popis: true, detail_kdy: true, format: true, foto_ai: true, foto_ai_kdy: true, foto_ai_chyba: true, stav: true, stav_kod: true, strojek: true,
   mena: true, cena: true, cena_czk: true, cena_kup_ted: true, kurz_czk: true, postovne: true, dovoz_dph: true,
   prihazujici: true, sledujici: true, konec: true, fotky_json: true, prvni_videno: true,
   prodejce: true, prodejce_hodnoceni: true, prodejce_pozitivni: true, zeme: true,
@@ -112,6 +113,14 @@ function toItem(r: Row, now: number) {
     id: r.id, zdroj: r.zdroj, url: r.url, nazev: r.nazev, format: r.format, stav: r.stav, stav_kod: r.stav_kod, strojek: r.strojek,
     model: r.model_znacka ? modelLabel({ znacka: r.model_znacka, rada: r.model_rada, kalibr: r.model_kalibr }) : null,
     znacka: r.model_znacka, druh: r.druh,
+    // Popis se do UI neposílá celý — jen zmínka o chybějícím dílu a jestli ho radar vůbec četl.
+    chybi: missingFromDescription(r.popis), popisCten: !!r.popis,
+    // Kontrola fotek AI: co viděla chybět (jen varování), nebo proč neproběhla. null = ještě nekontrolováno.
+    fotoAi: r.foto_ai_kdy ? {
+      chybi: missingParts(readFotoAi(r.foto_ai)).map(p => PART_LABEL[p]),
+      pozn: readFotoAi(r.foto_ai)?.pozn ?? null,
+      chyba: r.foto_ai_chyba, kdy: r.foto_ai_kdy.toISOString(),
+    } : null,
     foto,
     mena: r.mena, cena: r.cena, cena_czk: Math.round(r.cena_czk), cena_kup_ted_czk: r.cena_kup_ted != null ? Math.round(r.cena_kup_ted * kurz) : null,
     // Cena v měně inzerátu (u eBay EUR), ať jde porovnat s tím, co ukazuje zdroj.
