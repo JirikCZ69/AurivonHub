@@ -12,6 +12,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import { aukroBuyerFee, CANDIDATE_STAV, WORKING_STAV } from '@/lib/radar/normalize';
 import { missingFromDescription, modelLabel } from '@/lib/radar/model';
 import { missingParts, PART_LABEL, readFotoAi } from '@/lib/radar/vision';
+import { sanceFromDuvod } from '@/lib/radar/valuation';
 
 export const VIEWS = ['kandidati', 'prodane'] as const;
 export const VERDIKT_FILTERS = ['doporucene', 'VYHODNE', 'NA_HRANE', 'NEVYHODNE', 'NAD_LIMIT', 'MALO_DAT', 'MIMO', 'vse'] as const;
@@ -84,7 +85,8 @@ function orderBy(q: RadarQuery): Prisma.RadarNabidkaOrderByWithRelationInput[] {
     case 'cena': return [{ cena_czk: 'asc' }, { id: 'desc' }];
     case 'nove': return [{ prvni_videno: 'desc' }, { id: 'desc' }];
     case 'jistota': return [{ jistota: { sort: 'desc', nulls: 'last' } }, { zisk_nizky: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }];
-    default: return [{ zisk_nizky: { sort: 'desc', nulls: 'last' } }, { max_prihoz: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }];
+    // Výhodné před „na hraně" (sestupně: V > N), pak obvyklý zisk; aukce bez odhadu konce podle max. příhozu.
+    default: return [...(q.verdikt === 'doporucene' ? [{ verdikt: 'desc' as const }] : []), { zisk_stredni: { sort: 'desc', nulls: 'last' } }, { max_prihoz: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }];
   }
 }
 
@@ -142,7 +144,7 @@ function toItem(r: Row, now: number) {
       konecna: r.odhad_konecna_czk, konecnaZnama: !!r.odhad_konecna_znama,
       nakup: { celkem: r.odhad_nakup_czk, zbozi, postovne, poplatek, dph },
       naklady: r.odhad_naklady_czk,
-      ziskNizky: r.zisk_nizky, ziskStredni: r.zisk_stredni, maxPrihoz: r.max_prihoz,
+      ziskNizky: r.zisk_nizky, ziskStredni: r.zisk_stredni, maxPrihoz: r.max_prihoz, sance: sanceFromDuvod(r.duvod),
       kdy: r.oceneno_kdy?.toISOString() ?? null,
     } : null,
   };

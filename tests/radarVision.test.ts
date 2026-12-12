@@ -98,6 +98,14 @@ describe('kontroly v DB', () => {
     expect((await radarPhotoChecks()).checked).toBe(0); // každá nabídka jen jednou
   });
 
+  it('kandidáti = nefunkční i stav neuveden (CANDIDATE_STAV); funkční kus se nekontroluje', async () => {
+    const unk = await row({ verdikt: 'VYHODNE', zisk_nizky: 900, stav_kod: 'NEZNAMY' });
+    await row({ verdikt: 'VYHODNE', zisk_nizky: 2000, stav_kod: 'POUZITE' });
+    ai.answers = [OK];
+    expect(await radarPhotoChecks()).toEqual({ checked: 1, failed: 0 });
+    expect((await prisma.radarNabidka.findUnique({ where: { id: unk.id } }))!.foto_ai_kdy).not.toBeNull();
+  });
+
   it('výpadek Gemini nic nezapíše (zkusí se příště); nečitelná odpověď se zapíše jako chyba', async () => {
     const a = await row({ verdikt: 'VYHODNE', zisk_nizky: 2000 });
     ai.answers = [new Error('Gemini HTTP 503')];

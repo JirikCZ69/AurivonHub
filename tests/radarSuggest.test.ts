@@ -117,9 +117,10 @@ describe('Koupil jsem', () => {
     expect(await prisma.zakazka.count()).toBe(before + 2);
   });
 
-  it('jen z nefunkčního kusu; API kontroluje vstup', async () => {
+  it('jen z kandidáta (nefunkční / stav neuveden); API kontroluje vstup', async () => {
     const working = await listing({ stav_kod: 'POUZITE' });
     await expect(radarBought(working.id, 500)).rejects.toBeInstanceOf(RadarBuyError);
+    expect((await radarBought((await listing({ stav_kod: 'NEZNAMY' })).id, 500)).nova).toBe(true);
     expect((await koupenoPOST(req({ id: 'x', cenaCzk: 500 }))).status).toBe(400);
     expect((await koupenoPOST(req({ id: 1, cenaCzk: -5 }))).status).toBe(400);
     expect((await koupenoPOST(req({ id: 2 ** 31 - 1, cenaCzk: 500 }))).status).toBe(404);
@@ -158,11 +159,14 @@ describe('ranní brief (Profit AI)', () => {
     await listing({ zisk_nizky: 1500, model_rada: 'sport', model_znacka: 'prim', model_kalibr: '66' });
     await listing({ format: 'AUKCE', zisk_nizky: null, max_prihoz: 700, konec: new Date(Date.now() + 3 * 3600_000) });
     await listing({ verdikt: 'NA_HRANE' });
+    // Kus bez uvedeného stavu je kandidát taky (CANDIDATE_STAV); funkční kus s verdiktem z dřívějška ne.
+    await listing({ stav_kod: 'NEZNAMY', zisk_nizky: 1200 });
+    await listing({ stav_kod: 'POUZITE', zisk_nizky: 9000 });
     const bought = await listing({ zisk_nizky: 5000 });
     await radarBought(bought.id, 900);
 
     const item = (await buildBrief()).items.find(i => i.group === 'Radar')!;
-    expect(item.title).toBe('Radar: 2 výhodné nefunkční kusy k nákupu');
+    expect(item.title).toBe('Radar: 3 výhodné kusy k nákupu a opravě');
     expect(item.detail).toContain('Prim Sport');
     expect(item.detail).toContain('1 aukce končí do 24 h');
     expect(item.href).toBe('/radar');

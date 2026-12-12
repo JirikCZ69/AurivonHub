@@ -2,7 +2,8 @@
  * Watch Radar — navržené značky (fáze 5). Jen lokální výpočet z dat, která radar už má (žádná síť).
  *
  * Pro každou značku (a řadu, kde jsou data) porovná:
- *  - prodej po opravě: prodané funkční kusy z Aukra + vaše prodané flipy (stejná data jako ocenění kandidátů),
+ *  - prodej po opravě: prodané funkční kusy z Aukra (+ bez uvedeného stavu s nižší vahou) + vaše prodané flipy
+ *    (stejná data i stejné míchání vlastních prodejů jako ocenění kandidátů),
  *  - nákup nefunkčního kusu až k vám: prodané nefunkční z Aukra (+ obvyklé poštovné a poplatek) + vaše nákupy;
  *    když jich je málo, dnešní nabídky Kup teď nefunkčních kusů (ty jdou opravdu koupit),
  *  - prodejnost: kolik skončených aukcí funkčních kusů se opravdu prodalo,
@@ -12,12 +13,12 @@
 import prisma from '@/lib/prisma';
 import { radarConfig } from '@/lib/radar/collector';
 import { modelLabel } from '@/lib/radar/model';
-import { aukroBuyerFee } from '@/lib/radar/normalize';
+import { aukroBuyerFee, isCandidateStav, WORKING_STAV } from '@/lib/radar/normalize';
 import { buildComps, radarAssumptions } from '@/lib/radar/valuate';
-import { PREMIUM_RADY, priceStats, type Assume, type Comp } from '@/lib/radar/valuation';
+import { PREMIUM_RADY, priceStats, sellStats, type Assume, type Comp } from '@/lib/radar/valuation';
 
 const DAY = 86400_000;
-const WORKING = ['POUZITE', 'OPRAVENE', 'ZANOVNI'];
+const WORKING: readonly string[] = WORKING_STAV;
 const r0 = (x: number) => Math.round(x);
 
 export type SuggestVerdikt = 'NAVRH' | 'SLIBNE' | 'TENKE' | 'NEVYPLATI' | 'MALO_DAT';
@@ -75,7 +76,8 @@ function evaluate(
   key: { znacka: string; rada: string | null }, match: Match, d: SuggestInput & { landed: Comp[] }, a: Assume, watched: string[], now: Date,
 ): SuggestRow {
   const soldM = d.sold.filter(match);
-  const sale = priceStats(soldM, now);
+  // Stejné rozpětí jako u kandidátů: vlastní prodeje posunou Aukro (sellStats, α = vlastní/(vlastní + 2)).
+  const sale = sellStats(soldM, now);
   const buysM = d.landed.filter(match);
   const buyFromSales = buysM.length >= 2 ? priceStats(buysM, now) : null;
   const offersM = d.offers.filter(match);
@@ -199,13 +201,15 @@ export async function radarSuggestions(now = new Date()) {
   ]);
   const { sold, buys } = await buildComps(rows);
   // Kus, který jsi už koupil, není nabídka na trhu (inzerát může chvíli viset, než ho radar uzavře).
-  const activeBroken = rows.filter(r => r.stav === 'AKTIVNI' && r.stav_kod === 'NEFUNKCNI' && r.model_znacka && !r.zakazka_id);
+  // Kandidáti = stejná sada jako záložka Kandidáti (CANDIDATE_STAV). Ceny Kup teď jako „nákup nefunkčního" ale jen
+  // u výslovně nefunkčních — kus bez uvedeného stavu může být funkční a jeho cena by nákup zkreslila.
+  const activeBroken = rows.filter(r => r.stav === 'AKTIVNI' && isCandidateStav(r.stav_kod) && r.model_znacka && !r.zakazka_id);
   const shipCzk = median(activeBroken.filter(r => r.zdroj === 'AUKRO' && r.postovne != null).map(r => r.postovne! * (r.mena === 'CZK' ? 1 : (r.kurz_czk ?? 0))));
 
   const input: SuggestInput = {
     sold, buys, shipCzk, since: first?.prvni_videno ?? null,
     offers: activeBroken
-      .filter(r => r.format === 'KUP_TED' && r.verdikt !== 'MIMO' && (r.celkem_czk ?? r.cena_czk) > 0)
+      .filter(r => r.stav_kod === 'NEFUNKCNI' && r.format === 'KUP_TED' && r.verdikt !== 'MIMO' && (r.celkem_czk ?? r.cena_czk) > 0)
       .map(r => ({ znacka: r.model_znacka!, rada: r.model_rada, cena: (r.celkem_czk ?? r.cena_czk) + (r.postovne == null ? shipCzk ?? 0 : 0), kdy: r.naposledy_videno })),
     candidates: activeBroken.map(r => ({ znacka: r.model_znacka!, rada: r.model_rada, verdikt: r.verdikt, prvni: r.prvni_videno })),
     outcomes: rows

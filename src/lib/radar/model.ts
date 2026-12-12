@@ -25,7 +25,8 @@ const CYR: Record<string, string> = {
   п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'ch', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'ju', я: 'ja',
 };
 const translit = (s: string) => s.toLowerCase().replace(/[а-яё]/g, ch => CYR[ch] ?? ch);
-const norm = (s: string) => ` ${fold(translit(s)).replace(/[^a-z0-9.]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+// Tečka zůstává jen mezi číslicemi (kalibr „66.3"); na konci slova („Stříbrné Omega.") by rozbila shodu značky.
+const norm = (s: string) => ` ${fold(translit(s)).replace(/[^a-z0-9.]+/g, ' ').replace(/\.(?!\d)|(?<!\d)\./g, ' ').replace(/\s+/g, ' ').trim()} `;
 
 // ── Značky ─────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ const norm = (s: string) => ` ${fold(translit(s)).replace(/[^a-z0-9.]+/g, ' ').r
 const BRANDS: Record<string, string[]> = {
   prim: ['prim', 'primka', 'primky', 'primek'],
   seiko: ['seiko'],
-  poljot: ['poljot', 'polyot', 'polet'],
+  poljot: ['poljot', 'polyot', 'polet', 'poliot'],
   raketa: ['raketa'],
   vostok: ['vostok', 'wostok', 'komandirskie'],
   slava: ['slava'],
@@ -88,7 +89,15 @@ const BRANDS: Record<string, string[]> = {
   'vacheron constantin': ['vacheron constantin', 'vacheron'],
   kirovskie: ['kirovskie', 'kirovskije'],
   majak: ['majak', 'mayak'],
-  kama: ['kama 17', 'chistopol kama'],
+  kama: ['kama'],
+  zim: ['zim cccp', 'zim sssr', 'hodinky zim'],
+  strela: ['strela'],
+  glycine: ['glycine'],
+  fero: ['fero feldmann', 'fero'],
+  osco: ['osco'],
+  bucherer: ['bucherer'],
+  ogival: ['ogival'],
+  hmt: ['hmt'],
   moeris: ['moeris', 'meoris'],
   cornavin: ['cornavin'],
   adriatica: ['adriatica'],
@@ -256,10 +265,18 @@ const WATCH = / (hodinky|hodinek|hodinkach|hodinkam|hodinkami|naramkove|naramkac
 const BOOK = / (kniha|knihy|katalog|katalogy|katalogu|publikace|prirucka|(?:rozsirene|druhe|prvni|nove|\d+\.?) vydani|\d+ stran|catalog|catalogue) /;
 // Nářadí: hodinky „s pinzetou" se neprodávají → stačí, že slovo není až za slovem „hodinky".
 const TOOL = / (stahovak\w*|kovadlin\w*|kopyto|pinzet\w*|sroubovak\w*|navlek\w*|paky|paka|lupa|nastroj\w*|naradi|otvirak\w*|tool|tools|werkzeug) /;
-// Řemen, tah, sklíčko, stěžejky, krabička… Rozhoduje pořadí: „Hodinky Prim s koženým řemínkem" / „PRIM + krabička"
+// Řemen, tah, sklíčka, stěžejky, krabička… Rozhoduje pořadí: „Hodinky Prim s koženým řemínkem" / „PRIM + krabička"
 // jsou hodinky, „Krabička na hodinky Prim" / „sklíčka na hodinky Prim" / „18mm řemen" ne.
+const ACC_WORDS = 'remen|remeny|remenu|reminek|reminky|reminku|pasek|pasky|tah|tahy|naramek|naramku|naramky|sklicka|sklicek|osick\\w*|stezej\\w*|spona|krabick\\w*|etue|box|sacek';
+// Díly prodávané zvlášť („ručky Prim", „luneta PS2 Prim Sport", „Číselník na hodinky PRIM", „DEKLÍK - PRIM PS2") — nález 2026-12-12
+// u kusů bez uvedeného stavu. Tahle slova ale popisují i celé hodinky („spadlá ručka", „malá vteřinovka", „prasklé sklíčko"),
+// proto rozhodují jen na začátku názvu (do 3. slova) nebo ve spojení „… na / pro hodinky".
+const PART_WORDS = 'strojek|strojky|stroj|cifernik\\w*|ciselnik\\w*|pouzdro|pouzdra|korunka|korunky|rucicky|rucky|rucka|vterinovk\\w*|luneta|lunety|tesneni|deklik\\w*|vicko|vicka|rotor|sklicko';
+const ACCESSORY = new RegExp(` (${ACC_WORDS})(?= )`, 'g');
+const PART_LEAD = new RegExp(`^ (?:[a-z0-9]+ ){0,2}(${PART_WORDS}) `);
+// „pouzdro NA art deco hodinky", „řemínek PRO Prim" = díl pro hodinky, ať je značka kdekoli („na opravu" / „na díly" ne).
+const ACC_FOR = new RegExp(` (${ACC_WORDS}|${PART_WORDS})( [a-z0-9]+){0,2} (na|pro|k|ke|do|for|fur|zu) (?!opravu|dily|diely|nd|nahradni|renovaci|servis|hodinkach)`);
 // „s krabičkou", „+ 7 řemínků", „vč. krabičky" = hodinky s příslušenstvím → takové slovo se nepočítá.
-const ACCESSORY = / (remen|remeny|remenu|reminek|reminky|reminku|pasek|pasky|tah|tahy|naramek|naramku|naramky|sklicka|sklicek|osick\w*|stezej\w*|spona|krabick\w*|etue|box)(?= )/g;
 const WITH_BEFORE = / (s|se|a|plus|vc|vcetne|with|mit|und|and)( [a-z0-9.]+){0,2} $/;
 const firstAt = (t: string, re: RegExp) => { const m = re.exec(t); return m ? m.index : Infinity; };
 function accessoryAt(t: string) {
@@ -276,14 +293,17 @@ function isAccessory(t: string): boolean {
   if (BOOK.test(t)) return true;
   const watchAt = firstAt(t, WATCH);
   if (firstAt(t, TOOL) < watchAt) return true;
-  const acc = accessoryAt(t);
-  return acc < watchAt && acc < brandAt(t);
+  const acc = Math.min(accessoryAt(t), PART_LEAD.test(t) ? 0 : Infinity);
+  if (acc < watchAt && acc < brandAt(t)) return true;
+  // Díl „pro" hodinky — jen když ho nepředchází slovo „hodinky" („Hodinky Prim, řemínek na zápěstí 20 cm").
+  const m = ACC_FOR.exec(t);
+  return !!m && m.index < watchAt && !WITH_BEFORE.test(t.slice(0, m.index + 1));
 }
 
 // Chybí podstatný díl (korunka, ručky, sklo, víko, strojek, ciferník). Chybějící řemínek nevadí — ten je levný.
 const MISSING_PART = '(korunk\\w*|krone|crown|ruc\\w*|zeiger|hands|sklick\\w*|skla|sklo|glas|crystal|glass|vick\\w*|vik\\w*|zadni\\w* vick\\w*|boden|gehauseboden|caseback|case back|back|strojk\\w*|strojek|werk|uhrwerk|movement|cifernik\\w*|zifferblatt|dial)';
 const INCOMPLETE = new RegExp(
-  ` (nekompletni|neuplne|neuplny|unvollstandig|incomplete|(?:bez|chybi|ohne|no|without|missing) ${MISSING_PART}|${MISSING_PART} (?:chybi|fehlt|fehlen|missing)) `,
+  ` (nekompletni|neuplne|neuplny|unvollstandig|incomplete|torzo|(?:bez|chybi|ohne|no|without|missing) ${MISSING_PART}|${MISSING_PART} (?:chybi|fehlt|fehlen|missing)) `,
 );
 
 /** Text (už normalizovaný) zmiňuje chybějící podstatný díl. „28 mm (měřeno bez korunky)" je rozměr, ne chybějící díl. */

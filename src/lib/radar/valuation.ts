@@ -71,6 +71,11 @@ const W = { VLASTNI: 3, AUKRO: 1, AUKRO_BEZ_STAVU: 0.5, NABIDKA: 1 } as const;
 export const OWN_PRIOR = 2;
 /** Šance vyhrát aukci, od které je kus VÝHODNÝ (pod ní NA HRANĚ). */
 export const MIN_SANCE_VYHODNE = 0.3;
+/**
+ * Šance se počítá, jako by k podobným aukcím přibyly ještě 2 prohrané (váha 2): ze 3 kusů „pod max. příhozem"
+ * nevyjde 100 %, ale 60 %. Backtest 2026-12-12: bez toho šance z pár kusů vycházela 50–90 %, vyhrála 1 z 5.
+ */
+export const CHANCE_PRIOR = 2;
 /** Kus bez uvedeného stavu: jistota × tento faktor (může být nefunkční i funkční, nebo jen „nezkoušený"). */
 export const NEZNAMY_JISTOTA_F = 0.8;
 const r0 = (x: number) => Math.round(x);
@@ -200,14 +205,14 @@ export function estimateBuy(k: Candidate, buys: Comp[], now: Date): { p50: numbe
 
 /**
  * Empirická šance vyhrát aukci s příhozem `maxBid`: vážený podíl (zdroj × stáří) srovnatelných skončených aukcí
- * s konečnou cenou ≤ maxBid. Počítá se jen z kusů, které skončily aspoň na dnešním příhozu (níž už aukce neskončí).
- * Bez takových kusů 0 — dnešní příhoz je nad všemi podobnými aukcemi.
+ * s konečnou cenou ≤ maxBid, s CHANCE_PRIOR „prohranými" navíc (málo dat = opatrně). Počítá se jen z kusů,
+ * které skončily aspoň na dnešním příhozu (níž už aukce neskončí); bez nich 0.
  */
 export function winChance(comps: Comp[], maxBid: number, itemNow: number, now: Date): number {
   const pts = comps.filter(c => c.cena >= itemNow).map(c => ({ v: c.cena, w: W[c.zdroj] * recency(c.kdy, now) }));
   const total = pts.reduce((a, p) => a + p.w, 0);
   if (!(total > 0)) return 0;
-  return pts.filter(p => p.v <= maxBid).reduce((a, p) => a + p.w, 0) / total;
+  return pts.filter(p => p.v <= maxBid).reduce((a, p) => a + p.w, 0) / (total + CHANCE_PRIOR);
 }
 
 // ── Nákup až k vám ─────────────────────────────────────────────────────
@@ -292,15 +297,21 @@ export function valuate(k: Candidate, data: ValuateData, a: Assume, now: Date): 
   // Ukáže se jen max. příhoz a verdikt podle toho, jestli je ještě prostor přihazovat.
   const unknownEnd = auction && !konecnaZnama;
   let verdikt: Verdikt, duvod: string | null = null;
-  const kc = (n: number) => `${n.toLocaleString('cs-CZ')} Kč`;
-  if (nakup > a.limitCzk) verdikt = 'NAD_LIMIT';
+  const kc = (n: number) => `${r0(n).toLocaleString('cs-CZ')} Kč`;
+  // Proč nejde přihodit nic: co z obou podmínek nevyjde ani při nákupu za 0 Kč.
+  const noRoom = () => (prodej.stred - cost(prodej.stred) - a.cilZisk <= 0
+    ? `při obvyklé prodejní ceně ${kc(prodej.stred)} nezbyde po servisu a poplatcích cílový zisk ${kc(a.cilZisk)} ani při nákupu zadarmo`
+    : `při spodní prodejní ceně ${kc(prodej.nizky)} by byl po servisu a poplatcích prodělek i při nákupu zadarmo`);
+  // Aukce, na kterou jde ještě přihodit (max. příhoz je pod limitem): o verdiktu rozhoduje šance, ne odhad konečné ceny.
+  const biddable = auction && maxPrihoz! > itemNow && landed(k, itemNow) <= a.limitCzk;
+  if (nakup > a.limitCzk && !biddable) verdikt = 'NAD_LIMIT';
   else if (unknownEnd) {
     // Bez skončených podobných aukcí nejde říct, jestli max. příhoz na výhru stačí → nanejvýš „na hraně".
     verdikt = maxPrihoz! > itemNow ? 'NA_HRANE' : 'NEVYHODNE';
     duvod = `konečná cena aukce neznámá — přihazuj nejvýš do ${kc(maxPrihoz!)}`;
   } else if (auction) {
     const pct = Math.round(sance! * 100);
-    if (maxPrihoz! <= itemNow) { verdikt = 'NEVYHODNE'; duvod = maxPrihoz! > 0 ? `příhoz už je nad max. příhozem ${kc(maxPrihoz!)}` : 'cílový zisk nevyjde ani při nejnižší ceně'; }
+    if (maxPrihoz! <= itemNow) { verdikt = 'NEVYHODNE'; duvod = maxPrihoz! > 0 ? `příhoz už je nad max. příhozem ${kc(maxPrihoz!)}` : noRoom(); }
     else if (sance! >= MIN_SANCE_VYHODNE) { verdikt = 'VYHODNE'; duvod = `přihoď max ${kc(maxPrihoz!)} — tolik nebo míň stálo ${pct} % podobných aukcí`; }
     else if (sance! > 0) { verdikt = 'NA_HRANE'; duvod = `přihoď max ${kc(maxPrihoz!)} — tolik nebo míň stálo jen ${pct} % podobných aukcí`; }
     else { verdikt = 'NEVYHODNE'; duvod = `max. příhoz ${kc(maxPrihoz!)} — žádná z ${buy!.n} podobných aukcí neskončila tak nízko`; }
@@ -327,6 +338,17 @@ export function valuate(k: Candidate, data: ValuateData, a: Assume, now: Date): 
     ziskNizky: unknownEnd ? null : r0(ziskNizky), ziskStredni: unknownEnd ? null : r0(ziskStredni), maxPrihoz,
     sance: sance == null ? null : Math.round(sance * 100) / 100, verdikt, jistota, duvod,
   };
+}
+
+/**
+ * Šance na výhru aukce z uloženého důvodu (vlastní sloupec v DB není — text vzniká ve `valuate`, stejná formulace).
+ * 0–1, nebo null, když důvod šanci neobsahuje.
+ */
+export function sanceFromDuvod(duvod: string | null | undefined): number | null {
+  if (!duvod) return null;
+  if (/žádná z \d+ podobných aukcí/.test(duvod)) return 0;
+  const m = /stálo (?:jen )?(\d{1,3}) % podobných aukcí/.exec(duvod);
+  return m ? Number(m[1]) / 100 : null;
 }
 
 // ── Srovnávací data z řádků DB (čistá funkce: ocenění, navržené značky i backtest) ──

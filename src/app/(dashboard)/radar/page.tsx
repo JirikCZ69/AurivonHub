@@ -6,6 +6,7 @@ import {
   TrendingUp, Timer, Database, Sparkles, History, Layers, EyeOff, Info,
 } from 'lucide-react';
 import type { RadarItem } from '@/lib/radar/list';
+import { WORKING_STAV } from '@/lib/radar/normalize';
 import type { RadarSuggestions, SuggestRow, SuggestVerdikt } from '@/lib/radar/suggest';
 
 // ── Typy z API ──────────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ const kc = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(
 const num = (n: number) => Math.round(n).toLocaleString('cs-CZ');
 const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: '2-digit' }) : '—');
-const brandName = (b: string) => (b === 'glashutte' ? 'Glashütte' : b.charAt(0).toUpperCase() + b.slice(1));
+const brandName = (b: string) => (b === 'glashutte' ? 'Glashütte' : b === 'iwc' ? 'IWC' : b.replace(/(^| )\w/g, c => c.toUpperCase()));
 const plural = (n: number, one: string, few: string, many: string) => `${num(n)} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 
 /** „končí za 2 d 4 h" / „za 35 min" / „skončila". */
@@ -67,7 +68,7 @@ const VERDIKT_TABS: { key: string; label: string; sum?: string[] }[] = [
   { key: 'vse', label: 'Vše' },
 ];
 const SORTS = [
-  { key: 'zisk', label: 'Nejvyšší zisk' },
+  { key: 'zisk', label: 'Nejlepší nahoře' },
   { key: 'konec', label: 'Končí nejdřív' },
   { key: 'cena', label: 'Nejlevnější' },
   { key: 'nove', label: 'Nejnovější' },
@@ -174,7 +175,7 @@ export default function RadarPage() {
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2.5">
             <Radar className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 dark:text-blue-400" /> Watch Radar
           </h1>
-          <p className="text-[10px] uppercase tracking-widest text-[var(--text-faint)] mt-1">Nefunkční hodinky z Aukra a eBay · ocenění po opravě</p>
+          <p className="text-[10px] uppercase tracking-widest text-[var(--text-faint)] mt-1">Nefunkční hodinky a kusy bez uvedeného stavu z Aukra a eBay · ocenění po opravě</p>
           <SourceLine status={status} />
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -234,7 +235,7 @@ export default function RadarPage() {
             <Segmented value={f.zdroj} onChange={v => set({ zdroj: v })} options={[['', 'Vše'], ['AUKRO', 'Aukro'], ['EBAY', 'eBay']]} label="Zdroj" />
             <Segmented value={f.format} onChange={v => set({ format: v })} options={[['', 'Vše'], ['AUKCE', 'Aukce'], ['KUP_TED', 'Kup teď']]} label="Formát" />
             {view === 'prodane' && (
-              <Segmented value={f.stav} onChange={v => set({ stav: v })} options={[['', 'Vše'], ['funkcni', 'Funkční'], ['nefunkcni', 'Nefunkční']]} label="Stav" />
+              <Segmented value={f.stav} onChange={v => set({ stav: v })} options={[['', 'Vše'], ['funkcni', 'Funkční'], ['nefunkcni', 'Nefunkční'], ['neuveden', 'Neuveden']]} label="Stav" />
             )}
             <select value={f.znacka} onChange={e => set({ znacka: e.target.value })} aria-label="Značka" className={select}>
               <option value="">Všechny značky</option>
@@ -527,13 +528,14 @@ function CandidateCard({ it, now, assume }: { it: RadarItem; now: number; assume
         <Cell title="Po opravě" sub={o?.prodej ? `střed ${num(o.prodej.stred)}` : undefined}>
           {o?.prodej ? `${num(o.prodej.nizky)}–${num(o.prodej.vysoky)}` : '—'}
         </Cell>
-        {o?.ziskNizky != null ? (
-          <Cell title="Zisk opatrně" sub={o.ziskStredni != null ? `střed ${kc(o.ziskStredni)}` : undefined}>
-            <span className={o.ziskNizky >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}>{kc(o.ziskNizky)}</span>
-          </Cell>
-        ) : auction && o?.maxPrihoz != null ? (
-          <Cell title="Max. příhoz" sub={noBid ? 'cíl už nevyjde' : 's cílovým ziskem'}>
+        {/* Aukce: rozhoduje max. příhoz a šance na výhru. Kup teď: obvyklý zisk (spodní odhad pod ním). */}
+        {auction && o?.maxPrihoz != null ? (
+          <Cell title="Přihoď max." sub={noBid ? 'už se nevyplatí' : o.sance != null ? `šance na výhru ~${Math.round(o.sance * 100)} %` : 'šance neznámá'}>
             <span className={noBid ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}>{noBid ? 'nepřihazovat' : kc(o.maxPrihoz)}</span>
+          </Cell>
+        ) : o?.ziskStredni != null ? (
+          <Cell title="Zisk" sub={o.ziskNizky != null ? `opatrně ${kc(o.ziskNizky)}` : undefined}>
+            <span className={o.ziskStredni >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}>{kc(o.ziskStredni)}</span>
           </Cell>
         ) : <Cell title="Zisk">—</Cell>}
       </div>
@@ -543,9 +545,10 @@ function CandidateCard({ it, now, assume }: { it: RadarItem; now: number; assume
           <div className="flex items-center gap-2 flex-wrap">
             <span className={`text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 border rounded-sm ${v.cls}`}>{v.label}</span>
             {o.jistota > 0 && <Confidence value={o.jistota} />}
-            {auction && o.ziskNizky != null && o.maxPrihoz != null && (noBid
-              ? <span className="text-[10px] text-[var(--text-faint)]" title="Max. příhoz = nejvyšší cena, při které ještě zbyde cílový zisk">cílový zisk {assume ? kc(assume.cilZisk) : ''} už nevyjde — nepřihazovat</span>
-              : <span className="text-[10.5px] text-[var(--text-main)]">max. příhoz <b className="font-mono">{kc(o.maxPrihoz)}</b></span>)}
+            {it.stav_kod === 'NEZNAMY' && <span className="text-[9px] uppercase tracking-widest px-1.5 py-0.5 border border-amber-500/40 text-amber-600 dark:text-amber-400" title="Prodejce neuvedl, jestli hodinky jdou — ověř v popisu a na fotkách">stav neuveden</span>}
+            {auction && o.ziskStredni != null && !noBid && (
+              <span className="text-[10px] text-[var(--text-faint)]" title="Zisk, kdyby aukce skončila za obvyklou cenu podobných kusů">při obvyklé ceně {kc(o.ziskStredni)}</span>
+            )}
           </div>
         )}
         {/* Důvod vždy na dva řádky (celý v bublině), ať jsou karty stejně vysoké. */}
@@ -575,10 +578,18 @@ function CandidateCard({ it, now, assume }: { it: RadarItem; now: number; assume
             {o.nakup.dph > 0 && <Row label="DPH při dovozu 21 %" value={kc(o.nakup.dph)} />}
             <Row label="Nákup až k tobě" value={kc(o.nakup.celkem)} strong />
             <div className="h-1.5" />
-            <Row label="Prodej po opravě (opatrně)" value={kc(o.prodej.nizky)} />
-            <Row label={assume ? `Servis ${kc(assume.servis)} + rezerva ${assume.rezervaPct} % + poplatky ${assume.poplatkyPct} %` : 'Servis, rezerva, poplatky'} value={`−${kc(o.naklady)}`} />
+            <Row label="Prodej po opravě (obvyklá cena)" value={kc(o.prodej.stred)} />
+            {assume && <Row label={`Servis ${kc(assume.servis)} + rezerva ${assume.rezervaPct} % + poplatky ${assume.poplatkyPct} %`}
+              value={`−${kc(Math.round(assume.servis + o.prodej.stred * (assume.rezervaPct + assume.poplatkyPct) / 100))}`} />}
             <Row label="− nákup" value={`−${kc(o.nakup.celkem)}`} />
-            <Row label="Zisk (opatrně)" value={o.ziskNizky != null ? kc(o.ziskNizky) : 'až podle konečné ceny'} strong />
+            <Row label="Zisk" value={o.ziskStredni != null ? kc(o.ziskStredni) : 'až podle konečné ceny'} strong />
+            <Row label={`Opatrně (prodej za ${kc(o.prodej.nizky)})`} value={o.ziskNizky != null ? kc(o.ziskNizky) : '—'} muted />
+            {auction && o.maxPrihoz != null && (
+              <p className="text-[var(--text-faint)] pt-1.5 leading-snug">
+                Max. příhoz {kc(o.maxPrihoz)} = nejvyšší cena, při které zbyde cílový zisk {assume ? kc(assume.cilZisk) : ''} při obvyklé ceně a ani při spodní ceně se neprodělá.
+                {o.sance != null && ` Tolik nebo míň stálo ~${Math.round(o.sance * 100)} % podobných aukcí.`}
+              </p>
+            )}
             <p className="text-[var(--text-faint)] pt-1.5 leading-snug">Zdroj ceny: {o.prodej.zdroj}</p>
             {it.prodejce && (
               <p className="text-[var(--text-faint)] leading-snug">
@@ -675,7 +686,9 @@ function Confidence({ value }: { value: number }) {
 }
 
 function SoldCard({ it }: { it: RadarItem }) {
-  const working = it.stav_kod !== 'NEFUNKCNI';
+  // Prodaný kus bez uvedeného stavu radar počítá do obojího (s nižší vahou) → vlastní štítek, ne „Funkční".
+  const working = (WORKING_STAV as readonly string[]).includes(it.stav_kod);
+  const unknown = it.stav_kod === 'NEZNAMY';
   return (
     <article className={`${card} relative h-full p-3 short:p-2.5 flex gap-3 overflow-hidden transition-colors hover:border-blue-500/40`}>
       <span className={`absolute inset-y-0 left-0 w-0.5 ${working ? 'bg-emerald-500' : 'bg-gray-400/60'}`} aria-hidden />
@@ -683,7 +696,7 @@ function SoldCard({ it }: { it: RadarItem }) {
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className={`text-[8.5px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-sm border ${working ? 'text-emerald-600 dark:text-emerald-400 border-emerald-500/40' : 'text-[var(--text-muted)] border-[var(--border-strong)]'}`}>
-            {working ? 'Funkční' : 'Nefunkční'}
+            {working ? 'Funkční' : unknown ? 'Stav neuveden' : 'Nefunkční'}
           </span>
           {it.model && <span className="text-[10.5px] font-semibold text-[var(--text-main)] truncate">{it.model}</span>}
         </div>

@@ -8,6 +8,7 @@
 import prisma from '@/lib/prisma';
 import { INTERNAL_CUSTOMER, schedulePolish } from '@/lib/customerTexts';
 import { isSoldState } from '@/lib/orderStates';
+import { isCandidateStav } from '@/lib/radar/normalize';
 
 export class RadarBuyError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
@@ -60,7 +61,7 @@ export async function radarBought(id: number, cenaCzk: number) {
     },
   });
   if (!n) throw new RadarBuyError('Nabídka v radaru není', 404);
-  if (n.stav_kod !== 'NEFUNKCNI') throw new RadarBuyError('Zakázku jde založit jen z nefunkčního kusu (kandidáta)', 409);
+  if (!isCandidateStav(n.stav_kod)) throw new RadarBuyError('Zakázku jde založit jen z kandidáta (nefunkční kus nebo stav neuveden)', 409);
 
   const snapshot: BuySnapshot = {
     prodejNizky: n.odhad_prodej_nizky, prodejStred: n.odhad_prodej_stred, prodejVysoky: n.odhad_prodej_vysoky,

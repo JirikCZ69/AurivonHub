@@ -13,6 +13,7 @@
 import sharp from 'sharp';
 import prisma from '@/lib/prisma';
 import { aiBudgetLeft, GeminiQuotaError, geminiConfigured, isOfflineOnly, queryGeminiParts } from '@/lib/llm';
+import { CANDIDATE_STAV, type StavKod } from '@/lib/radar/normalize';
 
 export const PHOTO_MODEL = 'gemini-flash-lite-latest';
 export const PHOTOS_PER_DAY = 60;
@@ -101,7 +102,7 @@ export async function radarPhotoChecks(now = new Date()): Promise<{ checked: num
     const room = Math.min(PER_TICK, PHOTOS_PER_DAY - doneToday);
     if (room <= 0) return { checked: 0, failed: 0, skipped: `denní strop ${PHOTOS_PER_DAY} kontrol` };
 
-    const base = { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI', druh: 'HODINKY', foto_ai_kdy: null, NOT: { fotky_json: '[]' } } as const;
+    const base = { stav: 'AKTIVNI', stav_kod: { in: CANDIDATE_STAV as StavKod[] }, druh: 'HODINKY', foto_ai_kdy: null, NOT: { fotky_json: '[]' } } as const;
     const picked: { id: number; fotky_json: string }[] = [];
     for (const verdikt of [['VYHODNE'], ['NA_HRANE'], ['NEVYHODNE', 'NAD_LIMIT']]) {
       if (picked.length >= room) break;

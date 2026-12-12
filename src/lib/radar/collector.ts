@@ -18,13 +18,14 @@ import { eurRate } from '@/lib/cnb';
 import { browseSearch } from '@/lib/ebay';
 import { AukroUnavailable, aukroDetail, aukroSearchPage } from '@/lib/radar/aukroClient';
 import {
-  aukroBuyerFee, aukroCondition, aukroImages, aukroMovement, aukroOutcome, aukroShipping, fromAukroSearch, fromEbay, withCzk,
-  type AukroDetail, type AukroSekce, type EbayItem, type RadarVstup,
+  aukroBuyerFee, aukroCondition, aukroImages, aukroMovement, aukroOutcome, aukroShipping, CANDIDATE_STAV, fromAukroSearch, fromEbay,
+  isCandidateStav, withCzk, WORKING_STAV, type AukroDetail, type AukroSekce, type EbayItem, type RadarVstup,
 } from '@/lib/radar/normalize';
 import { radarAccuracy, radarAssumptions, radarValuate } from '@/lib/radar/valuate';
 import { radarPhotoChecks } from '@/lib/radar/vision';
 import { radarPurchaseAccuracy } from '@/lib/radar/bought';
 import { modelLabel } from '@/lib/radar/model';
+import { COMP_STAV } from '@/lib/radar/list';
 
 export const RADAR_KEYS = { limit: 'radar_limit_czk', brands: 'radar_znacky' } as const;
 const DEFAULT_LIMIT = 3000;
@@ -253,7 +254,8 @@ export async function aukroResults(limit = RESULTS_PER_TICK) {
 
 /**
  * Kandidáti, u kterých je potřeba popis: nefunkční / poškozené do limitu (obnova á 3 dny)
- * a sledované značky s neznámým stavem (starožitnosti píšou stav až do popisu) — jen jednou.
+ * a kusy s neuvedeným stavem (starožitnosti píšou stav až do popisu) — jen jednou: sledované značky
+ * a každý kandidát s poznanou značkou (CANDIDATE_STAV — radar je oceňuje, popis ověří stav i chybějící díl).
  */
 export async function aukroCandidateDetails(cfg: RadarConfig, limit = DETAILS_PER_TICK) {
   const stale = new Date(Date.now() - 3 * 86400_000);
@@ -262,8 +264,8 @@ export async function aukroCandidateDetails(cfg: RadarConfig, limit = DETAILS_PE
     where: {
       zdroj: 'AUKRO', stav: 'AKTIVNI', cena_czk: { lte: cfg.limitCzk },
       OR: [
-        { stav_kod: { in: ['NEFUNKCNI', 'POSKOZENO'] }, OR: [{ detail_kdy: null }, { detail_kdy: { lt: stale } }] },
-        ...(brandMatch.length ? [{ stav_kod: 'NEZNAMY', detail_kdy: null, OR: brandMatch }] : []),
+        { stav_kod: { in: [...CANDIDATE_STAV.filter(k => k !== 'NEZNAMY'), 'POSKOZENO'] }, OR: [{ detail_kdy: null }, { detail_kdy: { lt: stale } }] },
+        { stav_kod: 'NEZNAMY', detail_kdy: null, OR: [...brandMatch, { model_znacka: { not: null }, druh: 'HODINKY' }] },
       ],
     },
     orderBy: [{ detail_kdy: { sort: 'asc', nulls: 'first' } }, { stav_kod: 'asc' }, { konec: 'asc' }], take: limit,

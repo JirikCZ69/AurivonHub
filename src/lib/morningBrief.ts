@@ -15,6 +15,7 @@ import { getSetting, setSetting } from '@/lib/settings';
 import { CLOSED_STATES, normalizeOrderState } from '@/lib/orderStates';
 import { saleIncomeCzk, servicePrice, totalCost } from '@/lib/orderFinance';
 import { modelLabel } from '@/lib/radar/model';
+import { CANDIDATE_STAV } from '@/lib/radar/normalize';
 
 export type BriefTone = 'urgent' | 'action' | 'info';
 export type BriefItem = { key: string; tone: BriefTone; group: string; title: string; detail?: string; href?: string; hrefLabel?: string; links?: { href: string; label: string }[] };
@@ -166,9 +167,9 @@ export async function buildBrief(): Promise<Brief> {
     items.push({ key: `DIL${low}-${missing}`, tone: 'action', group: 'Dílna', title: `Dokoupit: ${[low && `${low}× díl pod limitem`, missing && `${missing}× chybí díl pro zakázku`].filter(Boolean).join(', ')}`, href: '/dashboard', hrefLabel: 'Dashboard' });
   }
 
-  // 7) Watch Radar — výhodné nefunkční kusy k nákupu (jen souhrn tady v Hubu, nikam se neposílá).
+  // 7) Watch Radar — výhodné kusy k nákupu (kandidáti = nefunkční + stav neuveden; jen souhrn v Hubu, nikam se neposílá).
   const deals = await prisma.radarNabidka.findMany({
-    where: { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI', verdikt: 'VYHODNE', zakazka_id: null },
+    where: { stav: 'AKTIVNI', stav_kod: { in: [...CANDIDATE_STAV] }, verdikt: 'VYHODNE', zakazka_id: null },
     orderBy: [{ zisk_nizky: { sort: 'desc', nulls: 'last' } }, { max_prihoz: { sort: 'desc', nulls: 'last' } }],
     select: { id: true, model_znacka: true, model_rada: true, model_kalibr: true, format: true, konec: true, zisk_nizky: true, max_prihoz: true },
     take: 100,
@@ -181,7 +182,7 @@ export async function buildBrief(): Promise<Brief> {
     items.push({
       // Klíč podle sady kusů: odložení platí, dokud nepřibude nebo nezmizí nějaký kus.
       key: `RAD${n}-${hashIds(deals.map(d => d.id))}`, tone: 'action', group: 'Radar',
-      title: `Radar: ${n} ${n === 1 ? 'výhodný nefunkční kus' : n < 5 ? 'výhodné nefunkční kusy' : 'výhodných nefunkčních kusů'} k nákupu`,
+      title: `Radar: ${n} ${n === 1 ? 'výhodný kus' : n < 5 ? 'výhodné kusy' : 'výhodných kusů'} k nákupu a opravě`,
       detail: [`Nejlepší: ${best.model_znacka ? modelLabel({ znacka: best.model_znacka, rada: best.model_rada, kalibr: best.model_kalibr }) : 'neznámý model'}${gain ? ` — ${gain}` : ''}.`,
         soon ? `${soon} ${soon === 1 ? 'aukce končí' : 'aukcí končí'} do 24 h.` : '', 'Úplnost ověř na fotkách.'].filter(Boolean).join(' '),
       href: '/radar', hrefLabel: 'Radar',

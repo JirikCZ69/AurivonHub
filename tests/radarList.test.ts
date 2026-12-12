@@ -35,16 +35,18 @@ describe('parametry výpisu', () => {
 describe('výpis', () => {
   beforeEach(async () => { await prisma.radarNabidka.deleteMany(); });
 
-  it('doporučené = výhodné + na hraně, řazené podle opatrného zisku; počty verdiktů pro záložky', async () => {
-    await row({ nazev: 'A', verdikt: 'VYHODNE', zisk_nizky: 1500 });
-    await row({ nazev: 'B', verdikt: 'NA_HRANE', zisk_nizky: 300 });
-    await row({ nazev: 'C', verdikt: 'VYHODNE', zisk_nizky: 2500 });
+  it('doporučené = výhodné + na hraně, výhodné první, pak podle obvyklého zisku; počty verdiktů pro záložky', async () => {
+    await row({ nazev: 'A', verdikt: 'VYHODNE', zisk_nizky: 1500, zisk_stredni: 2000 });
+    await row({ nazev: 'B', verdikt: 'NA_HRANE', zisk_nizky: 300, zisk_stredni: 5000 }); // vyšší zisk, ale jen na hraně → až za výhodnými
+    await row({ nazev: 'C', verdikt: 'VYHODNE', zisk_nizky: 2500, zisk_stredni: 3000 });
     await row({ nazev: 'D', verdikt: 'NEVYHODNE', zisk_nizky: -400 });
     await row({ nazev: 'E', verdikt: 'VYHODNE', stav: 'PRODANO', konecna_cena_czk: 500 }); // už neběží
+    await row({ nazev: 'F', verdikt: 'NA_HRANE', stav_kod: 'NEZNAMY', zisk_nizky: 200, zisk_stredni: 400 }); // stav neuveden = kandidát
+    await row({ nazev: 'G', verdikt: 'VYHODNE', stav_kod: 'POUZITE', zisk_nizky: 9000 }); // funkční kus kandidát není
     const r = await radarList(Q());
-    expect(r.items.map(i => i.nazev)).toEqual(['C', 'A', 'B']);
-    expect(r.verdikty).toEqual({ VYHODNE: 2, NA_HRANE: 1, NEVYHODNE: 1 });
-    expect((await radarList(Q({ verdikt: 'vse' }))).total).toBe(4);
+    expect(r.items.map(i => i.nazev)).toEqual(['C', 'A', 'B', 'F']);
+    expect(r.verdikty).toEqual({ VYHODNE: 2, NA_HRANE: 2, NEVYHODNE: 1 });
+    expect((await radarList(Q({ verdikt: 'vse' }))).total).toBe(5);
   });
 
   it('filtry zdroj / formát / značka / text; aukce s Kup teď patří do obou formátů', async () => {
@@ -74,10 +76,14 @@ describe('výpis', () => {
     await row({ nazev: 'funkční novější', stav: 'PRODANO', stav_kod: 'POUZITE', konecna_cena_czk: 1700, uzavreno_kdy: new Date('2026-11-20') });
     await row({ nazev: 'nefunkční', stav: 'PRODANO', konecna_cena_czk: 300, uzavreno_kdy: new Date('2026-11-10') });
     await row({ nazev: 'neprodáno', stav: 'NEPRODANO' });
+    await row({ nazev: 'bez stavu', stav: 'PRODANO', stav_kod: 'NEZNAMY', konecna_cena_czk: 1200, uzavreno_kdy: new Date('2026-10-01') });
     await row({ nazev: 'kapesní', stav: 'PRODANO', stav_kod: 'POUZITE', konecna_cena_czk: 900, druh: 'KAPESNI' }); // do srovnání nepatří
-    expect((await radarList(Q({ view: 'prodane' }))).items.map(i => i.nazev)).toEqual(['funkční novější', 'nefunkční', 'funkční starší']);
+    // Kusy bez uvedeného stavu radar počítá taky (s nižší vahou) → patří do „prodaných" a mají vlastní filtr.
+    expect((await radarList(Q({ view: 'prodane' }))).items.map(i => i.nazev)).toEqual(['funkční novější', 'nefunkční', 'funkční starší', 'bez stavu']);
     expect((await radarList(Q({ view: 'prodane', stav: 'funkcni' }))).total).toBe(2);
     expect((await radarList(Q({ view: 'prodane', stav: 'nefunkcni' }))).total).toBe(1);
+    expect((await radarList(Q({ view: 'prodane', stav: 'neuveden' }))).total).toBe(1);
+    expect(parseQuery(new URLSearchParams({ stav: 'neuveden' })).stav).toBe('neuveden');
   });
 
   it('stránkování po 40', async () => {
