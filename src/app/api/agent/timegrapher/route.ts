@@ -1,18 +1,8 @@
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
 import { TimegrapherSchema } from '@/lib/zodSchemas';
-import { normalizeOrderState } from '@/lib/orderStates';
-import { autoAdvance } from '@/lib/autoAdvance';
+import { listTimegrapherOrders, saveTimegrapher } from '@/lib/timegrapherStore';
 
-const safeParse = (raw: string | null) => {
-  if (!raw) return null;
-  try { return JSON.parse(raw); } catch { return null; }
-};
-
-/** Polohy tak, jak je ukládá formulář zakázky v Hubu (DU, DD, CL, CR, CU, CD). */
-// Polohy formuláře zakázky v Hubu: DU, DD, CL, CR, CU, CD.
-// Starší / alternativní názvy → stejná poloha (ať se jedna poloha neuloží dvakrát pod jiným klíčem).
-const ALIASES: Record<string, string> = { CH: 'DU', CB: 'DD', H9: 'CL', H3: 'CR', H12: 'CU', H6: 'CD' };
+// Polohy formuláře zakázky v Hubu: DU, DD, CL, CR, CU, CD (aliasy a sloučení: lib/timegrapherStore).
 
 /**
  * Zakázky pro výběr ve vibrografu (AurivonTG): všechny kromě prodaných, nejdřív ty na ponku.
@@ -20,24 +10,7 @@ const ALIASES: Record<string, string> = { CH: 'DU', CB: 'DD', H9: 'CL', H3: 'CR'
  */
 export async function GET() {
   try {
-    const orders = await prisma.zakazka.findMany({
-      where: { stav: { notIn: ['Prodano', 'Prodáno'] } },
-      include: { zakaznik: true },
-      orderBy: { id: 'desc' },
-    });
-    const done = (s: string) => ['Hotovo', 'Na prodej'].includes(normalizeOrderState(s) ?? '');
-    return NextResponse.json(orders
-      .sort((a, b) => Number(done(a.stav)) - Number(done(b.stav)) || b.id - a.id)
-      .map(o => ({
-        id: o.id,
-        znacka: o.znacka,
-        model: o.model || '',
-        kalibr: o.kalibr || '',
-        stav: o.stav,
-        zakaznik_jmeno: o.zakaznik?.jmeno || 'Neznámý',
-        timegrapher_in: safeParse(o.timegrapher_in),
-        timegrapher_out: safeParse(o.timegrapher_out),
-      })));
+    return NextResponse.json(await listTimegrapherOrders());
   } catch (error) {
     console.error('Error fetching timegrapher orders:', error);
     return NextResponse.json({ error: 'Nepodařilo se načíst zakázky' }, { status: 500 });
@@ -76,42 +49,9 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Neplatný formát měření (očekává se {POZICE: {d, a, b}})' }, { status: 400 });
     }
 
-    const existing = await prisma.zakazka.findUnique({ where: { id: orderId }, select: { id: true, timegrapher_in: true, timegrapher_out: true } });
-    if (!existing) return NextResponse.json({ error: `Zakázka #${orderId} neexistuje` }, { status: 404 });
-
-    const canon = (k: string) => ALIASES[k.toUpperCase()] ?? k.toUpperCase();
-    const incoming: Record<string, { d: string; a: string; b: string }> = {};
-    for (const [k, v] of Object.entries(parsed.data)) {
-      if (!v) continue;
-      incoming[canon(k)] = { d: String(v.d ?? ''), a: String(v.a ?? ''), b: String(v.b ?? '') };
-    }
-
-    let result = incoming;
-    if (body.merge === true) {
-      const prev = safeParse(stage === 'out' ? existing.timegrapher_out : existing.timegrapher_in) ?? {};
-      const base: Record<string, { d: string; a: string; b: string }> = {};
-      for (const [k, v] of Object.entries(prev as Record<string, { d?: unknown; a?: unknown; b?: unknown }>)) {
-        if (!v || typeof v !== 'object') continue;
-        const key = canon(k);
-        const entry = { d: String(v.d ?? ''), a: String(v.a ?? ''), b: String(v.b ?? '') };
-        // starý alias nepřepíše vyplněný kanonický klíč
-        if (!base[key] || (!base[key].d && !base[key].a && !base[key].b)) base[key] = entry;
-      }
-      result = { ...base, ...incoming };
-    }
-
-    const serialized = JSON.stringify(result);
-    const order = await prisma.zakazka.update({
-      where: { id: orderId },
-      data: stage === 'out' ? { timegrapher_out: serialized } : { timegrapher_in: serialized },
-      select: { id: true, timegrapher_in: true, timegrapher_out: true },
-    });
-
-    // Měření posune zakázku samo: vstupní měření → Diagnostika, měření po servisu → Seřizování.
-    // Jen dopředu a jen z dřívějších fází (lib/autoAdvance) — ruční stav se nepřepisuje.
-    const stav = stage === 'out'
-      ? await autoAdvance(orderId, 'Seřizování', ['Přijato', 'Diagnostika', 'Opravuje se'], 'TG_VYSTUP')
-      : await autoAdvance(orderId, 'Diagnostika', ['Přijato'], 'TG_VSTUP');
+    const saved = await saveTimegrapher(orderId, stage, parsed.data, { merge: body.merge === true });
+    if (!saved) return NextResponse.json({ error: `Zakázka #${orderId} neexistuje` }, { status: 404 });
+    const { order, stav } = saved;
 
     return NextResponse.json({ success: true, stage, order, ...(stav ? { stav } : {}) });
   } catch (error) {

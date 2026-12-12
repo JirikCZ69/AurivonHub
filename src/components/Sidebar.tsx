@@ -12,7 +12,8 @@ import {
   LogOut,
   Smartphone,
   Video,
-  Settings
+  Settings,
+  Activity
 } from 'lucide-react';
 import { InstagramIcon } from '@/components/ui/InstagramIcon';
 
@@ -30,6 +31,8 @@ export function Sidebar() {
   const links = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Zakázky', href: '/orders', icon: Watch },
+    // Mikrofon stojánku je jen u PC — na telefonu položka nemá smysl.
+    { name: 'Timegrapher', href: '/timegrapher', icon: Activity, desktopOnly: true },
     { name: 'Inventář', href: '/inventory', icon: Boxes },
     { name: 'iPhone Drop', href: '/drop', icon: Smartphone, mobileOnly: true },
     { name: 'Studio', href: '/studio', icon: Video },
@@ -67,7 +70,7 @@ export function Sidebar() {
               aria-label={link.name}
               aria-current={isActive ? 'page' : undefined}
               className={`flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 sm:py-2 lg:py-2.5 rail:justify-center rail:px-0 rail:py-0 rail:min-h-[2.4rem] text-[10px] sm:text-[10.5px] lg:text-[11px] tracking-[0.14em] uppercase rounded-sm transition-colors touch-manipulation ${
-                link.mobileOnly ? 'lg:hidden' : ''
+                link.mobileOnly ? 'lg:hidden' : link.desktopOnly ? 'max-lg:hidden' : ''
               } ${
                 isActive 
                   ? "border border-blue-500/40 bg-blue-600/10 text-blue-400 font-semibold" 

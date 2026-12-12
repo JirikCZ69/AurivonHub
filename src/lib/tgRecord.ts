@@ -39,6 +39,15 @@ export function canonicalizeTgPositions(data: Record<string, RawEntry>): Record<
   return out;
 }
 
+/** Hodnoty ve tvaru, jaký ukládá AurivonTG: chod „+3.1", amplituda „271", chyba úderu „0.40"; chybějící = "". */
+export function formatTgEntry(rate: number | null, amplitude: number | null, beatError: number | null): TgEntry {
+  return {
+    d: rate == null ? '' : `${rate >= 0 ? '+' : ''}${rate.toFixed(1)}`,
+    a: amplitude == null ? '' : String(Math.round(amplitude)),
+    b: beatError == null ? '' : beatError.toFixed(2),
+  };
+}
+
 /**
  * Sloučí nové polohy s uloženými (JSON text ze zakázky): ostatní polohy zůstanou, poslané se přepíšou.
  * Starý alias nepřepíše vyplněný kanonický klíč.

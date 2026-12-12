@@ -49,6 +49,8 @@ class SimParams:
     seed: int = 1
     extra_clicks_per_s: float = 0.0   # náhodné rušivé klepnutí (ruka, stůl)
     amp_drift_deg_per_s: float = 0.0  # pomalá změna amplitudy (natahování / dobíhání)
+    dc_offset: float = 0.0            # stejnosměrná složka vstupu (posunutá nula zvukovky)
+    clip_level: float = 0.0           # tvrdé oříznutí na ±clip_level po zesílení (přebuzení), 0 = bez
 
 
 @dataclass
@@ -61,8 +63,8 @@ class SimTruth:
     params: SimParams = field(repr=False, default=None)
 
 
-def _kernel(sr: int, p: SimParams, rng: np.random.Generator, dur_ms: float, noisy: bool) -> np.ndarray:
-    """Odezva snímače na jedno klepnutí: součet tlumených rezonancí (+ šumový budicí impuls)."""
+def _response(sr: int, p: SimParams, rng: np.random.Generator) -> np.ndarray:
+    """Impulsní odezva snímače (stojánek + piezo + zesilovač): JEDNA pro celé měření, jako ve skutečnosti."""
     n = int(sr * max(5 * p.ring_ms, 5 * p.long_ring_ms, 8.0) / 1000.0)
     t = np.arange(n) / sr
     out = np.zeros(n)
@@ -71,17 +73,20 @@ def _kernel(sr: int, p: SimParams, rng: np.random.Generator, dur_ms: float, nois
             continue
         tau = p.ring_ms / 1000.0 * (1.0 - 0.15 * i)
         w = (1.0, 0.8, 0.55, 0.35)[i % 4]
-        out += w * np.exp(-t / tau) * np.sin(2 * np.pi * f * t + rng.uniform(0, 2 * np.pi))
+        out += w * np.exp(-t / tau) * np.sin(2 * np.pi * f * t + rng.uniform(-0.4, 0.4))
     if p.long_ring_ms > 0:
         out += p.long_ring_level * np.exp(-t / (p.long_ring_ms / 1000.0)) * np.sin(2 * np.pi * 2300.0 * t)
-    if noisy or dur_ms > 0.3:
-        # impuls je delší „šoupavý" zvuk: krátký šumový budicí signál, konvolvovaný s odezvou
-        m = max(1, int(sr * dur_ms / 1000.0))
+    return out
+
+
+def _kernel(sr: int, h: np.ndarray, rng: np.random.Generator, dur_ms: float, noisy: bool) -> np.ndarray:
+    """Jeden zvuk = budicí ráz (krátký klik nebo delší šoupavý impuls) prošlý odezvou snímače."""
+    m = max(2, int(sr * dur_ms / 1000.0))
+    if noisy:
         exc = rng.standard_normal(m) * np.hanning(m + 2)[1:-1]
-        out = np.convolve(exc, out)[:n] / max(1.0, np.sqrt(m) * 0.6)
-    # krátký náběh (0,05 ms), ať začátek není ostrá hrana v jednom vzorku
-    ramp = max(2, int(sr * 0.00005))
-    out[:ramp] *= np.linspace(0, 1, ramp)
+    else:
+        exc = np.hanning(m + 2)[1:-1] * (1.0 + 0.15 * rng.standard_normal(m))
+    out = np.convolve(exc, h)[:len(h)]
     return out / (np.max(np.abs(out)) + 1e-12)
 
 
@@ -98,10 +103,11 @@ def simulate(p: SimParams) -> tuple[np.ndarray, SimTruth]:
     beats, unlocks, drops, amps = [], [], [], []
     t0 = 0.05 + rng.uniform(0, period)
     k = 0
+    h = _response(sr, p, rng)
     kernels = {
-        'u': [_kernel(sr, p, rng, 0.08, False) for _ in range(6)],
-        'i': [_kernel(sr, p, rng, 1.2, True) for _ in range(6)],
-        'd': [_kernel(sr, p, rng, 0.10, False) for _ in range(6)],
+        'u': [_kernel(sr, h, rng, 0.06, False) for _ in range(6)],
+        'i': [_kernel(sr, h, rng, 1.2, True) for _ in range(6)],
+        'd': [_kernel(sr, h, rng, 0.08, False) for _ in range(6)],
     }
 
     def add(t: float, level: float, kind: str) -> None:
@@ -150,5 +156,8 @@ def simulate(p: SimParams) -> tuple[np.ndarray, SimTruth]:
         x += p.hum_rms * np.sqrt(2) * (np.sin(2 * np.pi * 50 * tt) + 0.4 * np.sin(2 * np.pi * 150 * tt + 1.0))
     x += rng.standard_normal(n_total) * p.noise_rms
     x *= p.gain
+    x += p.dc_offset
+    if p.clip_level > 0:
+        x = np.clip(x, -p.clip_level, p.clip_level)
     truth = SimTruth(np.array(beats), np.array(unlocks), np.array(drops), np.array(amps), period, p)
     return x.astype(np.float32), truth

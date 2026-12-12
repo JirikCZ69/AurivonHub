@@ -28,7 +28,8 @@ Chybějící / neznámá hodnota = `null` (nikdy vymyšlené číslo).
     "filter": "standard",        // "standard" (1,5–15 kHz) | "narrow" (3–10 kHz) | "wide" (0,4–20 kHz)
     "gainDb": 0                  // digitální zesílení vstupu (0–40 dB)
   },
-  "recording": null | { "file": "20261212-143000_z36.wav", "seconds": 12.4, "maxSeconds": 120 }
+  "recording": null | { "file": "20261212-143000_z36.wav", "seconds": 12.4, "maxSeconds": 120 },
+  "error": null | "česky"     // poslední chyba zvukovky (např. mikrofon nejde otevřít)
 }
 ```
 
@@ -38,8 +39,8 @@ poslech běží dál. Odpověď: stejná jako `GET /status`. Chyba: `{ "error": 
 
 ## POST /settings
 Tělo: libovolná podmnožina `settings` výše. Neplatná hodnota → 400 `{ "error": "..." }`.
-Změna zařízení / filtru restartuje vstup a měření. Změna BPH nebo zdvihového úhlu měření nemaže
-(amplituda se přepočítá). Odpověď: `GET /status`.
+Změna zařízení restartuje vstup. Změna BPH nebo filtru začne měření znovu (čas od 0, zruší rozběhnuté měření polohy,
+pošle se `relock`). Zdvihový úhel, průměrování a kalibrace měření nemažou (amplituda se přepočítá). Odpověď: `GET /status`.
 
 ## POST /capture
 Tělo `{ "seconds": 20, "settleSeconds": 5 }` — měření jedné polohy: nejdřív smaže data,
@@ -96,10 +97,12 @@ Průměrný tvar tiku a toku za okno průměrování (to, co ukazuje osciloskop 
   "tocMarks": { ... },          // null, když se zvuky nenašly
   "liftMs": { "tic": 7.7, "toc": 7.8 },
   "noiseDb": -55.0,
-  "lastBeat": { "startMs": -8.0, "stepMs": 0.05, "env": [ ... ] }   // poslední jednotlivý úder (pro kontrolu)
+  "lastBeat": { "tic": true, "startMs": -8.0, "stepMs": 0.05, "env": [ ... ] },  // poslední jednotlivý úder
+  "mode": "lpc"                 // "lpc" = zvuky nalezeny v odrušené obálce, "env" = v běžné
 }
 ```
-Osa 0 ms = střed zdvihu (polovina mezi odjištěním a dopadem).
+Osa 0 ms = střed zdvihu (polovina mezi odjištěním a dopadem). Pole jsou vždy čísla (dB), místo mimo
+záznam = −80. `capture.elapsed` = sekundy od začátku ustálení (pro obě fáze).
 
 ### `event: history` (1× za sekundu)
 `{ "t": 130.0, "rate": 4.1, "amplitude": 270.2, "beatError": 0.41 }` — pro graf vývoje.
@@ -107,7 +110,8 @@ Osa 0 ms = střed zdvihu (polovina mezi odjištěním a dopadem).
 ## Nahrávky
 - `POST /record/start` `{ "orderId": 36 | null, "seconds": 60 }` — uloží i posledních 10 s z paměti, max 120 s.
 - `POST /record/stop` → `{ "file": "20261212-143000_z36.wav" }`
-- `GET /recordings` → `[ { "file", "orderId", "createdAt", "seconds", "sampleRate", "bph", "result": {rate, amplitude, beatError} | null } ]`
+- `GET /recordings` → `[ { "file", "orderId", "createdAt", "seconds", "sampleRate", "bph", "result": {rate, beatError, amplitude, amplitudeTic, amplitudeToc, beats, quality, residualUs, windowSeconds, note} | null } ]`
+  (`seconds` u nahrávky obsahuje i 10 s paměti před stiskem Nahrát; nahrávání skončí po `seconds` + 10 s.)
 - `GET /recordings/<file>` → `audio/wav`
 - `POST /recordings/<file>/analyze` `{ "liftAngle"?: 52, "bph"?: "auto" }` → `{ "result": {...}, "scope": {...} }`
 - `DELETE /recordings/<file>`
