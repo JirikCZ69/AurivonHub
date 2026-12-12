@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Layers, Mic, MicOff, RotateCcw, Settings2, Unplug } from 'lucide-react';
+import { Activity, AlertTriangle, AudioLines, Info, Layers, ListChecks, Mic, MicOff, RotateCcw, Settings2, Unplug } from 'lucide-react';
 import { useTgEngine } from '@/components/tg/useTgEngine';
 import { tgBus } from '@/components/tg/bus';
 import { Readouts } from '@/components/tg/Readouts';
@@ -13,7 +13,7 @@ import { SettingsDrawer } from '@/components/tg/SettingsDrawer';
 import { fmt, fmtSigned, tgApi, type TgOrder, type TgSettings, type TgState, type TgStatus } from '@/components/tg/types';
 
 const card = 'border border-[var(--border-strong)] bg-[var(--bg-card)]';
-const head = 'px-4 py-2.5 border-b border-[var(--border-strong)] bg-[var(--bg-main)] flex items-center justify-between gap-3';
+const head = 'flex-shrink-0 px-3.5 py-2 border-b border-[var(--border-strong)] bg-[var(--bg-main)] flex items-center justify-between gap-3';
 const h2 = 'text-[10px] font-semibold tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2';
 const seg = (on: boolean) => `h-6 px-2 text-[10px] font-mono border -ml-px first:ml-0 ${on ? 'border-blue-500/60 bg-blue-600/15 text-blue-400 relative z-10' : 'border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)]'}`;
 const LISTEN_PREF = 'tg.listenOnOpen';
@@ -40,6 +40,7 @@ export default function TimegrapherPage() {
   const [autoScale, setAutoScale] = useState(2);
   const [overlay, setOverlay] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tab, setTab] = useState<'pos' | 'rec'>('pos');
 
   const online = !offline && conn === 'open';
   const listening = state?.listening ?? status?.listening ?? false;
@@ -134,11 +135,12 @@ export default function TimegrapherPage() {
           : null;
 
   const values = state ? `chod ${fmtSigned(state.rate, 1)} s/d, amplituda ${fmt(state.amplitude, 0)}°, chyba úderu ${fmt(state.beatError, 1)} ms` : 'bez dat';
+  const recCount = status?.recording ? '●' : null;
 
   return (
-    <div className="p-4 sm:p-6 short:p-3.5 max-w-[1600px] mx-auto space-y-4 pb-16">
+    <div className="p-4 sm:p-6 short:p-3.5 fit:p-4 max-w-[1800px] mx-auto flex flex-col gap-4 fit:gap-3 pb-16 fit:pb-4 fit:h-full fit:overflow-hidden">
       {/* HLAVIČKA */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
+      <div className="flex-shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3 fit:pb-2.5">
         <div className="min-w-0 flex items-center gap-3">
           <h1 className="text-sm sm:text-base md:text-lg font-light tracking-[0.2em] uppercase text-[var(--text-main)] flex items-center gap-2.5">
             <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 dark:text-blue-400" aria-hidden /> Timegrapher
@@ -165,7 +167,7 @@ export default function TimegrapherPage() {
       </div>
 
       {!online && conn !== 'connecting' ? (
-        <div className={`${card} p-4 flex items-start gap-3`} role="alert">
+        <div className={`${card} flex-shrink-0 p-4 flex items-start gap-3`} role="alert">
           <Unplug className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" aria-hidden />
           <div>
             <p className="text-[13px] font-semibold text-[var(--text-main)]">{offline?.error || 'Měřicí jádro neběží'}</p>
@@ -174,20 +176,20 @@ export default function TimegrapherPage() {
         </div>
       ) : null}
       {banner ? (
-        <div className={`border px-4 py-2.5 flex items-center gap-3 ${banner.tone === 'bad' ? 'border-red-500/50 bg-red-500/5' : 'border-amber-500/50 bg-amber-500/5'}`} role="status">
+        <div className={`flex-shrink-0 border px-4 py-2 flex items-center gap-3 ${banner.tone === 'bad' ? 'border-red-500/50 bg-red-500/5' : 'border-amber-500/50 bg-amber-500/5'}`} role="status">
           <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${banner.tone === 'bad' ? 'text-red-400' : 'text-amber-500'}`} aria-hidden />
           <p className="text-[12.5px] text-[var(--text-main)] font-semibold">{banner.text}</p>
           {banner.sub && banner.sub !== banner.text ? <p className="text-[11px] text-[var(--text-muted)]">{banner.sub}</p> : null}
         </div>
       ) : null}
-      {actionError ? <p className="text-[11.5px] text-red-400" role="alert">{actionError}</p> : null}
+      {actionError ? <p className="flex-shrink-0 text-[11.5px] text-red-400" role="alert">{actionError}</p> : null}
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 fit:gap-3 fit:flex-1 fit:min-h-0">
         {/* MĚŘENÍ */}
-        <div className="xl:col-span-8 space-y-4 min-w-0">
+        <div className="xl:col-span-8 flex flex-col gap-4 fit:gap-3 min-w-0 fit:min-h-0">
           <Readouts state={online ? state : null} status={status} busy={busy || !online} onSettings={applySettings} />
 
-          <section className={card}>
+          <section className={`${card} flex flex-col fit:flex-1 fit:min-h-0`}>
             <div className={head}>
               <h2 className={h2}>Stopa <span className="font-normal normal-case tracking-normal text-[var(--text-faint)] text-[10px]">nahoru = předbíhá · <span className="text-sky-400">tik</span> / <span className="text-amber-500">tak</span></span></h2>
               <div className="flex items-center gap-3">
@@ -204,69 +206,80 @@ export default function TimegrapherPage() {
                 </div>
               </div>
             </div>
-            <div className="h-[340px] p-1.5">
+            <Plot className="h-[340px] fit:h-auto fit:flex-1 fit:min-h-[180px]">
               <PaperTape seconds={tapeSeconds} scale={tapeScale} onAutoScale={setAutoScale} label={`Papírová stopa úderů za posledních ${tapeSeconds} s; ${values}`} />
-            </div>
+            </Plot>
           </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 fit:gap-3 flex-shrink-0">
             <section className={card}>
               <div className={head}>
-                <h2 className={h2}>Osciloskop</h2>
+                <h2 className={h2}>
+                  Osciloskop
+                  <span title="Čárkované značky: odjištění, impuls, dopad. Z délky zdvihu (závorka) se počítá amplituda — když značky nesedí na zvuky, amplituda neplatí."
+                    className="cursor-help text-[var(--text-faint)] hover:text-[var(--text-main)]" aria-label="Nápověda k osciloskopu">
+                    <Info className="w-3 h-3" aria-hidden />
+                  </span>
+                </h2>
                 <button type="button" aria-pressed={overlay} onClick={() => setOverlay(o => !o)}
                   className={`h-6 px-2 text-[9.5px] uppercase tracking-wider border flex items-center gap-1.5 ${overlay ? 'border-blue-500/60 text-blue-400' : 'border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}>
                   <Layers className="w-3 h-3" aria-hidden /> Přes sebe
                 </button>
               </div>
-              <div className="h-[280px] p-1.5">
+              <Plot className="h-[280px] fit:h-[clamp(170px,25vh,260px)]">
                 <ScopeView overlay={overlay} label={`Osciloskop průměrného tiku a taku; amplituda ${fmt(state?.amplitude, 0)}°, zdvihový úhel ${fmt(status?.settings.liftAngle ?? state?.liftAngle, 1)}°`} />
-              </div>
-              <p className="px-4 pb-2.5 text-[10px] text-[var(--text-faint)] leading-snug">
-                Čárkované značky: odjištění, impuls, dopad. Z délky zdvihu (závorka) se počítá amplituda — když značky nesedí na zvuky, amplituda neplatí.
-              </p>
+              </Plot>
             </section>
             <section className={card}>
-              <div className={head}><h2 className={h2}>Vývoj · 10 min</h2></div>
-              <div className="h-[280px] p-1.5">
+              <div className={head}><h2 className={h2}>Vývoj <span className="font-normal normal-case tracking-normal text-[var(--text-faint)] text-[10px]">posledních 10 min</span></h2></div>
+              <Plot className="h-[280px] fit:h-[clamp(170px,25vh,260px)]">
                 <HistoryChart label={`Vývoj chodu a amplitudy za posledních 10 minut; teď ${values}`} />
-              </div>
+              </Plot>
             </section>
           </div>
         </div>
 
-        {/* POLOHY + NAHRÁVKY */}
-        <div className="xl:col-span-4 space-y-4 min-w-0">
-          <section className={card}>
-            <div className={head}><h2 className={h2}>Polohy</h2></div>
-            <div className="p-3 space-y-3">
-              <div className="space-y-2">
-                <select aria-label="Zakázka" value={orderId ?? ''} onChange={e => selectOrder(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full h-8 px-2 bg-[var(--bg-main)] border border-[var(--border-strong)] text-[11.5px] text-[var(--text-main)] focus:outline-none focus:border-blue-500">
-                  <option value="">{orders === null ? 'Načítám zakázky…' : 'Bez zakázky'}</option>
-                  {(orders ?? []).map(o => <option key={o.id} value={o.id}>#{o.id} {o.znacka} {o.model} · {o.zakaznik_jmeno} ({o.stav})</option>)}
-                </select>
-                {ordersError ? <p className="text-[10.5px] text-red-400">{ordersError}</p> : null}
-                <div className="flex" role="group" aria-label="Fáze měření">
-                  {([['in', 'Před servisem'], ['out', 'Po servisu']] as const).map(([v, l]) => (
-                    <button key={v} type="button" aria-pressed={stage === v} onClick={() => setStage(v)}
-                      className={`flex-1 h-7 text-[10px] uppercase tracking-widest border -ml-px first:ml-0 ${stage === v ? 'border-blue-500/60 bg-blue-600/15 text-blue-400 relative z-10' : 'border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              </div>
+        {/* ZAKÁZKA · POLOHY · NAHRÁVKY */}
+        <section className={`xl:col-span-4 min-w-0 ${card} flex flex-col fit:min-h-0`}>
+          <div className="flex-shrink-0 p-3 space-y-2 border-b border-[var(--border-strong)] bg-[var(--bg-main)]">
+            <p className={h2}>Zakázka</p>
+            <select aria-label="Zakázka" value={orderId ?? ''} onChange={e => selectOrder(e.target.value ? Number(e.target.value) : null)}
+              className="w-full h-8 px-2 bg-[var(--bg-card)] border border-[var(--border-strong)] text-[11.5px] text-[var(--text-main)] focus:outline-none focus:border-blue-500">
+              <option value="">{orders === null ? 'Načítám zakázky…' : 'Bez zakázky (jen měřit)'}</option>
+              {(orders ?? []).map(o => <option key={o.id} value={o.id}>#{o.id} {o.znacka} {o.model} · {o.zakaznik_jmeno} ({o.stav})</option>)}
+            </select>
+            {ordersError ? <p className="text-[10.5px] text-red-400">{ordersError}</p> : null}
+            <div className="flex" role="group" aria-label="Fáze měření">
+              {([['in', 'Před servisem'], ['out', 'Po servisu']] as const).map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={stage === v} onClick={() => setStage(v)}
+                  className={`flex-1 h-7 text-[10px] uppercase tracking-widest border -ml-px first:ml-0 ${stage === v ? 'border-blue-500/60 bg-blue-600/15 text-blue-400 relative z-10' : 'border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-shrink-0 flex border-b border-[var(--border-strong)]" role="tablist" aria-label="Panel">
+            {([['pos', 'Polohy', ListChecks], ['rec', 'Nahrávky', AudioLines]] as const).map(([v, l, Icon]) => (
+              <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
+                className={`flex-1 h-9 text-[10px] font-semibold uppercase tracking-[0.2em] flex items-center justify-center gap-2 border-b-2 -mb-px ${tab === v ? 'border-blue-500 text-[var(--text-main)]' : 'border-transparent text-[var(--text-faint)] hover:text-[var(--text-main)]'}`}>
+                <Icon className="w-3.5 h-3.5" aria-hidden /> {l}
+                {v === 'rec' && recCount ? <span className="text-red-500 animate-pulse" aria-label="nahrává se">{recCount}</span> : null}
+              </button>
+            ))}
+          </div>
+
+          {/* Oba panely zůstávají připojené (skryté), aby běžící měření poloh nebo nahrávání nezmizelo. */}
+          <div className="p-3 fit:flex-1 fit:min-h-0 fit:overflow-y-auto no-scrollbar">
+            <div className={tab === 'pos' ? '' : 'hidden'} role="tabpanel" aria-label="Polohy">
               <PositionsPanel order={order} stage={stage} state={online ? state : null} ensureListening={ensureListening} onSaved={onSaved} />
             </div>
-          </section>
-
-          <section className={card}>
-            <div className={head}><h2 className={h2}>Nahrávky</h2></div>
-            <div className="p-3">
+            <div className={tab === 'rec' ? '' : 'hidden'} role="tabpanel" aria-label="Nahrávky">
               <RecordingsPanel orderId={orderId} status={status} online={online} ensureListening={ensureListening} refreshStatus={refreshStatus}
                 liftAngle={status?.settings.liftAngle ?? null} bph={status?.settings.bph ?? 'auto'} />
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
 
       <SettingsDrawer open={settingsOpen} onClose={closeSettings} status={status} busy={busy || !online} onSettings={applySettings} />
@@ -286,4 +299,9 @@ function LevelMeter({ db, clipping }: { db: number | null; clipping: boolean }) 
       <span className={`text-[10px] font-mono w-14 ${clipping ? 'text-red-400 font-semibold' : 'text-[var(--text-muted)]'}`}>{clipping ? 'PŘEBUZENO' : db == null ? '—' : `${db.toFixed(0)} dB`}</span>
     </div>
   );
+}
+
+/** Rámeček pro plátno: plátno vyplní přesně zbylou plochu (i v pružném rozvržení). */
+function Plot({ className, children }: { className: string; children: React.ReactNode }) {
+  return <div className={`relative ${className}`}><div className="absolute inset-1.5">{children}</div></div>;
 }

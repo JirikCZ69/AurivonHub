@@ -12,17 +12,19 @@ export const rateTone = (v: number | null | undefined): Tone => (v == null ? 'no
 export const ampTone = (v: number | null | undefined): Tone => (v == null ? 'none' : v >= 250 ? 'ok' : v >= 200 ? 'warn' : 'bad');
 export const beTone = (v: number | null | undefined): Tone => (v == null ? 'none' : v <= 0.5 ? 'ok' : v <= 1.0 ? 'warn' : 'bad');
 export const toneClass = (t: Tone) => TONE[t];
+const BAR: Record<Tone, string> = { ok: 'bg-emerald-500', warn: 'bg-amber-500', bad: 'bg-red-500', none: 'bg-[var(--border-strong)]' };
 
 const label = 'text-[9.5px] font-semibold tracking-[0.2em] uppercase text-[var(--text-faint)]';
 
 function Big({ name, value, unit, tone, ready, sub, title }: { name: string; value: string; unit: string; tone: Tone; ready: boolean; sub?: React.ReactNode; title?: string }) {
   return (
-    <div className="border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2.5 min-w-0" title={title}>
+    <div className="relative border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 pt-2.5 pb-2 min-w-0 overflow-hidden" title={title}>
+      <span className={`absolute inset-x-0 top-0 h-[3px] transition-colors ${ready ? BAR[tone] : 'bg-[var(--border-color)]'}`} aria-hidden />
       <p className={label}>{name}</p>
-      <p className={`mt-1 font-mono tabular-nums leading-none text-[34px] xl:text-[40px] font-light transition-colors ${ready ? toneClass(tone) : 'text-[var(--text-faint)] opacity-60'}`}>
+      <p className={`mt-1.5 font-mono tabular-nums leading-none text-[34px] xl:text-[42px] font-light transition-colors ${ready ? toneClass(tone) : 'text-[var(--text-faint)] opacity-60'}`}>
         {value}<span className="text-[13px] ml-1.5 text-[var(--text-faint)] font-sans">{unit}</span>
       </p>
-      <div className="mt-1.5 min-h-[14px] text-[10.5px] font-mono text-[var(--text-muted)]">{sub}</div>
+      <div className="mt-1.5 min-h-[14px] text-[10.5px] font-mono text-[var(--text-muted)] truncate">{sub}</div>
     </div>
   );
 }
@@ -42,7 +44,7 @@ export function Readouts({ state, status, busy, onSettings }: {
   const lift = status?.settings.liftAngle ?? s?.liftAngle ?? null;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 flex-shrink-0">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <Big name="Chod" value={fmtSigned(s?.rate, 1)} unit="s/d" tone={rateTone(s?.rate)} ready={ready}
           title="Zelená do ±5 s/d, oranžová do ±15 s/d"
@@ -52,24 +54,25 @@ export function Readouts({ state, status, busy, onSettings }: {
           sub={s && (s.amplitudeTic != null || s.amplitudeToc != null) ? <>tik {fmt(s.amplitudeTic, 0)}° · tak {fmt(s.amplitudeToc, 0)}°</> : null} />
         <Big name="Chyba úderu" value={fmt(s?.beatError, 1)} unit="ms" tone={beTone(s?.beatError)} ready={ready}
           title="Zelená do 0,5 ms, oranžová do 1,0 ms" />
-        <div className="border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2.5 min-w-0">
+        <div className="relative border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 pt-2.5 pb-2 min-w-0 overflow-hidden">
+          <span className="absolute inset-x-0 top-0 h-[3px] bg-blue-500/70" aria-hidden />
           <div className="flex items-center justify-between gap-2">
             <p className={label}>BPH</p>
             {s?.bphAuto && bphSetting === 'auto' ? <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 border border-blue-500/40 text-blue-400">auto</span> : null}
           </div>
-          <p className={`mt-1 font-mono tabular-nums leading-none text-[34px] xl:text-[40px] font-light ${s?.bph ? 'text-[var(--text-main)]' : 'text-[var(--text-faint)] opacity-60'}`}>
+          <p className={`mt-1.5 font-mono tabular-nums leading-none text-[34px] xl:text-[42px] font-light ${s?.bph ? 'text-[var(--text-main)]' : 'text-[var(--text-faint)] opacity-60'}`}>
             {s?.bph ? s.bph.toLocaleString('cs-CZ') : '—'}
           </p>
           <select aria-label="Vynutit BPH" value={String(bphSetting)} disabled={busy || !status}
             onChange={e => onSettings({ bph: e.target.value === 'auto' ? 'auto' : Number(e.target.value) })}
-            className="mt-1.5 h-6 w-full bg-[var(--bg-card)] border border-[var(--border-strong)] text-[10.5px] text-[var(--text-main)] focus:outline-none focus:border-blue-500">
+            className="mt-1 h-[18px] w-full bg-[var(--bg-main)] border border-[var(--border-strong)] text-[10.5px] text-[var(--text-main)] focus:outline-none focus:border-blue-500">
             <option value="auto">Automaticky</option>
             {BPH_OPTIONS.map(b => <option key={b} value={b}>{b.toLocaleString('cs-CZ')}</option>)}
           </select>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border border-[var(--border-color)] bg-[var(--bg-main)] px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 py-1.5">
         <label className="flex items-center gap-2">
           <span className={label}>Zdvihový úhel</span>
           <input key={String(lift)} type="number" min={28} max={72} step={0.5} defaultValue={lift ?? ''} disabled={busy || !status}

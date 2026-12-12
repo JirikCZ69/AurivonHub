@@ -4,6 +4,8 @@
 @custom-variant short (@media (max-height: 500px));
 /* Menu jen s ikonami: nízký displej nebo úzké okno, kde by plné menu sebralo místo obsahu. */
 @custom-variant rail { @media (max-height: 500px), (max-width: 899px) { @slot; } }
+/* Velká obrazovka PC: stránka se vejde na jednu obrazovku bez scrollování (Timegrapher) */
+@custom-variant fit (@media (min-width: 1280px) and (min-height: 720px));
 
 @theme {
   --radius: 0px;
