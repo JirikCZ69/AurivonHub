@@ -192,7 +192,7 @@ export function PositionsPanel({ order, stage, state, ensureListening, onSaved }
   const unsaved = TG_POSITIONS.filter(p => fresh[p] && !fresh[p]!.saved && !fresh[p]!.saving);
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3 flex-1">
       {active ? (
         <div className="border border-blue-500/50 bg-blue-600/10 px-3 py-2.5" role="status" aria-live="polite">
           <p className="text-[9.5px] uppercase tracking-[0.2em] text-blue-400 font-semibold">
@@ -289,10 +289,11 @@ export function PositionsPanel({ order, stage, state, ensureListening, onSaved }
           </button>
         ) : null}
       </div>
-      {!order ? <p className="text-[10.5px] text-[var(--text-faint)]">Bez zakázky se měření jen zobrazí — pro uložení vyber zakázku.</p> : null}
       {error ? <p className="text-[11px] text-red-400">{error}</p> : null}
 
-      <Summary s={summary} />
+      <div className="mt-auto">
+        <Overview order={order} stage={stage} values={values} s={summary} />
+      </div>
     </div>
   );
 }
@@ -322,26 +323,58 @@ export function positional(values: Vals) {
   return { delta, avgRate: avg(rates.map(r => r[1])), avgAmp: avg(amps.map(a => a[1])), duDd: du != null && dd != null ? du - dd : null, vertDelta, count: rates.length, hints };
 }
 
-function Summary({ s }: { s: ReturnType<typeof positional> }) {
-  if (s.count === 0) return null;
+const OTHER_STAGE = { in: 'out', out: 'in' } as const;
+
+/** Rozbor poloh + porovnání před / po servisu (vždy vidět, prázdné hodnoty = „—"). */
+function Overview({ order, stage, values, s }: { order: TgOrder | null; stage: 'in' | 'out'; values: Vals; s: ReturnType<typeof positional> }) {
+  const other = storedOf(order, OTHER_STAGE[stage]);
+  const col = (st: 'in' | 'out') => (st === stage ? values : other);
+  const cell = (v: { rate: number | null; amplitude: number | null } | undefined, live: boolean) => (
+    <td className={`py-[2px] px-2 text-right whitespace-nowrap ${live ? '' : 'opacity-80'}`}>
+      <span className={v?.rate != null ? toneClass(rateTone(v.rate)) : 'text-[var(--text-faint)]'}>{fmtSigned(v?.rate, 1)}</span>
+      <span className="text-[var(--text-faint)]"> · </span>
+      <span className={v?.amplitude != null ? toneClass(ampTone(v.amplitude)) : 'text-[var(--text-faint)]'}>{fmt(v?.amplitude, 0)}°</span>
+    </td>
+  );
   return (
-    <div className="border-t border-[var(--border-color)] pt-3 space-y-2">
-      <dl className="grid grid-cols-4 gap-2 text-center">
+    <div className="border-t border-[var(--border-color)] pt-3 space-y-3">
+      <dl className="grid grid-cols-4 gap-1.5 text-center">
         {[
-          ['Max. rozdíl', s.delta != null ? `${s.delta.toFixed(1)}` : '—', 's/d'],
+          ['Max. rozdíl', s.delta != null ? s.delta.toFixed(1) : '—', 's/d'],
           ['Průměr chodu', fmtSigned(s.avgRate, 1), 's/d'],
           ['Průměr ampl.', fmt(s.avgAmp, 0), '°'],
           ['CH − CB', fmtSigned(s.duDd, 1), 's/d'],
         ].map(([k, v, u]) => (
-          <div key={k}>
+          <div key={k} className="border border-[var(--border-color)] bg-[var(--bg-main)] py-1.5">
             <dt className="text-[8.5px] uppercase tracking-widest text-[var(--text-faint)]">{k}</dt>
-            <dd className="font-mono tabular-nums text-[13px] text-[var(--text-main)]">{v}<span className="text-[9px] text-[var(--text-faint)] ml-0.5">{u}</span></dd>
+            <dd className="font-mono tabular-nums text-[13px] text-[var(--text-main)] mt-0.5">{v}<span className="text-[9px] text-[var(--text-faint)] ml-0.5">{u}</span></dd>
           </div>
         ))}
       </dl>
-      {s.hints.map((h, i) => (
+      <table className="w-full text-[10.5px] font-mono tabular-nums">
+        <thead>
+          <tr className="text-[8.5px] font-sans uppercase tracking-widest text-[var(--text-faint)]">
+            <th className="text-left font-semibold pb-1 text-[var(--text-main)]">Rozbor poloh</th>
+            {(['in', 'out'] as const).map(st => (
+              <th key={st} className={`text-right font-normal pb-1 px-2 ${st === stage ? 'text-blue-400' : ''}`}>{st === 'in' ? 'Před servisem' : 'Po servisu'}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-color)] border-t border-[var(--border-color)]">
+          {TG_POSITIONS.map(p => (
+            <tr key={p}>
+              <td className="py-[2px] font-sans text-[10.5px] text-[var(--text-muted)] whitespace-nowrap">{POSITION_LABEL[p]}</td>
+              {cell(col('in')[p], stage === 'in')}
+              {cell(col('out')[p], stage === 'out')}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {s.hints.length ? s.hints.map((h, i) => (
         <p key={i} className={`text-[11px] leading-snug ${h.tone === 'warn' ? 'text-amber-500 dark:text-amber-400' : 'text-emerald-500 dark:text-emerald-400'}`}>{h.text}</p>
-      ))}
+      )) : (
+        <p className="text-[10.5px] text-[var(--text-faint)] leading-snug">Po změření aspoň 3 svislých poloh se tu ukáže vyvážení setrvačky a rady.</p>
+      )}
     </div>
   );
 }

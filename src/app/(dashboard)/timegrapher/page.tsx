@@ -270,8 +270,8 @@ export default function TimegrapherPage() {
           </div>
 
           {/* Oba panely zůstávají připojené (skryté), aby běžící měření poloh nebo nahrávání nezmizelo. */}
-          <div className="p-3 fit:flex-1 fit:min-h-0 fit:overflow-y-auto no-scrollbar">
-            <div className={tab === 'pos' ? '' : 'hidden'} role="tabpanel" aria-label="Polohy">
+          <div className="p-3 fit:flex-1 fit:min-h-0 fit:overflow-y-auto no-scrollbar flex flex-col">
+            <div className={tab === 'pos' ? 'flex-1 flex flex-col' : 'hidden'} role="tabpanel" aria-label="Polohy">
               <PositionsPanel order={order} stage={stage} state={online ? state : null} ensureListening={ensureListening} onSaved={onSaved} />
             </div>
             <div className={tab === 'rec' ? '' : 'hidden'} role="tabpanel" aria-label="Nahrávky">
