@@ -418,10 +418,10 @@ export async function radarStatus() {
   const count = (f: (r: (typeof group)[number]) => boolean) => group.filter(f).reduce((a, r) => a + r._count._all, 0);
   const now = new Date();
   // Už koupené kusy (inzerát ještě visí) do „nejlepšího" ani „končí brzy" nepatří.
-  const doporucene = { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI', verdikt: { in: ['VYHODNE', 'NA_HRANE'] }, zakazka_id: null };
+  const doporucene = { stav: 'AKTIVNI', stav_kod: { in: [...CANDIDATE_STAV] }, verdikt: { in: ['VYHODNE', 'NA_HRANE'] }, zakazka_id: null };
   const [cfg, verdikty, presnost, nakupy, nejlepsi, koncibrzy] = await Promise.all([
     radarConfig(),
-    prisma.radarNabidka.groupBy({ by: ['verdikt'], where: { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI' }, _count: { _all: true } }),
+    prisma.radarNabidka.groupBy({ by: ['verdikt'], where: { stav: 'AKTIVNI', stav_kod: { in: [...CANDIDATE_STAV] } }, _count: { _all: true } }),
     radarAccuracy(),
     radarPurchaseAccuracy(),
     // Pro souhrn nahoře: nejlepší doporučený kus a doporučené aukce, které brzy končí.
@@ -441,15 +441,16 @@ export async function radarStatus() {
     koncibrzy,
     pocty: {
       aktivni: count(r => r.stav === 'AKTIVNI'),
-      kandidati: count(r => r.stav === 'AKTIVNI' && r.stav_kod === 'NEFUNKCNI'),
+      kandidati: count(r => r.stav === 'AKTIVNI' && isCandidateStav(r.stav_kod)),
       prodano: count(r => r.stav === 'PRODANO'),
-      prodano_funkcni: count(r => r.stav === 'PRODANO' && ['POUZITE', 'OPRAVENE', 'ZANOVNI'].includes(r.stav_kod)),
+      prodano_funkcni: count(r => r.stav === 'PRODANO' && (WORKING_STAV as readonly string[]).includes(r.stav_kod)),
       prodano_nefunkcni: count(r => r.stav === 'PRODANO' && r.stav_kod === 'NEFUNKCNI'),
+      prodano_neuvedeno: count(r => r.stav === 'PRODANO' && r.stav_kod === 'NEZNAMY'),
       neprodano: count(r => r.stav === 'NEPRODANO'),
       zmizelo: count(r => r.stav === 'ZMIZELO'),
       ceka_na_vysledek: await prisma.radarNabidka.count({ where: { stav: 'AKTIVNI', kontrola_po: { lte: new Date() } } }),
       // Prodané kusy, ze kterých radar počítá (celé náramkové hodinky, funkční i nefunkční) = záložka „Prodané (srovnání)".
-      srovnani: await prisma.radarNabidka.count({ where: { stav: 'PRODANO', druh: 'HODINKY', konecna_cena_czk: { gt: 0 }, stav_kod: { in: ['POUZITE', 'OPRAVENE', 'ZANOVNI', 'NEFUNKCNI'] } } }),
+      srovnani: await prisma.radarNabidka.count({ where: { stav: 'PRODANO', druh: 'HODINKY', konecna_cena_czk: { gt: 0 }, stav_kod: { in: COMP_STAV } } }),
     },
   };
 }

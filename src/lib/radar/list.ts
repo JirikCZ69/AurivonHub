@@ -2,13 +2,14 @@
  * Watch Radar — výpis pro záložku Radar (jen čtení z DB, žádná síť).
  *
  * Dva pohledy:
- *  - „kandidati": aktivní nefunkční kusy s oceněním (verdikt, zisk, max. příhoz) — co se dá koupit,
- *  - „prodane": skončené prodané kusy (funkční = cena po opravě, nefunkční = za kolik se nakupuje) — z čeho radar počítá.
+ *  - „kandidati": aktivní kandidáti (CANDIDATE_STAV: nefunkční + stav neuveden) s oceněním — co se dá koupit,
+ *  - „prodane": skončené prodané kusy (funkční = cena po opravě, nefunkční = za kolik se nakupuje,
+ *    stav neuveden = obojí s nižší vahou) — z čeho radar počítá.
  * Rozpad nákupu (zboží / poštovné / poplatek / DPH) se dopočítá tady, aby UI nic neodhadovalo samo.
  */
 import prisma from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma/client';
-import { aukroBuyerFee } from '@/lib/radar/normalize';
+import { aukroBuyerFee, CANDIDATE_STAV, WORKING_STAV } from '@/lib/radar/normalize';
 import { missingFromDescription, modelLabel } from '@/lib/radar/model';
 import { missingParts, PART_LABEL, readFotoAi } from '@/lib/radar/vision';
 
@@ -22,7 +23,7 @@ export type RadarQuery = {
   verdikt: (typeof VERDIKT_FILTERS)[number];
   zdroj: 'AUKRO' | 'EBAY' | null;
   format: 'AUKCE' | 'KUP_TED' | null;
-  stav: 'funkcni' | 'nefunkcni' | null; // jen pohled „prodane"
+  stav: 'funkcni' | 'nefunkcni' | 'neuveden' | null; // jen pohled „prodane"
   znacka: string | null;
   q: string;
   sort: (typeof SORTS)[number];
@@ -40,7 +41,7 @@ export function parseQuery(sp: URLSearchParams): RadarQuery {
     verdikt: pick(sp.get('verdikt'), VERDIKT_FILTERS, 'doporucene'),
     zdroj: pick(sp.get('zdroj'), ['AUKRO', 'EBAY', ''] as const, '') || null,
     format: pick(sp.get('format'), ['AUKCE', 'KUP_TED', ''] as const, '') || null,
-    stav: pick(sp.get('stav'), ['funkcni', 'nefunkcni', ''] as const, '') || null,
+    stav: pick(sp.get('stav'), ['funkcni', 'nefunkcni', 'neuveden', ''] as const, '') || null,
     znacka: /^[a-z0-9 -]{2,30}$/.test(znacka) ? znacka : null,
     q: (sp.get('q') ?? '').trim().slice(0, 80),
     sort: pick(sp.get('sort'), SORTS, 'zisk'),
@@ -48,7 +49,10 @@ export function parseQuery(sp: URLSearchParams): RadarQuery {
   };
 }
 
-const WORKING = ['POUZITE', 'OPRAVENE', 'ZANOVNI'];
+const WORKING = [...WORKING_STAV];
+const CANDIDATES = [...CANDIDATE_STAV];
+/** Prodané kusy, ze kterých radar počítá (funkční, nefunkční, bez uvedeného stavu) — stejná čísla jako souhrn. */
+export const COMP_STAV = [...WORKING_STAV, 'NEFUNKCNI', 'NEZNAMY'];
 
 function verdiktWhere(v: RadarQuery['verdikt']): Prisma.RadarNabidkaWhereInput {
   if (v === 'doporucene') return { verdikt: { in: ['VYHODNE', 'NA_HRANE'] } };
@@ -59,11 +63,11 @@ function verdiktWhere(v: RadarQuery['verdikt']): Prisma.RadarNabidkaWhereInput {
 /** Společné filtry (zdroj, formát, značka, text) — bez verdiktu, ať jdou spočítat počty pro všechny verdikty. */
 function baseWhere(q: RadarQuery): Prisma.RadarNabidkaWhereInput {
   const and: Prisma.RadarNabidkaWhereInput[] = [];
-  if (q.view === 'kandidati') and.push({ stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI' });
+  if (q.view === 'kandidati') and.push({ stav: 'AKTIVNI', stav_kod: { in: CANDIDATES } });
   else {
     // Jen to, z čeho radar opravdu počítá: celé náramkové hodinky (ne konvoluty, díly, kapesní…).
     and.push({ stav: 'PRODANO', konecna_cena_czk: { gt: 0 }, druh: 'HODINKY' });
-    and.push(q.stav === 'nefunkcni' ? { stav_kod: 'NEFUNKCNI' } : q.stav === 'funkcni' ? { stav_kod: { in: WORKING } } : { stav_kod: { in: [...WORKING, 'NEFUNKCNI'] } });
+    and.push(q.stav === 'nefunkcni' ? { stav_kod: 'NEFUNKCNI' } : q.stav === 'funkcni' ? { stav_kod: { in: WORKING } } : q.stav === 'neuveden' ? { stav_kod: 'NEZNAMY' } : { stav_kod: { in: COMP_STAV } });
   }
   if (q.zdroj) and.push({ zdroj: q.zdroj });
   if (q.format === 'AUKCE') and.push({ format: { in: ['AUKCE', 'AUKCE_KUP_TED'] } });
@@ -150,7 +154,7 @@ export async function radarList(q: RadarQuery, now = Date.now()) {
   const base = baseWhere(q);
   const where: Prisma.RadarNabidkaWhereInput = q.view === 'kandidati' ? { AND: [base, verdiktWhere(q.verdikt)] } : base;
   const brandWhere: Prisma.RadarNabidkaWhereInput = q.view === 'kandidati'
-    ? { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI', model_znacka: { not: null } }
+    ? { stav: 'AKTIVNI', stav_kod: { in: CANDIDATES }, model_znacka: { not: null } }
     : { stav: 'PRODANO', model_znacka: { not: null } };
   const [rows, total, verdikty, znacky] = await Promise.all([
     prisma.radarNabidka.findMany({ where, orderBy: orderBy(q), skip: q.page * PAGE_SIZE, take: PAGE_SIZE, select: SELECT }),
