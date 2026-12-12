@@ -23,6 +23,8 @@ import {
 } from '@/lib/radar/normalize';
 import { radarAccuracy, radarAssumptions, radarValuate } from '@/lib/radar/valuate';
 import { radarPhotoChecks } from '@/lib/radar/vision';
+import { radarPurchaseAccuracy } from '@/lib/radar/bought';
+import { modelLabel } from '@/lib/radar/model';
 
 export const RADAR_KEYS = { limit: 'radar_limit_czk', brands: 'radar_znacky' } as const;
 const DEFAULT_LIMIT = 3000;
@@ -218,7 +220,8 @@ export async function aukroResults(limit = RESULTS_PER_TICK) {
       const out = aukroOutcome(d);
       const extra = d ? detailFields(d, row) : {};
       // Popis prozradil quartz → pro dílnu bez ceny, ani jako srovnávací prodej.
-      if ('strojek' in extra && extra.strojek === 'QUARTZ') { await prisma.radarNabidka.delete({ where: { id: row.id } }); continue; }
+      // Koupený kus (vazba na flip) zůstává — deleteMany s zakazka_id: null ho nesmaže.
+      if ('strojek' in extra && extra.strojek === 'QUARTZ') { await prisma.radarNabidka.deleteMany({ where: { id: row.id, zakazka_id: null } }); continue; }
       if (out.stav === 'AKTIVNI') {
         // Ještě běží (prodloužená aukce, nebo jen vypadla z výpisu kvůli změně kategorie / stavu).
         const konec = out.konec;
@@ -276,7 +279,7 @@ export async function aukroCandidateDetails(cfg: RadarConfig, limit = DETAILS_PE
       if (!d) { await prisma.radarNabidka.update({ where: { id: row.id }, data: { kontrola_po: new Date() } }); continue; } // výsledky ji uzavřou
       const out = aukroOutcome(d);
       const fields = detailFields(d, row);
-      if (fields.strojek === 'QUARTZ') { await prisma.radarNabidka.delete({ where: { id: row.id } }); continue; }
+      if (fields.strojek === 'QUARTZ') { await prisma.radarNabidka.deleteMany({ where: { id: row.id, zakazka_id: null } }); continue; }
       await prisma.radarNabidka.update({
         where: { id: row.id },
         data: { ...fields, ...(out.stav !== 'AKTIVNI' ? { kontrola_po: new Date() } : {}) },
@@ -331,10 +334,13 @@ export async function ebaySweep(cfg: RadarConfig) {
 
 // ── Úklid ──────────────────────────────────────────────────────────────
 
-/** Neprodané / zmizelé po 45 dnech pryč (prodané zůstávají — jsou to data pro ceny); záznamy běhů po 60 dnech. */
+/**
+ * Neprodané / zmizelé po 45 dnech pryč (prodané zůstávají — jsou to data pro ceny); záznamy běhů po 60 dnech.
+ * Koupené přes radar zůstávají vždy: kus z eBay skončí jako ZMIZELO a zakázka na něj odkazuje.
+ */
 export async function radarCleanup() {
   const old = new Date(Date.now() - 45 * 86400_000);
-  const a = await prisma.radarNabidka.deleteMany({ where: { stav: { in: ['NEPRODANO', 'ZMIZELO'] }, uzavreno_kdy: { lt: old } } });
+  const a = await prisma.radarNabidka.deleteMany({ where: { stav: { in: ['NEPRODANO', 'ZMIZELO'] }, uzavreno_kdy: { lt: old }, zakazka_id: null } });
   const b = await prisma.radarBeh.deleteMany({ where: { zacatek: { lt: new Date(Date.now() - 60 * 86400_000) } } });
   return { nabidky: a.count, behy: b.count };
 }
@@ -410,15 +416,29 @@ export async function radarStatus() {
   }
   const group = await prisma.radarNabidka.groupBy({ by: ['zdroj', 'stav', 'stav_kod'], _count: { _all: true } });
   const count = (f: (r: (typeof group)[number]) => boolean) => group.filter(f).reduce((a, r) => a + r._count._all, 0);
-  const [cfg, verdikty, presnost] = await Promise.all([
+  const now = new Date();
+  // Už koupené kusy (inzerát ještě visí) do „nejlepšího" ani „končí brzy" nepatří.
+  const doporucene = { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI', verdikt: { in: ['VYHODNE', 'NA_HRANE'] }, zakazka_id: null };
+  const [cfg, verdikty, presnost, nakupy, nejlepsi, koncibrzy] = await Promise.all([
     radarConfig(),
     prisma.radarNabidka.groupBy({ by: ['verdikt'], where: { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI' }, _count: { _all: true } }),
     radarAccuracy(),
+    radarPurchaseAccuracy(),
+    // Pro souhrn nahoře: nejlepší doporučený kus a doporučené aukce, které brzy končí.
+    prisma.radarNabidka.findFirst({
+      where: { ...doporucene, zisk_nizky: { not: null } }, orderBy: { zisk_nizky: 'desc' },
+      select: { id: true, zisk_nizky: true, model_znacka: true, model_rada: true, model_kalibr: true, verdikt: true },
+    }),
+    prisma.radarNabidka.count({ where: { ...doporucene, format: { not: 'KUP_TED' }, konec: { gt: now, lte: new Date(now.getTime() + 86400_000) } } }),
   ]);
   return {
     busy: radarBusy(), config: cfg, predpoklady: await radarAssumptions(cfg.limitCzk), zdroje,
     verdikty: Object.fromEntries(verdikty.map(v => [v.verdikt ?? 'NEOCENENO', v._count._all])),
     presnost,
+    // Kusy koupené přes radar („Koupil jsem") a jak se trefil odhad prodejní ceny po prodeji.
+    nakupy,
+    nejlepsi: nejlepsi ? { id: nejlepsi.id, zisk: Math.round(nejlepsi.zisk_nizky!), verdikt: nejlepsi.verdikt, model: nejlepsi.model_znacka ? modelLabel({ znacka: nejlepsi.model_znacka, rada: nejlepsi.model_rada, kalibr: nejlepsi.model_kalibr }) : null } : null,
+    koncibrzy,
     pocty: {
       aktivni: count(r => r.stav === 'AKTIVNI'),
       kandidati: count(r => r.stav === 'AKTIVNI' && r.stav_kod === 'NEFUNKCNI'),

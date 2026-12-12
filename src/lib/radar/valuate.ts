@@ -51,14 +51,15 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
       id: true, zdroj: true, nazev: true, popis: true, znacka_zdroj: true, strojek: true, stav: true, stav_kod: true, format: true, prodejce: true,
       cena: true, cena_czk: true, cena_kup_ted: true, kurz_czk: true, mena: true, postovne: true, dovoz_dph: true, poplatek_kupujici: true,
       konecna_cena_czk: true, uzavreno_kdy: true, naposledy_videno: true, detail_kdy: true,
-      model_klic: true, model_jistota: true, foto_ai: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true,
+      model_klic: true, model_jistota: true, foto_ai: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true, zakazka_id: true,
     },
   });
   const quartzIds: number[] = [];
   const modelUpdates: { id: number; data: { model_znacka: string | null; model_rada: string | null; model_kalibr: string | null; model_klic: string; model_jistota: number; druh: Druh } }[] = [];
   for (const r of rows) {
     const m = recognize(r.nazev, r.popis, r.znacka_zdroj);
-    if (m.quartz && r.strojek === 'NEZNAMY') { quartzIds.push(r.id); continue; }
+    // Koupený kus (vazba na flip) se nemaže nikdy — jen se dál nepočítá do srovnání.
+    if (m.quartz && r.strojek === 'NEZNAMY' && !r.zakazka_id) { quartzIds.push(r.id); continue; }
     const key = modelKey(m);
     if (key !== r.model_klic || m.druh !== r.druh || m.jistota !== r.model_jistota) {
       const data = { model_znacka: m.znacka, model_rada: m.rada, model_kalibr: m.kalibr, model_klic: key, model_jistota: m.jistota, druh: m.druh };
@@ -73,27 +74,7 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
   const live = rows.filter(r => !quartzIds.includes(r.id) && r.druh === 'HODINKY');
 
   // ── 2. Srovnávací data ──
-  const soldRows = dedupe(live.filter(r => r.stav === 'PRODANO' && r.konecna_cena_czk && r.uzavreno_kdy).map(r => ({ ...r, kdy: r.uzavreno_kdy! })));
-  const sold: Comp[] = []; const buys: Comp[] = []; const asks: Comp[] = [];
-  for (const r of soldRows) {
-    const c = comp(r, r.konecna_cena_czk!, r.kdy, 'AUKRO');
-    if (!c) continue;
-    if (WORKING.has(r.stav_kod)) sold.push(c); else if (r.stav_kod === 'NEFUNKCNI') buys.push(c);
-  }
-  const askRows = dedupe(live.filter(r => r.stav === 'AKTIVNI' && r.zdroj === 'AUKRO' && r.format === 'KUP_TED' && WORKING.has(r.stav_kod)).map(r => ({ ...r, kdy: r.naposledy_videno })));
-  for (const r of askRows) { const c = comp(r, r.cena_kup_ted ?? r.cena_czk, r.kdy, 'NABIDKA'); if (c) asks.push(c); }
-
-  // Vaše flipy: prodej = prodejní cena (EUR přepočtené kurzem dne prodeje), nákup = nákupní cena (> 0).
-  const flips = await prisma.zakazka.findMany({ where: { typ_zakazky: 'Flip' }, select: { znacka: true, model: true, kalibr: true, stav: true, nakupni_cena: true, prodano_za: true, prodano_mena: true, prodano_kurz: true, prodano_kdy: true, prijato_kdy: true } });
-  for (const z of flips) {
-    const m = recognize(`${z.znacka} ${z.model ?? ''} ${z.kalibr ?? ''}`);
-    if (!m.znacka || m.quartz) continue;
-    const mm = { model_znacka: m.znacka, model_rada: m.rada, model_kalibr: m.kalibr, strojek: 'NEZNAMY' };
-    const sale = z.prodano_za && (z.prodano_mena !== 'EUR' || z.prodano_kurz) ? z.prodano_za * (z.prodano_mena === 'EUR' ? z.prodano_kurz! : 1) : null;
-    if (isSoldState(z.stav) && sale) { const c = comp(mm, sale, z.prodano_kdy ?? z.prijato_kdy, 'VLASTNI'); if (c) sold.push(c); }
-    if (z.nakupni_cena && z.nakupni_cena > 0) { const c = comp(mm, z.nakupni_cena, z.prijato_kdy, 'VLASTNI'); if (c) buys.push(c); }
-  }
-  // Vlastní záznamy nemají strojek → u úrovně „značka + strojek" se nepočítají, ostatní úrovně ano.
+  const { sold, buys, asks } = await buildComps(live);
 
   const ratios = new Map<string, number | null>();
   const ratioFor = (b: string) => { if (!ratios.has(b)) ratios.set(b, learnAskRatio(sold.filter(c => c.zdroj === 'AUKRO'), asks, b, now)); return ratios.get(b)!; };
@@ -124,6 +105,46 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
   for (let i = 0; i < updates.length; i += 200) await prisma.$transaction(updates.slice(i, i + 200));
 
   return { modely: modelUpdates.length, quartz: quartzIds.length, kandidatu: cands.length, srovnani: { prodano: sold.length, nabidky: asks.length, nakupy: buys.length } };
+}
+
+/** Řádek nabídky, ze kterého jde udělat srovnávací kus. */
+export type CompRow = {
+  stav: string; stav_kod: string; zdroj: string; format: string; prodejce: string | null; nazev: string; strojek: string;
+  model_znacka: string | null; model_rada: string | null; model_kalibr: string | null;
+  konecna_cena_czk: number | null; uzavreno_kdy: Date | null; naposledy_videno: Date; cena_czk: number; cena_kup_ted: number | null;
+  /** Koupeno přes radar → kus už je ve vašich flipech (nákupní cena), z Aukra se podruhé nepočítá. */
+  zakazka_id: number | null;
+};
+
+/**
+ * Srovnávací data pro ocenění i navržené značky (stejná čísla na obou místech):
+ * sold = prodej po opravě (prodané funkční z Aukra + vaše prodané flipy), buys = nákup nefunkčního (prodané nefunkční
+ * z Aukra + vaše nákupní ceny), asks = aktivní nabídky Kup teď funkčních kusů z Aukra. `live` = jen celé náramkové hodinky.
+ */
+export async function buildComps(live: CompRow[]): Promise<{ sold: Comp[]; buys: Comp[]; asks: Comp[] }> {
+  // Kus koupený přes „Koupil jsem" je týž nákup jako nákupní cena flipu níž → počítá se jednou (vaše skutečná cena).
+  const soldRows = dedupe(live.filter(r => r.stav === 'PRODANO' && r.konecna_cena_czk && r.uzavreno_kdy && !r.zakazka_id).map(r => ({ ...r, kdy: r.uzavreno_kdy! })));
+  const sold: Comp[] = []; const buys: Comp[] = []; const asks: Comp[] = [];
+  for (const r of soldRows) {
+    const c = comp(r, r.konecna_cena_czk!, r.kdy, 'AUKRO');
+    if (!c) continue;
+    if (WORKING.has(r.stav_kod)) sold.push(c); else if (r.stav_kod === 'NEFUNKCNI') buys.push(c);
+  }
+  const askRows = dedupe(live.filter(r => r.stav === 'AKTIVNI' && r.zdroj === 'AUKRO' && r.format === 'KUP_TED' && WORKING.has(r.stav_kod)).map(r => ({ ...r, kdy: r.naposledy_videno })));
+  for (const r of askRows) { const c = comp(r, r.cena_kup_ted ?? r.cena_czk, r.kdy, 'NABIDKA'); if (c) asks.push(c); }
+
+  // Vaše flipy: prodej = prodejní cena (EUR přepočtené kurzem dne prodeje), nákup = nákupní cena (> 0).
+  const flips = await prisma.zakazka.findMany({ where: { typ_zakazky: 'Flip' }, select: { znacka: true, model: true, kalibr: true, stav: true, nakupni_cena: true, prodano_za: true, prodano_mena: true, prodano_kurz: true, prodano_kdy: true, prijato_kdy: true } });
+  for (const z of flips) {
+    const m = recognize(`${z.znacka} ${z.model ?? ''} ${z.kalibr ?? ''}`);
+    if (!m.znacka || m.quartz) continue;
+    const mm = { model_znacka: m.znacka, model_rada: m.rada, model_kalibr: m.kalibr, strojek: 'NEZNAMY' };
+    const sale = z.prodano_za && (z.prodano_mena !== 'EUR' || z.prodano_kurz) ? z.prodano_za * (z.prodano_mena === 'EUR' ? z.prodano_kurz! : 1) : null;
+    if (isSoldState(z.stav) && sale) { const c = comp(mm, sale, z.prodano_kdy ?? z.prijato_kdy, 'VLASTNI'); if (c) sold.push(c); }
+    if (z.nakupni_cena && z.nakupni_cena > 0) { const c = comp(mm, z.nakupni_cena, z.prijato_kdy, 'VLASTNI'); if (c) buys.push(c); }
+  }
+  // Vlastní záznamy nemají strojek → u úrovně „značka + strojek" se nepočítají, ostatní úrovně ano.
+  return { sold, buys, asks };
 }
 
 /**

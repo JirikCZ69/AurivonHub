@@ -191,7 +191,9 @@ const LADIES = / (damske|damsky|damska|damen\w*|ladies|lady|womens|women|woman|w
 const KIDS = / (detske|detsky|chlapecke|chlapecky|divci|kinder|kinderuhr|boys|childrens) /;
 // Kapesní hodinky mají jiný trh a ceny — do srovnání s náramkovými nepatří (nález z prodaných kusů 2026-12-01).
 const POCKET = / (kapesni|kapesak\w*|klickov\w*|cibule|pocket|taschenuhr\w*|savonette|lepine) /;
-const PART = / (strojek|strojky|stroj|stroje|hodinovy stroj|hodinove stroje|cifernik|ciferniky|pouzdro|pouzdra|reminek|naramek|sklicko|korunka|rucicky|movement|uhrwerk|zifferblatt|gehause|dial|case|strap|bezel|rotor|armband|uhrenarmband|band|bander|armbander|bracelet) /;
+const PART = / (strojek|strojky|stroj|stroje|hodinovy stroj|hodinove stroje|cifernik|ciferniky|ciselnik|ciselniky|pouzdro|pouzdra|reminek|naramek|sklicko|korunka|rucicky|movement|uhrwerk|zifferblatt|gehause|dial|case|strap|bezel|rotor|armband|uhrenarmband|band|bander|armbander|bracelet) /;
+// Nástěnné / stolní hodiny a budíky (i jejich číselníky, třeba „Prim TV ø 300") nejsou náramkové hodinky (nález 2026-12-02).
+const CLOCK = / (nastenne|nastenny|nastenna|stolni|budik|budiky|budicek|kyvadlove|wanduhr|tischuhr|wecker|clock) /;
 const WATCH = / (hodinky|hodinek|hodinkach|naramkove|naramkac\w*|watch|watches|uhr|armbanduhr|herrenuhr|montre|orologio) /;
 
 // Chybí podstatný díl (korunka, ručky, sklo, víko, strojek, ciferník). Chybějící řemínek nevadí — ten je levný.
@@ -234,6 +236,8 @@ export function druhOf(title: string): Druh {
   const t = norm(title);
   if (LOT.test(t)) return 'KONVOLUT';
   if (PART.test(t) && !WATCH.test(t)) return 'DIL';
+  // „Budík" je i náramkový (Poljot Alarm, „náramkové hodinky s budíkem") — ten zůstane hodinkami.
+  if (CLOCK.test(t) && !WATCH.test(t)) return 'DIL';
   if (saysMissing(t)) return 'NEKOMPLETNI';
   if (POCKET.test(t)) return 'KAPESNI';
   if (LADIES.test(t)) return 'DAMSKE';

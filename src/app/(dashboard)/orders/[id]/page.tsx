@@ -986,6 +986,15 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     </div>
                     <MoneyInput label="Ostatní náklady" value={nakladyOstatni} onChange={setNakladyOstatni} placeholder="0" />
                   </div>
+                  {order.radar && (
+                    <p className="mt-2 text-[10.5px] text-[var(--text-muted)] leading-snug">
+                      Koupeno přes <Link href="/radar" className="text-blue-500 dark:text-blue-400 hover:underline">Watch Radar</Link>
+                      {order.radar.url && <>{' · '}<a href={order.radar.url} target="_blank" rel="noreferrer noopener" className="text-blue-500 dark:text-blue-400 hover:underline">inzerát na {order.radar.zdroj === 'AUKRO' ? 'Aukru' : 'eBay'}</a></>}
+                      {order.radar.odhad_prodej_nizky != null && order.radar.odhad_prodej_vysoky != null && (
+                        <> · při nákupu radar odhadl prodej po opravě {Math.round(order.radar.odhad_prodej_nizky).toLocaleString('cs-CZ')}–{Math.round(order.radar.odhad_prodej_vysoky).toLocaleString('cs-CZ')} Kč</>
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 {/* Cena a prodej */}

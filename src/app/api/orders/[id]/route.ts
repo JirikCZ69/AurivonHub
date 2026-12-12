@@ -10,6 +10,7 @@ import type { OrderStatus } from '@/types/domain';
 import { eurRate } from '@/lib/cnb';
 import { trackBaseUrl } from '@/lib/offers';
 import { schedulePolish } from '@/lib/customerTexts';
+import { radarSourceOf } from '@/lib/radar/bought';
 
 const ORDER_INCLUDE = {
   zakaznik: true,
@@ -32,7 +33,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const order = await prisma.zakazka.findUnique({ where: { id }, include: ORDER_INCLUDE });
 
     if (!order) return NextResponse.json({ error: 'Zakázka nenalezena' }, { status: 404 });
-    return NextResponse.json({ ...order, trackBase: trackBaseUrl() });
+    // Flip koupený přes Watch Radar: odkaz na inzerát a odhad radaru (null = nevznikl z radaru).
+    const radar = order.typ_zakazky === 'Flip' ? await radarSourceOf(id).catch(() => null) : null;
+    return NextResponse.json({ ...order, trackBase: trackBaseUrl(), radar });
   } catch (error) {
     console.error('Error fetching order:', error);
     return NextResponse.json({ error: 'Nepodařilo se načíst zakázku' }, { status: 500 });
@@ -170,6 +173,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       await tx.fotka.deleteMany({ where: { zakazka_id: id } });
       await tx.orderEvent.deleteMany({ where: { zakazka_id: id } });
       await tx.marketingAsset.deleteMany({ where: { zakazka_id: id } });
+      // Flip z Watch Radaru: inzerát zůstává v radaru, jen bez vazby (jinak by zůstal skrytý jako „koupený").
+      await tx.radarNabidka.updateMany({ where: { zakazka_id: id }, data: { zakazka_id: null } });
       await tx.zakazka.delete({ where: { id } });
       // Prázdný záznam zákazníka (bez kontaktu) by po smazání zůstal osiřelý.
       // Zákazníka s kontaktem ponecháme — je to adresář, ne příslušenství zakázky.

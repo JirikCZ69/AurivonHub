@@ -14,6 +14,7 @@ import { getPublishAlerts } from '@/lib/publishAlerts';
 import { getSetting, setSetting } from '@/lib/settings';
 import { CLOSED_STATES, normalizeOrderState } from '@/lib/orderStates';
 import { saleIncomeCzk, servicePrice, totalCost } from '@/lib/orderFinance';
+import { modelLabel } from '@/lib/radar/model';
 
 export type BriefTone = 'urgent' | 'action' | 'info';
 export type BriefItem = { key: string; tone: BriefTone; group: string; title: string; detail?: string; href?: string; hrefLabel?: string; links?: { href: string; label: string }[] };
@@ -163,6 +164,28 @@ export async function buildBrief(): Promise<Brief> {
   const missing = orders.filter(o => o.chybejici_dily?.trim() && !offBench(o.stav)).length;
   if (low || missing) {
     items.push({ key: `DIL${low}-${missing}`, tone: 'action', group: 'Dílna', title: `Dokoupit: ${[low && `${low}× díl pod limitem`, missing && `${missing}× chybí díl pro zakázku`].filter(Boolean).join(', ')}`, href: '/dashboard', hrefLabel: 'Dashboard' });
+  }
+
+  // 7) Watch Radar — výhodné nefunkční kusy k nákupu (jen souhrn tady v Hubu, nikam se neposílá).
+  const deals = await prisma.radarNabidka.findMany({
+    where: { stav: 'AKTIVNI', stav_kod: 'NEFUNKCNI', verdikt: 'VYHODNE', zakazka_id: null },
+    orderBy: [{ zisk_nizky: { sort: 'desc', nulls: 'last' } }, { max_prihoz: { sort: 'desc', nulls: 'last' } }],
+    select: { id: true, model_znacka: true, model_rada: true, model_kalibr: true, format: true, konec: true, zisk_nizky: true, max_prihoz: true },
+    take: 100,
+  }).catch(() => []);
+  if (deals.length) {
+    const best = deals[0];
+    const n = deals.length;
+    const soon = deals.filter(d => d.format !== 'KUP_TED' && d.konec && d.konec > now && d.konec.getTime() - now.getTime() < DAY).length;
+    const gain = best.zisk_nizky != null ? `zisk od ${czk(best.zisk_nizky)}` : best.max_prihoz != null ? `přihoď max. ${czk(best.max_prihoz)}` : '';
+    items.push({
+      // Klíč podle sady kusů: odložení platí, dokud nepřibude nebo nezmizí nějaký kus.
+      key: `RAD${n}-${hashIds(deals.map(d => d.id))}`, tone: 'action', group: 'Radar',
+      title: `Radar: ${n} ${n === 1 ? 'výhodný nefunkční kus' : n < 5 ? 'výhodné nefunkční kusy' : 'výhodných nefunkčních kusů'} k nákupu`,
+      detail: [`Nejlepší: ${best.model_znacka ? modelLabel({ znacka: best.model_znacka, rada: best.model_rada, kalibr: best.model_kalibr }) : 'neznámý model'}${gain ? ` — ${gain}` : ''}.`,
+        soon ? `${soon} ${soon === 1 ? 'aukce končí' : 'aukcí končí'} do 24 h.` : '', 'Úplnost ověř na fotkách.'].filter(Boolean).join(' '),
+      href: '/radar', hrefLabel: 'Radar',
+    });
   }
 
   const order: Record<BriefTone, number> = { urgent: 0, action: 1, info: 2 };
@@ -341,4 +364,11 @@ async function buildRoadmap(d: {
   });
 
   return stages;
+}
+
+/** Krátký otisk sady id (FNV-1a) — klíč položky briefu má max. 80 znaků. */
+function hashIds(ids: number[]) {
+  let h = 0x811c9dc5;
+  for (const ch of [...ids].sort((a, b) => a - b).join(',')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
 }

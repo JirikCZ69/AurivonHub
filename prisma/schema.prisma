@@ -470,8 +470,12 @@ model RadarNabidka {
   foto_ai_kdy         DateTime?
   foto_ai_chyba       String?   // proč kontrola neproběhla (fotky nešly stáhnout, odpověď nešla přečíst)
 
+  // „Koupil jsem" → Flip zakázka (src/lib/radar/bought.ts). Po prodeji se porovná odhad radaru se skutečností.
+  zakazka_id          Int?
+
   @@unique([zdroj, externi_id])
   @@index([foto_ai_kdy])
+  @@index([zakazka_id])
   @@index([verdikt, stav])
   @@index([model_znacka, stav])
   @@index([stav, kontrola_po])

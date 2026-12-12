@@ -94,7 +94,7 @@ export function priceStats(comps: Comp[], now: Date) {
 // ── Shoda modelu ───────────────────────────────────────────────────────
 
 type Level = { uroven: number; nazev: string; match: (c: Comp) => boolean };
-const PREMIUM_RADY = new Set(['grand seiko', 'king seiko', 'lord matic']);
+export const PREMIUM_RADY = new Set(['grand seiko', 'king seiko', 'lord matic']);
 
 export function levelsFor(k: Pick<Candidate, 'znacka' | 'rada' | 'kalibr' | 'strojek'>): Level[] {
   if (!k.znacka) return [];

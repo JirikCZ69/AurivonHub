@@ -94,6 +94,7 @@ const SELECT = {
   odhad_prodej_nizky: true, odhad_prodej_stred: true, odhad_prodej_vysoky: true, odhad_zdroj: true, odhad_pocet: true,
   odhad_konecna_czk: true, odhad_konecna_znama: true, odhad_nakup_czk: true, odhad_naklady_czk: true,
   zisk_nizky: true, zisk_stredni: true, max_prihoz: true, verdikt: true, jistota: true, duvod: true, oceneno_kdy: true,
+  zakazka_id: true,
 } satisfies Prisma.RadarNabidkaSelect;
 
 type Row = Prisma.RadarNabidkaGetPayload<{ select: typeof SELECT }>;
@@ -128,6 +129,8 @@ function toItem(r: Row, now: number) {
     prihazujici: r.prihazujici, sledujici: r.sledujici, konec: r.konec?.toISOString() ?? null,
     nove: now - r.prvni_videno.getTime() < NEW_MS,
     prodejce: r.prodejce, prodejce_hodnoceni: r.prodejce_hodnoceni, prodejce_pozitivni: r.prodejce_pozitivni, zeme: r.zeme,
+    // „Koupil jsem" → Flip zakázka (null = nekoupeno).
+    zakazkaId: r.zakazka_id,
     konecna_cena_czk: r0(r.konecna_cena_czk), uzavreno_kdy: r.uzavreno_kdy?.toISOString() ?? null,
     odhad: r.verdikt ? {
       verdikt: r.verdikt, jistota: r.jistota ?? 0, duvod: r.duvod,

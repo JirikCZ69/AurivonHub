@@ -93,6 +93,13 @@ describe('druh kusu', () => {
   it('konvoluty (i německé množné číslo), díly, dámské, nekompletní', () => {
     expect(druhOf('3 Vintage goldfarbene Damenuhren Seiko 1400 8019, Hamilton 8396')).toBe('KONVOLUT');
     expect(druhOf('Seiko & Lotus Uhren NUR TEILE')).toBe('KONVOLUT');
+    // Číselníky nástěnných hodin Prim TV a nástěnné hodiny / budíky nejsou náramkové hodinky (nález 2026-12-02).
+    expect(druhOf('číselník Prim TV ø 300 , č. P71 !!!')).toBe('DIL');
+    expect(druhOf('Nástěnné hodiny Prim')).toBe('DIL');
+    expect(druhOf('Budík Prim')).toBe('DIL');
+    expect(druhOf('Poljot budík náramkové hodinky 2612')).toBe('HODINKY');
+    expect(druhOf('Wecker Armbanduhr Junghans')).toBe('HODINKY');
+    expect(druhOf('Prim Sport hodinky ciferník modrý')).toBe('HODINKY');
     expect(druhOf('Konvolut hodinek Prim')).toBe('KONVOLUT');
     expect(druhOf('Seiko Edelstahl Uhrenarmband/Band (Endstücke fehlen) für Teile')).toBe('DIL');
     expect(druhOf('Strojek Prim kal. 66')).toBe('DIL');

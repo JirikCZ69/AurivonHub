@@ -116,6 +116,8 @@ export interface Order {
   listingStatus: string;
   trackingToken: string | null;
   trackBase?: string | null;
+  /** Flip koupený přes Watch Radar (GET detailu). */
+  radar?: { id: number; zdroj: string; url: string | null; nazev: string; odhad_prodej_nizky: number | null; odhad_prodej_stred: number | null; odhad_prodej_vysoky: number | null; zisk_nizky: number | null } | null;
   ebayItemId?: string | null;
   instagramUrl?: string | null;
 
