@@ -19,7 +19,13 @@ export type Model = {
   jistota: number;           // 0–1: jak jistě víme, o jaký model jde
 };
 
-const norm = (s: string) => ` ${fold(s).replace(/[^a-z0-9.]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+// Azbuka → latinka (sovětské hodinky: „Заря", „Победа", „Кировские"), jinak by ji norm() celou zahodil.
+const CYR: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'j', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o',
+  п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'ch', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'ju', я: 'ja',
+};
+const translit = (s: string) => s.toLowerCase().replace(/[а-яё]/g, ch => CYR[ch] ?? ch);
+const norm = (s: string) => ` ${fold(translit(s)).replace(/[^a-z0-9.]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
 
 // ── Značky ─────────────────────────────────────────────────────────────
 
@@ -27,23 +33,23 @@ const norm = (s: string) => ` ${fold(s).replace(/[^a-z0-9.]+/g, ' ').replace(/\s
 const BRANDS: Record<string, string[]> = {
   prim: ['prim', 'primka', 'primky', 'primek'],
   seiko: ['seiko'],
-  poljot: ['poljot', 'polyot', 'poljot'],
+  poljot: ['poljot', 'polyot', 'polet'],
   raketa: ['raketa'],
   vostok: ['vostok', 'wostok', 'komandirskie'],
   slava: ['slava'],
-  pobeda: ['pobeda', 'pobieda'],
+  pobeda: ['pobeda', 'pobieda', 'pabeda'],
   zvezda: ['zvezda'],
-  start: ['start 17'],
+  start: ['start 17', 'start sssr', 'start cccp'],
   junost: ['junost'],
   luch: ['luch', 'luc', 'luc'],
-  chaika: ['chaika', 'cajka', 'tschaika'],
+  chaika: ['chaika', 'cajka', 'tschaika', 'chajka'],
   molnija: ['molnija'],
   sturmanskie: ['sturmanskie', 'shturmanskie'],
   mir: ['mir 17'],
   sekonda: ['sekonda'],
   ruhla: ['ruhla', 'umf'],
   glashutte: ['glashutte', 'gub', 'glashuette', 'spezimatic', 'spezichron'],
-  junghans: ['junghans'],
+  junghans: ['junghans', 'junghams'],
   kienzle: ['kienzle'],
   dugena: ['dugena'],
   anker: ['anker'],
@@ -70,6 +76,54 @@ const BRANDS: Record<string, string[]> = {
   record: ['record geneve', 'record'],
   heuer: ['heuer', 'tag heuer'],
   rolex: ['rolex'],
+  // Doplněno 2026-12-12 z titulků bez poznané značky (41 % nabídek); krátká / víceznačná slova jen ve spojení.
+  zaria: ['zaria', 'zarja', 'zarya'],
+  lanco: ['lanco'],
+  festina: ['festina'],
+  breitling: ['breitling'],
+  iwc: ['iwc', 'iwc schaffhausen'],
+  'girard perregaux': ['girard perregaux', 'girard'],
+  'jaeger lecoultre': ['jaeger lecoultre', 'jaeger le coultre', 'lecoultre', 'le coultre'],
+  'universal geneve': ['universal geneve', 'universal geneva'],
+  'vacheron constantin': ['vacheron constantin', 'vacheron'],
+  kirovskie: ['kirovskie', 'kirovskije'],
+  majak: ['majak', 'mayak'],
+  kama: ['kama 17', 'chistopol kama'],
+  moeris: ['moeris', 'meoris'],
+  cornavin: ['cornavin'],
+  adriatica: ['adriatica'],
+  'west end': ['west end', 'west end watch'],
+  helvetia: ['helvetia'],
+  'revue thommen': ['revue thommen', 'thommen'],
+  mido: ['mido'],
+  movado: ['movado'],
+  bulova: ['bulova'],
+  hamilton: ['hamilton'],
+  wittnauer: ['wittnauer'],
+  elgin: ['elgin'],
+  waltham: ['waltham'],
+  // „líp" (= lépe) se po odstranění diakritiky píše stejně → LIP jen ve spojení.
+  lip: ['lip france', 'lip nautic', 'lip dauphine', 'lip himalaya', 'montre lip', 'hodinky lip'],
+  dogma: ['dogma'],
+  olma: ['olma'],
+  langendorf: ['langendorf'],
+  lemania: ['lemania'],
+  cortebert: ['cortebert'],
+  exacto: ['exacto'],
+  gruen: ['gruen'],
+  marvin: ['marvin'],
+  rodania: ['rodania'],
+  fortis: ['fortis'],
+  delbana: ['delbana'],
+  ingersoll: ['ingersoll'],
+  rotary: ['rotary'],
+  invicta: ['invicta'],
+  laco: ['laco'],
+  technos: ['technos'],
+  aureole: ['aureole'],
+  cartier: ['cartier'],
+  'maurice lacroix': ['maurice lacroix'],
+  zodiac: ['zodiac'],
 };
 const BRAND_LIST = Object.entries(BRANDS).flatMap(([k, vs]) => vs.map(v => [k, ` ${v} `] as const)).sort((a, b) => b[1].length - a[1].length);
 // „à la Rolex", „styl Omega" — značka jen jako přirovnání (u Primů časté: „Prim ala Rolex").
@@ -194,7 +248,37 @@ const POCKET = / (kapesni|kapesak\w*|klickov\w*|cibule|pocket|taschenuhr\w*|savo
 const PART = / (strojek|strojky|stroj|stroje|hodinovy stroj|hodinove stroje|cifernik|ciferniky|ciselnik|ciselniky|pouzdro|pouzdra|reminek|naramek|sklicko|korunka|rucicky|movement|uhrwerk|zifferblatt|gehause|dial|case|strap|bezel|rotor|armband|uhrenarmband|band|bander|armbander|bracelet) /;
 // Nástěnné / stolní hodiny a budíky (i jejich číselníky, třeba „Prim TV ø 300") nejsou náramkové hodinky (nález 2026-12-02).
 const CLOCK = / (nastenne|nastenny|nastenna|stolni|budik|budiky|budicek|kyvadlove|wanduhr|tischuhr|wecker|clock) /;
-const WATCH = / (hodinky|hodinek|hodinkach|naramkove|naramkac\w*|watch|watches|uhr|armbanduhr|herrenuhr|montre|orologio) /;
+const WATCH = / (hodinky|hodinek|hodinkach|hodinkam|hodinkami|naramkove|naramkac\w*|watch|watches|uhr|armbanduhr|herrenuhr|montre|orologio) /;
+
+// Příslušenství, nářadí a literatura (nález 2026-12-12: stovky řemenů, sklíček, tahů a nářadí se počítaly jako hodinky).
+// Kniha / katalog = nikdy hodinky („Primky – Hovorka, 2. rozšířené vydání" by jinak byla značka Prim).
+// „Servisní knížka" / „box and book" u hodinek a „limitované vydání" knihou nejsou → jen jednoznačné tvary.
+const BOOK = / (kniha|knihy|katalog|katalogy|katalogu|publikace|prirucka|(?:rozsirene|druhe|prvni|nove|\d+\.?) vydani|\d+ stran|catalog|catalogue) /;
+// Nářadí: hodinky „s pinzetou" se neprodávají → stačí, že slovo není až za slovem „hodinky".
+const TOOL = / (stahovak\w*|kovadlin\w*|kopyto|pinzet\w*|sroubovak\w*|navlek\w*|paky|paka|lupa|nastroj\w*|naradi|otvirak\w*|tool|tools|werkzeug) /;
+// Řemen, tah, sklíčko, stěžejky, krabička… Rozhoduje pořadí: „Hodinky Prim s koženým řemínkem" / „PRIM + krabička"
+// jsou hodinky, „Krabička na hodinky Prim" / „sklíčka na hodinky Prim" / „18mm řemen" ne.
+// „s krabičkou", „+ 7 řemínků", „vč. krabičky" = hodinky s příslušenstvím → takové slovo se nepočítá.
+const ACCESSORY = / (remen|remeny|remenu|reminek|reminky|reminku|pasek|pasky|tah|tahy|naramek|naramku|naramky|sklicka|sklicek|osick\w*|stezej\w*|spona|krabick\w*|etue|box)(?= )/g;
+const WITH_BEFORE = / (s|se|a|plus|vc|vcetne|with|mit|und|and)( [a-z0-9.]+){0,2} $/;
+const firstAt = (t: string, re: RegExp) => { const m = re.exec(t); return m ? m.index : Infinity; };
+function accessoryAt(t: string) {
+  for (const m of t.matchAll(ACCESSORY)) if (!WITH_BEFORE.test(t.slice(0, m.index + 1))) return m.index;
+  return Infinity;
+}
+function brandAt(t: string) {
+  let at = Infinity;
+  for (const [, v] of BRAND_LIST) { const i = t.indexOf(v); if (i >= 0 && i < at) at = i; }
+  return at;
+}
+/** Titulek je o příslušenství / nářadí / knize, ne o hodinkách. */
+function isAccessory(t: string): boolean {
+  if (BOOK.test(t)) return true;
+  const watchAt = firstAt(t, WATCH);
+  if (firstAt(t, TOOL) < watchAt) return true;
+  const acc = accessoryAt(t);
+  return acc < watchAt && acc < brandAt(t);
+}
 
 // Chybí podstatný díl (korunka, ručky, sklo, víko, strojek, ciferník). Chybějící řemínek nevadí — ten je levný.
 const MISSING_PART = '(korunk\\w*|krone|crown|ruc\\w*|zeiger|hands|sklick\\w*|skla|sklo|glas|crystal|glass|vick\\w*|vik\\w*|zadni\\w* vick\\w*|boden|gehauseboden|caseback|case back|back|strojk\\w*|strojek|werk|uhrwerk|movement|cifernik\\w*|zifferblatt|dial)';
@@ -234,6 +318,7 @@ export function missingFromDescription(popis?: string | null): { veta: string; j
 
 export function druhOf(title: string): Druh {
   const t = norm(title);
+  if (isAccessory(norm(title.replace(/\+/g, ' plus ')))) return 'DIL';
   if (LOT.test(t)) return 'KONVOLUT';
   if (PART.test(t) && !WATCH.test(t)) return 'DIL';
   // „Budík" je i náramkový (Poljot Alarm, „náramkové hodinky s budíkem") — ten zůstane hodinkami.
@@ -280,10 +365,12 @@ export function recognize(title: string, description?: string | null, sourceBran
 /** Klíč modelu pro srovnání: „prim|sport|66", „seiko|5|7009", „poljot|-|-". */
 export const modelKey = (m: Pick<Model, 'znacka' | 'rada' | 'kalibr'>) => `${m.znacka ?? '-'}|${m.rada ?? '-'}|${m.kalibr ?? '-'}`;
 
+const BRAND_LABEL: Record<string, string> = { glashutte: 'Glashütte', iwc: 'IWC', lip: 'LIP', 'jaeger lecoultre': 'Jaeger-LeCoultre', 'girard perregaux': 'Girard-Perregaux', 'universal geneve': 'Universal Genève' };
+
 /** Čitelný název modelu pro UI („Prim Sport (kal. 66)", „Seiko 5 · 7009"). */
 export function modelLabel(m: Pick<Model, 'znacka' | 'rada' | 'kalibr'>): string {
   if (!m.znacka) return 'Neznámá značka';
-  const brand = m.znacka === 'glashutte' ? 'Glashütte' : m.znacka.charAt(0).toUpperCase() + m.znacka.slice(1);
+  const brand = BRAND_LABEL[m.znacka] ?? m.znacka.replace(/(^| )\w/g, c => c.toUpperCase());
   if (m.znacka === 'seiko') {
     const r = m.rada && !['king seiko', 'grand seiko'].includes(m.rada) ? ` ${m.rada.replace(/\b\w/g, c => c.toUpperCase())}` : m.rada ? '' : '';
     const head = m.rada === 'king seiko' ? 'King Seiko' : m.rada === 'grand seiko' ? 'Grand Seiko' : `Seiko${r}`;

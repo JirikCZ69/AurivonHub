@@ -15,6 +15,16 @@ export type StavKod = 'NEFUNKCNI' | 'POSKOZENO' | 'POUZITE' | 'OPRAVENE' | 'ZANO
 export type Strojek = 'RUCNI' | 'AUTOMAT' | 'MECHANICKY' | 'QUARTZ' | 'NEZNAMY';
 export type AukroSekce = 'hodinky' | 'starozitne';
 
+/** Funkční stav (prodaný kus = cena po opravě, aktivní Kup teď = nabídková cena funkčního kusu). */
+export const WORKING_STAV: readonly StavKod[] = ['POUZITE', 'OPRAVENE', 'ZANOVNI'];
+/**
+ * Stavy kandidátů k nákupu — JEDINÉ místo, kde se určuje, co radar oceňuje a ukazuje v záložce Kandidáti
+ * (valuate, list, souhrn, ranní přehled, navržené značky, kontrola fotek, „Koupil jsem").
+ * NEZNAMY = stav neuveden (časté u starožitností na Aukru): oceňuje se s nižší jistotou a poznámkou „ověř".
+ */
+export const CANDIDATE_STAV: readonly StavKod[] = ['NEFUNKCNI', 'NEZNAMY'];
+export const isCandidateStav = (s: string): boolean => (CANDIDATE_STAV as readonly string[]).includes(s);
+
 /** Jeden inzerát v jednotném tvaru (bez Kč — ty dopočítá `withCzk` podle kurzu). */
 export type RadarVstup = {
   zdroj: Zdroj; externi_id: string; url: string; sekce: string; nazev: string; kategorie: string | null;
