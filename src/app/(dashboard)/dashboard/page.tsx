@@ -33,7 +33,7 @@ type ScheduledPostItem = {
   phase: string;
 };
 
-type DayBar = { day: string; fullDay: string; val: number; h: string };
+type DayBar = { key: string; day: string; fullDay: string; val: number | null; reach: number | null; h: string };
 
 type IgStats = {
   connected: boolean;
@@ -56,6 +56,8 @@ type IgStats = {
   publishedPosts: IgPostItem[];
   scheduledPosts: ScheduledPostItem[];
   week: DayBar[];
+  followers: number | null;
+  trendError: string | null;
 };
 
 export default function DashboardPage() {
@@ -113,7 +115,8 @@ export default function DashboardPage() {
       fetch('/api/orders').then(res => res.ok ? res.json() : null).catch(() => null),
       fetch('/api/social/status').then(res => res.ok ? res.json() : null).catch(() => null),
       fetch('/api/social/assets').then(res => res.ok ? res.json() : null).catch(() => null),
-    ]).then(([statsData, ordersData, socialStatus, socialAssets]) => {
+      fetch('/api/social/account').then(res => res.ok ? res.json() : null).catch(() => null),
+    ]).then(([statsData, ordersData, socialStatus, socialAssets, account]) => {
       if (!isMounted) return;
       if (statsData) setStats(statsData);
       if (!statsData || !Array.isArray(ordersData) || !socialAssets) setStatusError('Část přehledu se nepodařilo načíst. Zkuste stránku obnovit.');
@@ -159,11 +162,13 @@ export default function DashboardPage() {
           });
         }
         if (a.stav === 'PUBLISHED') {
-          let metricsObj: { snapshots?: { values?: Record<string, number> }[] } | null = null;
+          type Snap = { at?: string; values?: Record<string, number> };
+          let metricsObj: { snapshots?: Snap[]; now?: Snap | null } | null = null;
           try {
             metricsObj = a.metriky_json ? JSON.parse(a.metriky_json) : null;
           } catch {}
-          const snaps = metricsObj?.snapshots || [];
+          const snaps = [...(metricsObj?.snapshots || []), ...(metricsObj?.now ? [metricsObj.now] : [])]
+            .sort((x, y) => Date.parse(x.at ?? '') - Date.parse(y.at ?? ''));
           const latestSnap = snaps.length > 0 ? snaps[snaps.length - 1]?.values : null;
           const pViews = latestSnap?.views || 0;
           const pReach = latestSnap?.reach || 0;
@@ -207,20 +212,17 @@ export default function DashboardPage() {
         }
       }
 
-      // Skutečná čísla: kolik zhlédnutí mají příspěvky vydané v posledních sedmi dnech, podle dne vydání.
-      const dayKey = (d: Date) => d.toLocaleDateString('sv-SE');
-      const byDay = new Map<string, number>();
-      for (const a of assets) {
-        if (a.stav !== 'PUBLISHED' || !a.publikovano_kdy) continue;
-        const k = dayKey(new Date(a.publikovano_kdy));
-        byDay.set(k, (byDay.get(k) ?? 0) + (publishedPosts.find(p => p.id === a.id)?.views ?? 0));
-      }
-      const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
-      const max = Math.max(1, ...days.map(d => byDay.get(dayKey(d)) ?? 0));
-      const week: DayBar[] = days.map(d => {
-        const val = byDay.get(dayKey(d)) ?? 0;
-        const name = (f: 'short' | 'long') => { const t = d.toLocaleDateString('cs-CZ', { weekday: f }); return t.charAt(0).toUpperCase() + t.slice(1); };
-        return { day: name('short'), fullDay: name('long'), val, h: val ? `${Math.max(6, Math.round((val / max) * 100))}%` : '2px' };
+      // Graf: denní zhlédnutí celého účtu z Instagramu (i staré posty), ne součet nových postů podle dne vydání.
+      type TrendDay = { date: string; views: number | null; reach: number | null };
+      const trendDays: TrendDay[] = Array.isArray(account?.days) ? account.days : [];
+      const max = Math.max(1, ...trendDays.map(d => d.views ?? 0));
+      const week: DayBar[] = trendDays.map(d => {
+        const date = new Date(`${d.date}T12:00:00`);
+        const name = (f: 'short' | 'long') => { const t = date.toLocaleDateString('cs-CZ', { weekday: f }); return t.charAt(0).toUpperCase() + t.slice(1); };
+        return {
+          key: d.date, day: name('short'), fullDay: `${name('long')} ${date.getDate()}. ${date.getMonth() + 1}.`,
+          val: d.views, reach: d.reach, h: d.views ? `${Math.max(6, Math.round((d.views / max) * 100))}%` : '2px',
+        };
       });
 
       const engRate = reach > 0 ? Math.round((interactions / reach) * 1000) / 10 : 0;
@@ -246,6 +248,8 @@ export default function DashboardPage() {
         publishedPosts,
         scheduledPosts,
         week,
+        followers: typeof account?.followers === 'number' ? account.followers : null,
+        trendError: account?.error && !trendDays.length ? String(account.error) : null,
       });
 
       setLoading(false);
@@ -367,13 +371,13 @@ export default function DashboardPage() {
                 <>
                   <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Dosah</p>
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Sledující</p>
                       <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-1">
-                        {igStats?.totalReach.toLocaleString('cs-CZ') ?? '—'}
+                        {igStats?.followers?.toLocaleString('cs-CZ') ?? '—'}
                       </p>
                     </div>
                     <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
-                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]">Zhlédnutí</p>
+                      <p className="text-[9px] uppercase tracking-widest text-[var(--text-faint)]" title="Součet zhlédnutí všech publikovaných příspěvků">Zhlédnutí postů</p>
                       <p className="text-sm sm:text-base font-mono font-medium text-[var(--text-main)] mt-1">
                         {igStats?.totalViews.toLocaleString('cs-CZ') ?? '—'}
                       </p>
@@ -395,25 +399,26 @@ export default function DashboardPage() {
                   {/* MINIMALISTICKÝ SLOUPCOVÝ GRAF ZA 7 DNÍ S INTERAKTIVNÍM HOVEREM */}
                   <div className="p-2.5 sm:p-3 bg-[var(--bg-main)] border border-[var(--border-color)]">
                     <div className="flex items-center justify-between text-[8.5px] uppercase tracking-widest mb-2 h-4">
-                      <span className="text-[var(--text-faint)]">Zhlédnutí nových postů · 7 dní</span>
+                      <span className="text-[var(--text-faint)]" title="Zhlédnutí celého účtu po dnech podle Instagramu (data se zpožďují až 2 dny)">Zhlédnutí účtu · 7 dní</span>
                       {hoveredBar ? (
                         <div className="flex items-center gap-1.5 font-mono text-[9px] text-blue-400 animate-in fade-in duration-150">
                           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_rgba(34,211,238,0.8)]" />
                           <span className="font-semibold uppercase tracking-wider">{hoveredBar.fullDay}</span>
-                          <span className="text-[var(--text-main)] font-bold text-[10px]">{hoveredBar.val.toLocaleString('cs-CZ')}</span>
+                          <span className="text-[var(--text-main)] font-bold text-[10px]">{hoveredBar.val?.toLocaleString('cs-CZ') ?? '—'}</span>
+                          {hoveredBar.reach != null && <span className="text-[var(--text-muted)]">· dosah {hoveredBar.reach.toLocaleString('cs-CZ')}</span>}
                         </div>
                       ) : (
                         <span className="font-mono text-[var(--text-muted)] text-[8.5px]">
-                          {(igStats?.week ?? []).reduce((n, b) => n + b.val, 0).toLocaleString('cs-CZ')} celkem
+                          {igStats?.trendError ? 'nedostupné' : `${(igStats?.week ?? []).reduce((n, b) => n + (b.val ?? 0), 0).toLocaleString('cs-CZ')} celkem`}
                         </span>
                       )}
                     </div>
                     <div className="h-14 sm:h-16 flex items-end justify-between gap-1.5 sm:gap-2 pt-2 pb-1 border-b border-[var(--border-color)] relative">
                       {(igStats?.week ?? []).map((bar) => {
-                        const isHovered = hoveredBar?.day === bar.day;
+                        const isHovered = hoveredBar?.key === bar.key;
                         return (
                           <div 
-                            key={bar.day} 
+                            key={bar.key} 
                             className="flex-1 flex flex-col items-center justify-end h-full relative cursor-pointer group"
                             onMouseEnter={() => setHoveredBar(bar)}
                             onMouseLeave={() => setHoveredBar(null)}
@@ -423,7 +428,7 @@ export default function DashboardPage() {
                               isHovered ? 'opacity-100 -translate-y-0.5 scale-100' : 'opacity-0 translate-y-1 scale-95'
                             }`}>
                               <span className="text-[10px] font-mono font-bold tracking-tight text-white">
-                                {bar.val.toLocaleString('cs-CZ')}
+                                {bar.val?.toLocaleString('cs-CZ') ?? '—'}
                               </span>
                               <span className="text-[7.5px] font-mono uppercase tracking-widest text-cyan-400 font-semibold">
                                 zhl.
@@ -444,16 +449,14 @@ export default function DashboardPage() {
                         );
                       })}
                     </div>
-                    <div className="grid grid-cols-7 text-center mt-1 text-[8px] font-mono text-[var(--text-faint)] uppercase">
-                      {['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'].map(d => (
-                        <span 
-                          key={d} 
-                          className={`transition-colors ${hoveredBar?.day === d ? 'text-blue-400 font-semibold' : ''}`}
-                        >
-                          {d}
+                    <div className="flex justify-between gap-1.5 sm:gap-2 text-center mt-1 text-[8px] font-mono text-[var(--text-faint)] uppercase">
+                      {(igStats?.week ?? []).map(b => (
+                        <span key={b.key} className={`flex-1 transition-colors ${hoveredBar?.key === b.key ? 'text-blue-400 font-semibold' : ''}`}>
+                          {b.day}
                         </span>
                       ))}
                     </div>
+                    {igStats?.trendError && <p className="mt-1.5 text-[9px] text-[var(--text-faint)] truncate" title={igStats.trendError}>Instagram teď statistiky nevrátil.</p>}
                   </div>
 
                   {igStats && igStats.publishedPosts.length > 0 && (

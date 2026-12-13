@@ -35,7 +35,7 @@ export function Sidebar() {
     { name: 'Timegrapher', href: '/timegrapher', icon: Activity, desktopOnly: true },
     { name: 'Inventář', href: '/inventory', icon: Boxes },
     { name: 'iPhone Drop', href: '/drop', icon: Smartphone, mobileOnly: true },
-    { name: 'Studio', href: '/studio', icon: Video },
+    { name: 'Studio', href: '/studio', icon: Video, desktopOnly: true },
     { name: 'IG Návrhy', href: '/media', icon: InstagramIcon },
     { name: 'Radar', href: '/radar', icon: Radar },
     { name: 'Profit AI', href: '/market', icon: TrendingUp },
