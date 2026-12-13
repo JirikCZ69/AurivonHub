@@ -270,8 +270,10 @@ describe('odhad prodejní ceny', () => {
     const raw = estimateSell(cand(), [], asks, NOW, null)!;
     const adj = estimateSell(cand(), [], asks, NOW, 0.7)!;
     expect(raw.zdroj).toContain('neprodané ceny');
-    expect(Math.abs(adj.stred - raw.stred * 0.7)).toBeLessThanOrEqual(1);
-    expect(adj.stred).toBeLessThan(raw.stred);
+    // bez poměru se bere výchozí 0,6 a jen levnější čtvrtina nabídek → nikdy nad nejnižší nabízenou cenu
+    expect(raw.stred).toBeLessThan(2000);
+    expect(Math.abs(adj.stred - raw.stred * 0.7 / 0.6)).toBeLessThanOrEqual(1);
+    expect(raw.nizky).toBeLessThan(raw.stred);
   });
 
   it('poměr prodáno/nabízeno se učí až z 6 + 6 kusů a je omezený', () => {
@@ -438,7 +440,7 @@ describe('verdikt', () => {
     const asks = [5000, 5200, 5400, 5600].map(c => comp(c, { zdroj: 'NABIDKA', rada: null, kalibr: null }));
     const v = valuate(cand({ rada: null, kalibr: null, jistotaModelu: 0.4, cenaKupTedCzk: 100, cenaCzk: 100 }), data({ sold: [], asks }), A, NOW);
     expect(v.verdikt).toBe('NA_HRANE');
-    expect(v.duvod).toContain('hrubý');
+    expect(v.duvod).toContain('nabízených cen');
   });
 
   it('popis: jistý chybějící díl → MIMO s citací; výčet slov → nanejvýš NA_HRANE a nižší jistota', () => {

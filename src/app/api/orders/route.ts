@@ -6,11 +6,14 @@ import { newTrackingToken } from '@/lib/trackingToken';
 import { inputError, OrderCreateSchema } from '@/lib/zodSchemas';
 import { schedulePolish } from '@/lib/customerTexts';
 
-export async function GET() {
+export async function GET(request?: Request) {
   try {
+    // ?limit=N — přehled potřebuje jen posledních pár zakázek.
+    const limit = Number(request ? new URL(request.url).searchParams.get('limit') : NaN);
     const orders = await prisma.zakazka.findMany({
       include: { zakaznik: true },
       orderBy: { prijato_kdy: 'desc' },
+      ...(Number.isInteger(limit) && limit > 0 && limit <= 100 ? { take: limit } : {}),
     });
     return NextResponse.json(orders);
   } catch (error) {

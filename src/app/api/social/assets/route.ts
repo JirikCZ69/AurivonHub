@@ -23,8 +23,19 @@ async function validatePhotoSelection(orderId: number, raw: unknown): Promise<{ 
   return { json: JSON.stringify({ photoIds: ids }) };
 }
 
-export async function GET() {
+export async function GET(request?: NextRequest) {
   try {
+    // ?pro=prehled — jen to, co čte přehled (bez fotek, natáčení a textů), ať se dashboard načte rychle i přes mobil.
+    if (request?.nextUrl.searchParams.get('pro') === 'prehled') {
+      const lite = await prisma.marketingAsset.findMany({
+        select: {
+          id: true, stav: true, typ: true, faze: true, permalink: true, publikovano_kdy: true, metriky_json: true, zakazka_id: true,
+          zakazka: { select: { znacka: true, model: true } },
+        },
+        orderBy: { vytvoreno_kdy: 'desc' },
+      });
+      return NextResponse.json({ assets: lite });
+    }
     const assets = await prisma.marketingAsset.findMany({
       include: {
         zakazka: {

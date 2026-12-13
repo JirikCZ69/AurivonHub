@@ -153,6 +153,11 @@ const ENOUGH_ASKS = 4;
 const BRAND_BUYS_MIN = 5;
 /** Pod touto jistotou se „výhodné" neukáže jako jisté — odhad je jen podle značky / z pár kusů. */
 export const MIN_JISTOTA_VYHODNE = 35;
+/**
+ * Bez naučeného poměru prodáno/nabízeno: nabídky Kup teď jsou ceny, za které se kus NEPRODAL (a u drahých značek
+ * často přemrštěné). Bere se proto jen levnější čtvrtina nabídek × tento poměr — nabídky smí odhad brzdit, ne zvedat.
+ */
+export const DEFAULT_ASK_RATIO = 0.6;
 
 /**
  * Poměr „skutečně prodáno / nabízeno" naučený z dat značky (medián prodejů / medián nabídek, každé aspoň 6).
@@ -182,9 +187,11 @@ export function estimateSell(k: Candidate, sold: Comp[], asks: Comp[], now: Date
     const a = asks.filter(lv.match);
     if (a.length >= ENOUGH_ASKS) {
       const st = priceStats(a, now)!;
-      const f = askRatio ?? 1;
-      return { nizky: r0(st.p25 * f), stred: r0(st.p50 * f), vysoky: r0(st.p75 * f), pocet: a.length, uroven: lv.uroven,
-        zdroj: `nabídky Kup teď (${a.length})${askRatio ? ` × ${askRatio.toFixed(2)} (naučený poměr prodáno/nabízeno)` : ', neprodané ceny'} · ${lv.nazev}` };
+      const f = askRatio ?? DEFAULT_ASK_RATIO;
+      // Prodá se spíš levnější část nabídek: obvyklá cena = spodní čtvrtina, ne medián.
+      const stred = st.p25 * f;
+      return { nizky: r0(stred * 0.8), stred: r0(stred), vysoky: r0(st.p50 * f), pocet: a.length, uroven: lv.uroven,
+        zdroj: `nabídky Kup teď (${a.length}) × ${f.toFixed(2)} ${askRatio ? '(naučený poměr prodáno/nabízeno)' : '(neprodané ceny, odhad poměru)'} · ${lv.nazev}` };
     }
   }
   return null;
@@ -319,6 +326,11 @@ export function valuate(k: Candidate, data: ValuateData, a: Assume, now: Date): 
   else if (ziskStredni >= a.cilZisk && ziskNizky >= 0) verdikt = 'VYHODNE';
   else if (ziskStredni >= 0) verdikt = 'NA_HRANE';
   else verdikt = 'NEVYHODNE';
+  // Jen z nabízených (neprodaných) cen nikdy „výhodné" — chybí důkaz, že se to za tu cenu prodá.
+  if (verdikt === 'VYHODNE' && prodej.zdroj.startsWith('nabídky')) {
+    verdikt = 'NA_HRANE';
+    duvod = `odhad jen z nabízených cen, prodeje chybí — ověř${duvod ? `; ${duvod}` : ''}`;
+  }
   if (verdikt === 'VYHODNE' && jistota < MIN_JISTOTA_VYHODNE) {
     verdikt = 'NA_HRANE';
     duvod = `vypadá výhodně, ale odhad je hrubý (${prodej.zdroj}) — ověř model${duvod ? `; ${duvod}` : ''}`;

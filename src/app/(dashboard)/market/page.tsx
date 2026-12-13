@@ -1,9 +1,10 @@
 'use client';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   TrendingUp, Search, Check, Loader2, ExternalLink, RefreshCw, Sparkles, ChevronDown, Package, User, Watch, Globe,
-  Flag, Plus, X, Eye, Info, SlidersHorizontal, ArrowRight, Clock, CircleDot,
+  Flag, Plus, X, Eye, SlidersHorizontal, ArrowRight, Clock, CircleDot,
 } from 'lucide-react';
 import type { Brief, BriefItem } from '@/lib/morningBrief';
 import type { PriceStats } from '@/lib/marketPrices';
@@ -317,7 +318,7 @@ export default function ProfitAI() {
             <div className={head}>
               <h2 className={h2}>
                 <Globe className="w-3.5 h-3.5 text-blue-400" /> Trh
-                <span title={TRH_INFO} aria-label={TRH_INFO} className="text-[var(--text-faint)] hover:text-[var(--text-main)] cursor-help" role="img"><Info className="w-3 h-3" /></span>
+                <InfoTip label="Jak Trh počítá" small>{TRH_INFO}</InfoTip>
               </h2>
               <div className="flex items-center gap-3 min-w-0">
                 {watch && (
@@ -386,6 +387,7 @@ export default function ProfitAI() {
               title="Gemini porovná inzerát s vašimi nákupy, prodeji a cenami z eBay: varovné signály, max. cena, zpráva prodejci. Stojí 1 dotaz z denního limitu."
               className={`${head} w-full text-left ${copilotOpen ? '' : 'border-b-0'}`}>
               <span className={h2}><Sparkles className="w-3.5 h-3.5 text-blue-400" /> Posoudit inzerát</span>
+              {copilotOpen && <span className="ml-auto mr-2 text-[10px] normal-case tracking-normal text-[var(--text-faint)] truncate">AI porovná s vašimi prodeji a eBay · 1 dotaz</span>}
               <ChevronDown className={`w-4 h-4 text-[var(--text-faint)] transition-transform ${copilotOpen ? 'rotate-180' : ''}`} />
             </button>
             {copilotOpen && (
@@ -513,7 +515,7 @@ function Roadmap({ brief }: { brief: Brief | null }) {
                   <div className="px-4 pb-2.5 pl-12 space-y-1.5">
                     <p className="text-[11px] text-[var(--text-muted)] leading-snug flex items-start gap-1.5">
                       <span className="min-w-0">{s.goal}</span>
-                      <span title={s.why} aria-label={s.why} className="mt-0.5 flex-shrink-0 text-[var(--text-faint)] hover:text-[var(--text-main)] cursor-help" role="img"><Info className="w-3 h-3" /></span>
+                      <span className="flex-shrink-0 -mt-0.5"><InfoTip label="Proč" small align="right">{s.why}</InfoTip></span>
                     </p>
                     {steps.length > 0 && (
                       <ul className="space-y-1">

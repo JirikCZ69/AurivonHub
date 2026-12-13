@@ -68,13 +68,24 @@ async function fetchTrend(): Promise<Omit<AccountTrend, 'error' | 'errorAt'>> {
   return { days, followers: num(profile?.followers_count), fetchedAt: new Date().toISOString() };
 }
 
-/** Trend účtu z cache; když je starší než hodina (nebo `force`), stáhne nový. Nikdy nevyhodí výjimku. */
-export async function getAccountTrend(force = false): Promise<AccountTrend> {
+let refreshing: Promise<AccountTrend> | null = null;
+
+/**
+ * Trend účtu z cache; když je starší než hodina (nebo `force`), stáhne nový. Nikdy nevyhodí výjimku.
+ * `background`: se starou cache ji vrátí hned a obnoví se na pozadí (přehled nečeká na Metu).
+ */
+export async function getAccountTrend(force = false, background = false): Promise<AccountTrend> {
   const cached = readCache(await getSetting(CACHE_KEY, ''));
   const now = Date.now();
   const fresh = cached?.fetchedAt && now - Date.parse(cached.fetchedAt) < TTL_MS;
   const recentError = cached?.errorAt && now - Date.parse(cached.errorAt) < RETRY_AFTER_ERROR_MS;
   if (cached && (fresh || recentError) && !force) return cached;
+  refreshing ??= refresh(cached).finally(() => { refreshing = null; });
+  if (background && cached?.days.length) { refreshing.catch(() => {}); return cached; }
+  return refreshing;
+}
+
+async function refresh(cached: AccountTrend | null): Promise<AccountTrend> {
   try {
     const next: AccountTrend = { ...(await fetchTrend()), error: null, errorAt: null };
     await setSetting(CACHE_KEY, JSON.stringify(next)).catch(() => {});

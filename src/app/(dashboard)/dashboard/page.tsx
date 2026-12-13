@@ -112,9 +112,9 @@ export default function DashboardPage() {
     Promise.all([
       // Výpadek jedné části nesmí shodit ostatní, ale ani se tvářit jako nula.
       fetch('/api/stats').then(res => res.ok ? res.json() : null).catch(() => null),
-      fetch('/api/orders').then(res => res.ok ? res.json() : null).catch(() => null),
+      fetch('/api/orders?limit=5').then(res => res.ok ? res.json() : null).catch(() => null),
       fetch('/api/social/status').then(res => res.ok ? res.json() : null).catch(() => null),
-      fetch('/api/social/assets').then(res => res.ok ? res.json() : null).catch(() => null),
+      fetch('/api/social/assets?pro=prehled').then(res => res.ok ? res.json() : null).catch(() => null),
       fetch('/api/social/account').then(res => res.ok ? res.json() : null).catch(() => null),
     ]).then(([statsData, ordersData, socialStatus, socialAssets, account]) => {
       if (!isMounted) return;
