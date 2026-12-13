@@ -106,7 +106,7 @@ export async function buildBrief(): Promise<Brief> {
   for (const o of offers) {
     const d = days(o.odeslano_kdy);
     if (d !== null && d >= 5) {
-      items.push({ key: `NO${o.id}`, tone: 'action', group: 'Zákazníci', title: `Zákazník ${d} dní neodpověděl na nabídku · ${titleOf(o.zakazka)}`, detail: 'Připomeňte se mu (zpráva nebo telefon).', href: `/orders/${o.zakazka_id}`, hrefLabel: 'Zakázka' });
+      items.push({ key: `NO${o.id}`, tone: 'action', group: 'Zákazníci', title: `Zákazník ${d} dní neodpověděl na nabídku · ${titleOf(o.zakazka)}`, detail: 'Připomeňte se zprávou nebo telefonem.', href: `/orders/${o.zakazka_id}`, hrefLabel: 'Zakázka' });
     }
   }
   // 3) Instagram: selhání + co jde ven dnes / zítra.
@@ -122,25 +122,25 @@ export async function buildBrief(): Promise<Brief> {
     const flip = z.typ_zakazky === 'Flip';
     const open = !offBench(z.stav);
     if (!flip && open && z.deadline && z.deadline < now) {
-      items.push({ key: `DL${z.id}`, tone: 'urgent', group: 'Dílna', title: `Po termínu ${days(z.deadline)} dní · ${titleOf(z)}`, detail: `Stav: ${st}. Domluvte se se zákazníkem na novém termínu.`, href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
+      items.push({ key: `DL${z.id}`, tone: 'urgent', group: 'Dílna', title: `Po termínu ${days(z.deadline)} dní · ${titleOf(z)}`, detail: `${st} · domluvte nový termín.`, href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
     }
     if (open && (st === 'Přijato' || st === 'Diagnostika')) {
       const d = days(z.prijato_kdy);
-      if (d !== null && d >= 14) items.push({ key: `ST${z.id}-${st}`, tone: 'action', group: 'Dílna', title: `${d} dní ve stavu ${st} · ${titleOf(z)}`, detail: flip ? 'Pustit se do něj, nebo ho přeskočit?' : 'Zákazník čeká — dejte mu vědět, kdy na hodinky dojde.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
+      if (d !== null && d >= 14) items.push({ key: `ST${z.id}-${st}`, tone: 'action', group: 'Dílna', title: `${d} dní ve stavu ${st} · ${titleOf(z)}`, detail: flip ? 'Pustit se do něj, nebo přeskočit?' : 'Dejte zákazníkovi vědět, kdy na hodinky dojde.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
     }
     if (flip && st === 'Hotovo') {
-      items.push({ key: `RS${z.id}`, tone: 'action', group: 'Prodej', title: `Hotové, ale ne na prodej · ${titleOf(z)}`, detail: 'Přepnutím na „Na prodej" se objeví na webu a můžete je vystavit na eBay / Aukro.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
+      items.push({ key: `RS${z.id}`, tone: 'action', group: 'Prodej', title: `Hotové, ale ne na prodej · ${titleOf(z)}`, detail: 'Přepněte na „Na prodej" → web, eBay, Aukro.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
     }
     if (st === 'Na prodej') {
       const photo = fs.existsSync(path.join(WEB_IMG_DIR, `watch_${z.id}.jpg`));
-      if (!photo) items.push({ key: `WP${z.id}`, tone: 'action', group: 'Prodej', title: `Na webu chybí fotka · ${titleOf(z)}`, detail: 'Nahrajte fotku v zakázce → Dílna → Fotky (na web jde titulní).', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
+      if (!photo) items.push({ key: `WP${z.id}`, tone: 'action', group: 'Prodej', title: `Na webu chybí fotka · ${titleOf(z)}`, detail: 'Zakázka → Dílna → Fotky (na web jde titulní).', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
       const onEbay = z.ebay_stav === 'PUBLISHED' && !!z.ebayItemId;
       const onAukro = z.aukro_vystaveno && !z.aukro_stazeno_kdy;
-      if (!onEbay && !onAukro) items.push({ key: `CH${z.id}`, tone: 'info', group: 'Prodej', title: `Jen na webu · ${titleOf(z)}`, detail: 'Není na eBay ani na Aukru — vystavte je, pokud se mají prodat rychleji.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
+      if (!onEbay && !onAukro) items.push({ key: `CH${z.id}`, tone: 'info', group: 'Prodej', title: `Jen na webu · ${titleOf(z)}`, detail: 'Vystavte i na eBay / Aukro, prodá se rychleji.', href: `/orders/${z.id}`, hrefLabel: 'Zakázka' });
     }
     // 5) Díry v datech (bez nich jsou výsledky nepravdivé).
     if (flip && z.nakupni_cena == null) {
-      noPurchase.push({ id: z.id, hint: (z.naklady_ostatni ?? 0) > 0 ? `#${z.id} má v „Ostatních nákladech" ${czk(z.naklady_ostatni!)} — pokud je to nákup, přesuňte ho.` : '' });
+      noPurchase.push({ id: z.id, hint: (z.naklady_ostatni ?? 0) > 0 ? `#${z.id}: ${czk(z.naklady_ostatni!)} v „Ostatních nákladech" — je to nákup?` : '' });
     }
     if (st === 'Prodano' && z.prodano_za == null) {
       items.push({ key: `HP${z.id}`, tone: 'action', group: 'Data', title: `Potvrďte cenu a kanál prodeje · ${titleOf(z)}`, detail: z.cena_odhad ? `Inzerovaná cena byla ${czk(z.cena_odhad)}.` : undefined, href: `/orders/${z.id}?tab=market`, hrefLabel: 'Finance' });
@@ -304,7 +304,7 @@ async function buildRoadmap(d: {
     const hit = z && watch.find(w => w.s?.median_eur != null && w.s.kurz_czk && w.s.pocet >= 5 && titleMatches(`${z.znacka} ${z.model ?? ''}`, w.q));
     if (hit?.s && r.askCzk != null) {
       const med = hit.s.median_eur! * hit.s.kurz_czk!;
-      if (r.askCzk < med * 0.75) idleSteps.push({ text: `${r.title}: inzerováno ${czk(r.askCzk)}, na eBay.de je medián ${czk(med)} — zvažte vyšší cenu (aspoň na eBay)`, href: `/orders/${r.id}?tab=market` });
+      if (r.askCzk < med * 0.75) idleSteps.push({ text: `${r.title}: ${czk(r.askCzk)}, eBay.de medián ${czk(med)} → zvažte vyšší cenu`, href: `/orders/${r.id}?tab=market` });
     }
   }
   stages.push({
@@ -329,8 +329,8 @@ async function buildRoadmap(d: {
     done: proofOk, progress: Math.min(1, t.count / GOAL.soldForProof),
     metric: t.count ? `${t.count} úplných prodejů · průměr ${czk(t.avgMarginCzk ?? 0)}${avgPct != null ? ` (${Math.round(avgPct)} %)` : ''}` : 'zatím žádný prodej s úplnými čísly',
     steps: [
-      { text: 'Nakupujte jen pod „max. nákup" z tabulky Trh (počítá s vašimi náklady a cílovým ziskem).' },
-      { text: 'Před nákupem vložte inzerát do Nákupního poradce — ukáže varovné signály a strop ceny.' },
+      { text: 'Nakupujte jen pod „max. nákup" z Trhu.' },
+      { text: 'Před nákupem nechte inzerát posoudit poradcem.' },
       ...(t.count && (avgPct ?? 0) < GOAL.marginPct ? [{ text: `Marže ${Math.round(avgPct ?? 0)} % je pod cílem — zdražte nebo kupujte levněji, ne víc kusů.` }] : []),
     ],
   });
