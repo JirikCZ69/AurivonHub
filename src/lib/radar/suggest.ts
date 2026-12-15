@@ -7,7 +7,9 @@
  *  - nákup nefunkčního kusu až k vám: prodané nefunkční z Aukra (+ obvyklé poštovné a poplatek) + vaše nákupy;
  *    když jich je málo, dnešní nabídky Kup teď nefunkčních kusů (ty jdou opravdu koupit),
  *  - prodejnost: kolik skončených aukcí funkčních kusů se opravdu prodalo,
- *  - nabídku: kolik nefunkčních kusů je teď v prodeji a kolik jich přibude za týden.
+ *  - nabídku: kolik nefunkčních kusů je teď v prodeji a kolik jich přibude za týden,
+ *  - levné kusy: kolik aukcí nefunkčních kusů týdně skončilo tak levně, že by se vyplatily (zisk se dělá na levném
+ *    konci, ne na mediánu — data 2026-12: obecný Prim se v mediánu nevyplatí, ale levné kusy ano).
  * Navrhne jen to, co vychází se ziskem i při opatrném odhadu; každé číslo nese, z kolika kusů je.
  */
 import prisma from '@/lib/prisma';
@@ -47,6 +49,8 @@ export type SuggestRow = {
   prodejnost: { prodano: number; celkem: number } | null;
   nabidka: { aktivni: number; doporucene: number; zaTyden: number | null };
   nadLimit: boolean;
+  /** Prodané nefunkční kusy (Aukro), které skončily do `hranice` (nákup až k vám, kdy vychází cílový zisk). */
+  levne: { pocet: number; zaTyden: number | null; hranice: number } | null;
   verdikt: SuggestVerdikt; jistota: Jistota; duvod: string;
 };
 export type SuggestBrand = SuggestRow & { rady: SuggestRow[] };
@@ -54,6 +58,8 @@ export type SuggestBrand = SuggestRow & { rady: SuggestRow[] };
 const RANK: Record<SuggestVerdikt, number> = { NAVRH: 0, SLIBNE: 1, TENKE: 2, NEVYPLATI: 3, MALO_DAT: 4 };
 /** Pod tímto podílem prodaných aukcí se značka prodává pomalu (a peníze v ní leží). */
 const SLOW_SELL_THROUGH = 0.35;
+/** Od kolika levných kusů týdně stojí za to značku hlídat, i když se v mediánu nevyplatí. */
+const CHEAP_PER_WEEK = 1;
 const kc = (n: number) => `${r0(n).toLocaleString('cs-CZ')} Kč`;
 
 type Match = (x: { znacka: string; rada: string | null }) => boolean;
@@ -104,6 +110,7 @@ function evaluate(
       zaTyden: perWeek(cands.map(c => c.prvni), d.since, now),
     },
     nadLimit: buyPrice != null && buyPrice > a.limitCzk,
+    levne: null,
     verdikt: 'MALO_DAT', jistota: 'nizka', duvod: '',
   };
 
@@ -120,6 +127,7 @@ function evaluate(
   const stredni = sale.p50 - cost(sale.p50) - buyPrice;
   const nizky = sale.p25 - cost(sale.p25) - buyPrice;
   row.zisk = { nizky: r0(nizky), stredni: r0(stredni), marzePct: Math.round((stredni / sale.p50) * 100) };
+  row.levne = cheapDeals(sale, d.landed.filter(c => c.zdroj === 'AUKRO').filter(match), cost, a, d.since, now);
 
   const saleN = soldM.length;
   const buyN = row.nakup!.pocet;
@@ -132,6 +140,14 @@ function evaluate(
   if (stredni >= a.cilZisk && nizky > 0) { v = 'NAVRH'; why.push(nums); }
   else if (stredni >= 0) { v = 'TENKE'; why.push(`${nums} — pod cílem ${kc(a.cilZisk)}`); }
   else { v = 'NEVYPLATI'; why.push(`${nums} — po servisu a poplatcích prodělek`); }
+  // V mediánu se nevyplatí, ale levné kusy chodí pravidelně → hlídat a přihazovat jen do max. příhozu.
+  const cheap = row.levne;
+  if ((v === 'TENKE' || v === 'NEVYPLATI') && cheap?.zaTyden != null && cheap.zaTyden >= CHEAP_PER_WEEK && saleN >= 4) {
+    v = 'SLIBNE';
+    why.push(`v průměru ne, ale ~${String(cheap.zaTyden).replace('.', ',')} ks týdně skončí do ${kc(cheap.hranice)} — přihazuj jen do max. příhozu`);
+  } else if (cheap && cheap.pocet > 0 && v !== 'NAVRH') {
+    why.push(`levně (do ${kc(cheap.hranice)}) skončilo ${cheap.pocet} z ${d.landed.filter(c => c.zdroj === 'AUKRO').filter(match).length} aukcí`);
+  }
   if (rate !== null && rate < SLOW_SELL_THROUGH) {
     if (v === 'NAVRH') v = 'TENKE';
     why.push(`prodá se jen ${row.prodejnost!.prodano} z ${row.prodejnost!.celkem} aukcí — peníze v nich leží`);
@@ -170,8 +186,21 @@ export function suggestBrands(d: SuggestInput, a: Assume, watched: string[], now
   return out.sort(byRank);
 }
 
+/**
+ * Levné kusy: prodané nefunkční aukce, u kterých nákup až k vám nepřesáhl rozpočet (při obvyklé prodejní ceně zbyde
+ * cílový zisk a při spodní není prodělek — stejné pravidlo jako max. příhoz u kandidátů). Za týden = od začátku sběru.
+ */
+function cheapDeals(sale: { p25: number; p50: number }, landed: Comp[], cost: (s: number) => number, a: Assume, since: Date | null, now: Date) {
+  const hranice = Math.min(sale.p50 - cost(sale.p50) - a.cilZisk, sale.p25 - cost(sale.p25), a.limitCzk);
+  if (!(hranice > 0)) return { pocet: 0, zaTyden: null, hranice: 0 };
+  const pocet = landed.filter(c => c.cena <= hranice).length;
+  const weeks = since ? (now.getTime() - since.getTime()) / (7 * DAY) : 0;
+  return { pocet, zaTyden: weeks >= 1 ? Math.round((pocet / weeks) * 10) / 10 : null, hranice: r0(hranice) };
+}
+
 function byRank(x: SuggestRow, y: SuggestRow) {
   return RANK[x.verdikt] - RANK[y.verdikt]
+    || (y.levne?.zaTyden ?? 0) - (x.levne?.zaTyden ?? 0)
     || (y.zisk?.stredni ?? -Infinity) - (x.zisk?.stredni ?? -Infinity)
     || (y.prodej?.pocet ?? 0) - (x.prodej?.pocet ?? 0)
     || y.nabidka.aktivni - x.nabidka.aktivni

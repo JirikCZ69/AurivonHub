@@ -174,8 +174,7 @@ export async function aukroSweep() {
 /** Údaje, které detail zpřesní (popis, fotky, poštovné, poplatek, stav i podle popisu). */
 function detailFields(d: AukroDetail, row: { nazev: string; format: string; cena: number; cena_kup_ted: number | null }) {
   const desc = (d.descriptionStripped || '').replace(/\s+/g, ' ').trim().slice(0, DESC_MAX);
-  const text = `${row.nazev} ${desc}`;
-  const cond = aukroCondition(d.attributes, text);
+  const cond = aukroCondition(d.attributes, row.nazev, desc);
   const ship = aukroShipping(d);
   const base = row.format === 'KUP_TED' && row.cena_kup_ted ? row.cena_kup_ted : row.cena;
   const fee = aukroBuyerFee(base, d.buyerProtectionFeeInfo);

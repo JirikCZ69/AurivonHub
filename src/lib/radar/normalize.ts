@@ -41,9 +41,10 @@ export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').to
 
 // Nefunkční: výslovná slova; „nejde", „nechodí" i s negací. Pozor na „funkční" ⊂ „nefunkční" — řeší \b.
 // „stojí" / „steht" ani „as is" se schválně nepoužívají: „stojí za to", „steht zum Verkauf", „sold as is" u funkčních kusů.
-const NONWORKING = /\b(nefunkcn\w*|nefunguj\w*|nejde|nechodi|nebezi|zastavuje se|na dily|na nahradni dily|na nd|na diely|na nahradne diely|nejdu|nechodia|na opravu|k oprave|k renovaci|na renovaci|defektn\w*|vadn\w*|porouchan\w*|poskozeny strojek|nenatahuje|nenatahne|zaseknut\w*|zasekl\w*|for parts|not working|non working|spares or repair|spares repair|defective|broken|needs repair|needs service|stopped|not running|for repair|defekt\w*|bastler\w*|ersatzteil\w*|reparaturbedurftig|lauft nicht|nicht funktionsfahig|ohne funktion)\b/;
+// „nejde o novou věc", „nejde vidět" nejsou nefunkčnost (nález 2026-12-15).
+const NONWORKING = /\b(nefunkcn\w*|nefunguj\w*|nejde(?! o\b| jen\b| videt\b| poznat\b| rict\b| zjistit\b| vyfotit\b)|nechodi|nebezi|zastavuje se|na dily|na nahradni dily|na nd|na diely|na nahradne diely|nejdu|nechodia|na opravu|k oprave|k renovaci|na renovaci|defektn\w*|vadn\w*|porouchan\w*|poskozeny strojek|nenatahuje|nenatahne|zaseknut\w*|zasekl\w*|for parts|not working|non working|spares or repair|spares repair|defective|broken|needs repair|needs service|stopped|not running|for repair|defekt\w*|bastler\w*|ersatzteil\w*|reparaturbedurftig|lauft nicht|nicht funktionsfahig|ohne funktion)\b/;
 const UNTESTED = /\b(funkcnost neznama|neznama funkcnost|netestovan\w*|nevyzkousen\w*|nevim zda|nevim jestli|nezkousen\w*|untested|not tested|ungetestet|ungepruft|nicht getestet)\b/;
-const WORKING = /\b(funkcni|funguje|jde presne|jde dobre|chodi|bezi|plne funkcni|v chodu|working|runs|running|keeps time|funktionsfahig|lauft)\b/;
+const WORKING = /\b(funkcni|funkcne|funguje|funguju|jde presne|jde dobre|ide presne|chodi|chodia|bezi|plne funkcni|plne funkcne|plno funkcne|v chodu|working|runs|running|keeps time|funktionsfahig|lauft)\b/;
 const SERVICED = /\b(po servisu|po celkovem servisu|po generalni oprave|po generalce|servisovan\w*|vycisten\w* a namazan\w*|po vycisteni|po cisteni a mazani|serviced|fully serviced|recently serviced|revidiert|revision|gewartet)\b/;
 
 /**
@@ -147,12 +148,18 @@ const date = (s: string | undefined | null) => { if (!s) return null; const d = 
  * Stav zboží u Aukra. Parametr prodejce má přednost, ale:
  *  - „Použité"/„Zánovní"/„Poškozeno" + text říká, že nejde → NEFUNKCNI (prodejci stav často nevyplní přesně),
  *  - bez parametru (starožitnosti) rozhoduje text, jinak NEZNAMY.
+ * Název má přednost před popisem: „PRIM Sport II – FUNKČNÍ" s popisem „vhodné do sbírky nebo na renovaci" je funkční
+ * (nález 2026-12-15: 180 takových kusů se počítalo jako nefunkční a kazily srovnávací ceny). Popis rozhoduje jen,
+ * když název o funkčnosti nic neříká.
  */
-export function aukroCondition(attrs: AukroAttr[] | undefined, text: string): { kod: StavKod; raw: string | null } {
+export function aukroCondition(attrs: AukroAttr[] | undefined, title: string, description = ''): { kod: StavKod; raw: string | null } {
   const a = attr(attrs, 48);
   const v = valueId(a);
   const fromAttr = v != null ? AUKRO_COND[v] : undefined;
-  const fromText = conditionFromText(text);
+  const fromTitle = conditionFromText(title);
+  const fromDesc = description ? conditionFromText(`${title} ${description}`) : null;
+  // „funkční" v názvu + „po servisu" v popisu = opravené.
+  const fromText = fromTitle === 'POUZITE' && fromDesc === 'OPRAVENE' ? 'OPRAVENE' : (fromTitle ?? fromDesc);
   if (fromAttr === 'NEFUNKCNI' || fromAttr === 'NOVE') return { kod: fromAttr, raw: a?.attributeValue ?? null };
   if (fromAttr && fromText === 'NEFUNKCNI') return { kod: 'NEFUNKCNI', raw: a?.attributeValue ?? null };
   if (fromAttr === 'POUZITE' && fromText === 'OPRAVENE') return { kod: 'OPRAVENE', raw: a?.attributeValue ?? null };
@@ -161,6 +168,13 @@ export function aukroCondition(attrs: AukroAttr[] | undefined, text: string): { 
 }
 
 /** Strojek: parametr prodejce > název > popis (popis jen přísnějšími pravidly, viz movementFromDescription). */
+/** Uložený text stavu (stav_zbozi) → číslo parametru Aukra; pro přepočet stavu už uložených nabídek. */
+const AUKRO_COND_NAME: Record<string, number> = { 'nové': 1, 'použité': 2, 'nefunkční / na díly': 4, 'opravené': 5, 'zánovní': 6, 'poškozeno': 14 };
+export function aukroConditionStored(stavZbozi: string | null, title: string, description?: string | null) {
+  const id = stavZbozi ? AUKRO_COND_NAME[stavZbozi.trim().toLowerCase()] : undefined;
+  return aukroCondition(id != null ? [{ attributeId: 48, attributeValueId: id, attributeValue: stavZbozi! }] : [], title, description ?? '').kod;
+}
+
 export function aukroMovement(attrs: AukroAttr[] | undefined, title: string, description = ''): Strojek {
   for (const id of [2, 19]) {
     const a = attr(attrs, id);

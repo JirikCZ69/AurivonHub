@@ -54,6 +54,20 @@ describe('navržené značky (výpočet)', () => {
     expect(thin.zisk).toBeNull();
   });
 
+  it('v mediánu prodělek, ale levné kusy chodí pravidelně → slibné s počtem za týden', () => {
+    // Prodej po opravě ~3000, nefunkční obvykle 1500 (prodělek), ale 4 z 12 aukcí skončily za 100 Kč.
+    const buys = [...many(8, 1500), ...many(4, 100)];
+    const z = suggestBrands(input({ sold: many(8, 3000), buys }), A, [], NOW)[0];
+    expect(z.verdikt).toBe('SLIBNE');
+    expect(z.levne!.pocet).toBe(4);
+    expect(z.levne!.zaTyden).toBeCloseTo(4 / (19.5 / 7), 1);
+    expect(z.duvod).toMatch(/ks týdně skončí do/);
+    // Jen jeden levný kus za skoro 3 týdny → zůstane „nevyplatí se", jen s poznámkou.
+    const rare = suggestBrands(input({ sold: many(8, 3000), buys: [...many(8, 1500), c(100)] }), A, [], NOW)[0];
+    expect(rare.verdikt).toBe('NEVYPLATI');
+    expect(rare.duvod).toContain('skončilo 1 z 9 aukcí');
+  });
+
   it('bez prodaných nefunkčních kusů → levnější čtvrtina nabídek Kup teď', () => {
     const offers = [500, 600, 700, 800, 2000, 2500, 3000, 3500].map(cena => ({ znacka: 'prim', rada: 'sport', cena, kdy: NOW }));
     const [prim] = suggestBrands(input({ sold: many(8, 4000), offers }), A, [], NOW);

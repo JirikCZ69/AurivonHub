@@ -14,7 +14,7 @@ import prisma from '@/lib/prisma';
 import { getSetting } from '@/lib/settings';
 import { getAssumptions } from '@/lib/marketWatch';
 import { isSoldState } from '@/lib/orderStates';
-import { CANDIDATE_STAV } from '@/lib/radar/normalize';
+import { aukroConditionStored, CANDIDATE_STAV } from '@/lib/radar/normalize';
 import { missingFromDescription, modelKey, recognize, type Druh } from '@/lib/radar/model';
 import { compsFromRows, learnAskRatio, valuate, type Assume, type CompRow, type Comps } from '@/lib/radar/valuation';
 import { missingParts, PART_LABEL, readFotoAi } from '@/lib/radar/vision';
@@ -35,15 +35,20 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
   // ── 1. Modely ──
   const rows = await prisma.radarNabidka.findMany({
     select: {
-      id: true, zdroj: true, nazev: true, popis: true, znacka_zdroj: true, strojek: true, stav: true, stav_kod: true, format: true, prodejce: true,
+      id: true, zdroj: true, nazev: true, popis: true, znacka_zdroj: true, strojek: true, stav: true, stav_kod: true, stav_zbozi: true, format: true, prodejce: true,
       cena: true, cena_czk: true, cena_kup_ted: true, kurz_czk: true, mena: true, postovne: true, dovoz_dph: true, poplatek_kupujici: true,
       konecna_cena_czk: true, uzavreno_kdy: true, naposledy_videno: true, detail_kdy: true,
       model_klic: true, model_jistota: true, foto_ai: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true, zakazka_id: true,
     },
   });
   const quartzIds: number[] = [];
-  const modelUpdates: { id: number; data: { model_znacka: string | null; model_rada: string | null; model_kalibr: string | null; model_klic: string; model_jistota: number; druh: Druh } }[] = [];
+  const modelUpdates: { id: number; data: { model_znacka?: string | null; model_rada?: string | null; model_kalibr?: string | null; model_klic?: string; model_jistota?: number; druh?: Druh; stav_kod?: string } }[] = [];
   for (const r of rows) {
+    // Stav z uloženého parametru + názvu + popisu (pravidla se zpřesňují; uložená data se tím opraví i zpětně).
+    if (r.zdroj === 'AUKRO') {
+      const kod = aukroConditionStored(r.stav_zbozi, r.nazev, r.popis);
+      if (kod !== r.stav_kod) { modelUpdates.push({ id: r.id, data: { stav_kod: kod } }); r.stav_kod = kod; }
+    }
     const m = recognize(r.nazev, r.popis, r.znacka_zdroj);
     // Koupený kus (vazba na flip) se nemaže nikdy — jen se dál nepočítá do srovnání.
     if (m.quartz && r.strojek === 'NEZNAMY' && !r.zakazka_id) { quartzIds.push(r.id); continue; }

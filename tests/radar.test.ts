@@ -11,6 +11,7 @@ import {
   isFashionQuartz, movementFromDescription, movementFromText, withCzk,
   type AukroDetail, type AukroSearchItem, type EbayItem, type RadarVstup,
 } from '@/lib/radar/normalize';
+import { brandOf, druhOf, missingFromDescription, modelLabel, recognize } from '@/lib/radar/model';
 
 const FIX = path.resolve(import.meta.dirname, 'fixtures', 'radar');
 const load = <T,>(f: string) => JSON.parse(fs.readFileSync(path.join(FIX, f), 'utf8')) as T;
@@ -42,6 +43,112 @@ vi.mock('@/lib/radar/aukroClient', async orig => {
 });
 vi.mock('@/lib/ebay', () => ({ browseSearch: vi.fn(async () => ({ total: net.ebayItems.length, items: net.ebayItems })) }));
 vi.mock('@/lib/cnb', () => ({ eurRate: vi.fn(async () => 25) }));
+
+// ── Rozpoznání modelu (nálezy z DB 2026-12-15) ───────────────────────────
+
+describe('rozpoznání značky', () => {
+  it('nové značky z titulků bez značky, i sovětské a v azbuce / „CTAPT"', () => {
+    expect(brandOf('Náramkové hodinky MOSKVA')).toBe('moskva');
+    expect(brandOf('Hodinky START, CTAPT')).toBe('start');
+    expect(brandOf('Ruské hodinky Start')).toBe('start');
+    expect(brandOf('SPORTIVNIE - NÁDHERNÉ SOVĚTSKÉ PÁNSKÉ HODINKY')).toBe('sportivnye');
+    expect(brandOf('SIGNAL - pánské náramkové hodinky s budíčkem')).toBe(null); // „signal" samo je obecné slovo
+    expect(brandOf('Hodinky Signal CCCP')).toBe('signal');
+    expect(brandOf('Vojenské letecké hodinky PRIMOSA SWIS MADE')).toBe('primosa'); // ne Prim
+    expect(brandOf('Hodinky Meister Anker')).toBe('meister anker');
+    expect(brandOf('Staré hodinky Урал')).toBe('ural');
+  });
+  it('název má přednost před chybným parametrem zdroje; neznámá skutečná značka z parametru projde', () => {
+    expect(brandOf('Hodinky Edox Delfin', 'Seiko')).toBe('edox');
+    expect(brandOf('Hodinky POLJOT', 'Prim')).toBe('poljot');
+    expect(brandOf('Pánské hodinky', 'PRIM')).toBe('prim');
+    expect(brandOf('Hodinky Pacific Diver', 'Luminox')).toBe('luminox');
+    expect(brandOf('Hodinky', 'Geneve')).toBe(null);
+    expect(brandOf('Sláva hodinkám', 'DOXA')).toBe('doxa');
+  });
+  it('Prim podle jednoznačné přezdívky, jen když jiná značka chybí', () => {
+    expect(brandOf('Hodinky Spartak')).toBe('prim');
+    expect(brandOf('Hodinky LIP vzor pro PRIM SPARTAK')).toBe('lip');
+  });
+});
+
+describe('druh: díly, konvoluty, přívěsky', () => {
+  it('díl za značkou s popisem celých hodinek = hodinky', () => {
+    expect(druhOf('pánské RAKETA USSR , zlacený číselník, datum, NENOŠENÉ')).toBe('HODINKY');
+    expect(druhOf('PRIM SPORT, nádherné, průměr 3,7 cm, originální roztahovací náramek')).toBe('HODINKY');
+    expect(druhOf('Fortis Swiss vintage – černý ciferník, malá vteřinovka, 34 mm')).toBe('HODINKY');
+    expect(druhOf('Seiko Automatic DX,Day,Date 17j Non Working Lime Green Dial')).toBe('HODINKY');
+    expect(druhOf('Nádherné Prim v krabičke stroj ZJS, funkční')).toBe('HODINKY');
+  });
+  it('skutečné díly zůstanou díly', () => {
+    expect(druhOf('Seiko 7009 8740 Gehäuse mit Glas/ Armband/ Dichtung')).toBe('DIL');
+    expect(druhOf('číselník Prim ø 286 , č. P46 !!!')).toBe('DIL');
+    expect(druhOf('PRIM SPORT I ocelové pouzdro')).toBe('DIL');
+    expect(druhOf('POLJOT - DEN+DATUM STROJ S ČÍSELNÍKEM NA SOVĚTSKÉ MECHANICKÉ HODINKY')).toBe('DIL');
+    expect(druhOf('UMF_RUHLA_! BOMBA !PŮVODNÍ STARÁ KRABIČKA se záručním LISTEM! DDR')).toBe('DIL');
+    expect(druhOf('PRIM + krabička top. č.3')).toBe('HODINKY');
+    expect(druhOf('1958 PRIM KAL. 50, TYP 010, KRABIČKA, ZÁRUČÁK, TOP')).toBe('HODINKY');
+  });
+  it('víc kusů', () => {
+    expect(druhOf('PABĚDA - MIX - 4 KUSY - SOVĚTSKÉ NÁRAMKOVÉ MECHANICKÉ HODINKY')).toBe('KONVOLUT');
+    expect(druhOf('hodinky poljot raketa moskva slava pobeda gub atd nezkoušeny na nd')).toBe('KONVOLUT');
+    expect(druhOf('Náramkové hodinky Delbana a Junghans')).toBe('KONVOLUT');
+    expect(druhOf('2x RUSKÉ HODINKY (S1638)')).toBe('KONVOLUT');
+    expect(druhOf('Retro dámské a pánské hodinky')).toBe('KONVOLUT');
+    expect(druhOf('č.P1 - 1x staré náramkové hodinky POBĚDA')).toBe('HODINKY');
+    expect(druhOf('Vzácné exportní hodinky PRIM MEISTER ANKER 17 jewels')).toBe('HODINKY');
+    expect(druhOf('Staré sovětské hodinky RAKETA 16 jewels + originální řemínek LENINGRAD')).toBe('HODINKY');
+  });
+  it('přívěskové / na krk a dámské v 2. pádě', () => {
+    expect(druhOf('Retro Hodinky Chaika na krk !!!')).toBe('KAPESNI');
+    expect(druhOf('Přívěskové hodinky ZARJA')).toBe('KAPESNI');
+    expect(druhOf('Kompletní sběratelský set dámských mechanických hodinek Glashütte')).toBe('DAMSKE');
+  });
+});
+
+describe('chybějící díl v popisu', () => {
+  it('rozměr „bez korunky" není chybějící korunka', () => {
+    for (const s of ['***Funkčné*** Rozmer bez korunky: 32 mm Stav: viď reálne foto', 'Pouzdro bez korunky má rozměry 37,5 x 40,5 mm, řemínek je součástí',
+      'Průměr pouzdra: 34 mm (bez korunky)', '44mm bez korunky', 'Šíře bez korunky 42 mm', 'Velikost pouzdra: 48 x 15,5 bez korunky/Tlačítka',
+      'Vše viz fotografie, rozměr pouzdra bez korunky cca 42 x 33 mm'])
+      expect(missingFromDescription(s)).toBeNull();
+  });
+  it('díl v jiné části věty / v nejisté větě se nepočítá', () => {
+    expect(missingFromDescription('funkční, 17 jewels, škrábanec na sklíčku, chybí jedna osička k pásku')).toBeNull();
+    expect(missingFromDescription('Sklíčko nové, bez škrábanců, pod sklíčkem chybí prachovka')).toBeNull();
+    expect(missingFromDescription('Stav odpovídá stáří, některé kusy jsou nekompletní')).toBeNull();
+  });
+  it('skutečně chybějící díl zůstane jistý', () => {
+    for (const s of ['Hodinky jsou bez korunky, funkčnost nebyla ověřena', 'Nefunkční, chybí zadní víčko', 'Jedny kompletní, druhé bez korunky a nepokoje',
+      'Náramkové hodinky PRIM, nefunkční, rozměr: 37x34mm, chybí natahovací korunka s hřídelkou, stav viz foto', 'PRODÁVÁM HODINKY PRIM BEZ SKLÍČKA'])
+      expect(missingFromDescription(s)?.jiste).toBe(true);
+  });
+});
+
+describe('řady ostatních značek', () => {
+  it('cenově odlišné řady jen z názvu', () => {
+    expect(recognize('Legendární mechanické hodinky Poljot Chronograph 3133').rada).toBe('chronograf');
+    expect(recognize('POLJOT s budíčkem staré pánské hodinky').rada).toBe('budik');
+    expect(recognize('17. náramkové hodinky Glashütte SPEZIMATIC, funkční').rada).toBe('spezimatic');
+    expect(recognize('Prodam sovetske hodinky Raketa 2623H Polar').rada).toBe('24h');
+    expect(recognize('Zlacene hodinky 18K OMEGA SEAMASTER').rada).toBe('seamaster');
+    expect(recognize('Ruhla - Chronograf velice pěkné').rada).toBe('chronograf');
+    expect(recognize('Starožitné zlaté hodinky-POBEDA-14K').rada).toBe('zlato');
+    expect(recognize('Luxusní zlaté POLJOT Automatic 29 Jewels (Au 20)').rada).toBe(null); // pozlacení, ne ryzost
+    expect(recognize('Hodinky Pobeda', 'Krásné hodinky, podobné jako Omega Seamaster').rada).toBe(null);
+    expect(recognize('Poljot Chronograph 3133').jistota).toBe(0.7);
+  });
+  it('popisek', () => {
+    expect(modelLabel({ znacka: 'poljot', rada: 'budik', kalibr: null })).toBe('Poljot s budíkem');
+    expect(modelLabel({ znacka: 'omega', rada: 'de ville', kalibr: null })).toBe('Omega De Ville');
+    expect(modelLabel({ znacka: 'glashutte', rada: 'spezimatic', kalibr: null })).toBe('Glashütte Spezimatic');
+    expect(modelLabel({ znacka: 'prim', rada: 'sport', kalibr: '66' })).toBe('Prim Sport (kal. 66)');
+  });
+  it('překlep quartzu, ale ne při rozporu s mechanikou', () => {
+    expect(recognize('Hodinky Prim qwartz, pouzdro ,funglovka').quartz).toBe(true);
+    expect(recognize('Stare quarts mechanicke Hodinky Timex vzácné').quartz).toBe(false);
+  });
+});
 
 // ── Text ─────────────────────────────────────────────────────────────────
 
