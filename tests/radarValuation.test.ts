@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import prisma from '@/lib/prisma';
 import { brandOf, druhOf, missingFromDescription, modelKey, modelLabel, recognize } from '@/lib/radar/model';
 import {
-  CHANCE_PRIOR, compsFromRows, estimateBuy, estimateSell, landed, learnAskRatio, maxItemPrice, MIN_JISTOTA_VYHODNE, NEZNAMY_JISTOTA_F,
-  priceStats, sellStats, valuate, weightedQuantile, winChance,
+  CHANCE_PRIOR, compsFromRows, estimateBuy, estimateSell, landed, learnAskRatio, maxItemPrice, MIN_JISTOTA_VYHODNE, MIN_SANCE_NA_HRANE,
+  MIN_SANCE_VYHODNE, NEZNAMY_JISTOTA_F, priceStats, sanceFromDuvod, sellStats, valuate, weightedQuantile, winChance,
   type Assume, type Candidate, type Comp, type CompRow, type ValuateData,
 } from '@/lib/radar/valuation';
 
@@ -227,12 +227,18 @@ describe('nákup až k vám', () => {
 });
 
 describe('odhad prodejní ceny', () => {
-  it('nejpřesnější úroveň s dostatkem dat; vlastní prodej váží 3×', () => {
-    const sold = [comp(1600, { zdroj: 'VLASTNI' }), comp(1500), comp(2500, { rada: null, kalibr: null })];
-    const r = estimateSell(cand(), sold, [], NOW, null)!;
+  it('sdružený odhad: jemnější úroveň posune odhad ke svému mediánu, obyčejný kus se srovná s kusy bez řady', () => {
+    const plain = Array.from({ length: 10 }, () => comp(1000, { rada: null, kalibr: null }));
+    const sport = Array.from({ length: 6 }, () => comp(2000));
+    const r = estimateSell(cand(), [...plain, ...sport], [], NOW, null)!;
     expect(r.uroven).toBe(1);
-    expect(r.pocet).toBe(2);
-    expect(r.zdroj).toContain('vaše prodeje (1, váha 33 %)');
+    // 6 Sportů za 2 000 proti 10 obyčejným za 1 000: odhad blízko Sportům, ale stažený k značce (váha n/(n + 3) na úroveň).
+    expect(r.stred).toBeGreaterThan(1500);
+    expect(r.stred).toBeLessThan(2000);
+    // Kus bez rozpoznané řady: prodané Sporty ho nezvednou.
+    expect(estimateSell(cand({ rada: null, kalibr: null }), [...plain, ...sport], [], NOW, null)!.stred).toBe(1000);
+    // Ani samé stejné ceny nedají nulové rozpětí (jeden kus se může prodat levněji).
+    expect(r.nizky).toBeLessThan(r.stred * 0.9);
   });
 
   it('vlastní prodeje posunou celé rozpětí z Aukra s vahou α = vlastní/(vlastní + 2), nepřehlasuje je 100 aukcí', () => {
@@ -247,22 +253,31 @@ describe('odhad prodejní ceny', () => {
     expect(own2.p75 / base.p75).toBeCloseTo(own2.p50 / base.p50, 5);
     // Dřív: 2 vlastní (váha 3) mezi 100 aukcemi skoro nic neznamenaly.
     expect(priceStats([...aukro, comp(2500, { zdroj: 'VLASTNI' }), comp(2500, { zdroj: 'VLASTNI' })], NOW)!.p50).toBeLessThan(1700);
+    // estimateSell: vaše prodeje = prémie proti trhu téhož modelu, α = 2/(2 + 2) → stejný geometrický průměr.
     const r = estimateSell(cand(), [...aukro, comp(2500, { zdroj: 'VLASTNI' }), comp(2500, { zdroj: 'VLASTNI' })], [], NOW, null)!;
-    expect(r.stred).toBe(Math.round(own2.p50));
-    expect(r.zdroj).toContain('vaše prodeje (2, váha 50 %) + prodáno na Aukru (100)');
+    expect(Math.abs(r.stred - own2.p50)).toBeLessThan(15);
+    expect(r.zdroj).toContain('prodáno na Aukru (100 funkčních) + vaše prodeje (2, váha 50 %)');
+    // Prémie se měří proti trhu TÉHOŽ modelu: Televize prodaná za 2 500 Kč (Aukro ~3 700) obyčejný Prim nezvedne, ale sníží.
+    const plainK = cand({ rada: null, kalibr: null });
+    const market = [...aukro.map(c => ({ ...c, rada: null, kalibr: null })), ...Array.from({ length: 10 }, () => comp(3700, { rada: 'televize', kalibr: '68' }))];
+    const tv = comp(2500, { zdroj: 'VLASTNI', rada: 'televize', kalibr: '68' });
+    expect(estimateSell(plainK, [...market, tv], [], NOW, null)!.stred).toBeLessThan(estimateSell(plainK, market, [], NOW, null)!.stred);
     // Jen vlastní prodeje → jejich vlastní rozpětí.
     expect(sellStats([comp(2000, { zdroj: 'VLASTNI' }), comp(3000, { zdroj: 'VLASTNI' })], NOW)!.alfa).toBe(1);
+    expect(estimateSell(cand(), [comp(2000, { zdroj: 'VLASTNI' }), comp(3000, { zdroj: 'VLASTNI' })], [], NOW, null)!.zdroj).toContain('vaše prodeje (2)');
   });
 
-  it('prodané kusy bez uvedeného stavu se počítají s poloviční vahou a v popisu zdroje', () => {
+  it('prodané kusy bez stavu a nefunkční se přepočtou posunem stavu; bez funkčního prodeje se prodej neodhaduje', () => {
     const sold = [comp(1500), comp(1500), comp(3000, { zdroj: 'AUKRO_BEZ_STAVU' }), comp(3000, { zdroj: 'AUKRO_BEZ_STAVU' })];
     const r = estimateSell(cand(), sold, [], NOW, null)!;
-    expect(r.zdroj).toContain('z toho 2 bez uvedeného stavu');
-    // Váha 1 + 1 proti 0,5 + 0,5 → medián blíž 1 500 než 3 000.
-    expect(r.stred).toBeLessThan(Math.sqrt(1500 * 3000));
-    // Samy o sobě: 6 kusů bez stavu (váha 3) stačí, 4 (váha 2) ne.
-    expect(estimateSell(cand(), Array.from({ length: 6 }, () => comp(2000, { zdroj: 'AUKRO_BEZ_STAVU' })), [], NOW, null)).not.toBeNull();
-    expect(estimateSell(cand(), Array.from({ length: 4 }, () => comp(2000, { zdroj: 'AUKRO_BEZ_STAVU' })), [], NOW, null)).toBeNull();
+    expect(r.zdroj).toContain('2 funkčních + 2 bez stavu / nefunkčních, přepočteno');
+    expect(r.stred).toBeGreaterThanOrEqual(1500);
+    expect(r.stred).toBeLessThan(3000);
+    // Nefunkční kusy (nákupy) se přepočtou na funkční: levné nefunkční prodejní odhad nestáhnou na svou cenu.
+    const withBuys = estimateSell(cand(), [comp(1500), comp(1500)], [], NOW, null, { buys: [comp(300), comp(300), comp(300)] })!;
+    expect(withBuys.stred).toBeGreaterThan(1000);
+    // Bez jediného prodaného funkčního kusu (jen bez stavu) → odhad prodeje není (a nabídky chybí).
+    expect(estimateSell(cand(), Array.from({ length: 6 }, () => comp(2000, { zdroj: 'AUKRO_BEZ_STAVU' })), [], NOW, null)).toBeNull();
   });
 
   it('bez prodejů → nabídky Kup teď; s naučeným poměrem přepočtené', () => {
@@ -290,11 +305,23 @@ describe('odhad prodejní ceny', () => {
     expect(estimateSell(k, sold, [], NOW, null)).toBeNull(); // zbyde jen jeden srovnatelný prodej
   });
 
-  it('konečná cena aukce: úroveň „jen značka" až od 5 kusů', () => {
+  it('konečná cena aukce: aspoň 5 prodaných kusů značky a aspoň 1 ve stavu kandidáta', () => {
     const k = cand({ rada: null, kalibr: null, strojek: 'NEZNAMY' });
     const buys = (n: number) => Array.from({ length: n }, (_, i) => comp(200 + i * 20, { rada: null, kalibr: null }));
     expect(estimateBuy(k, buys(4), NOW)).toBeNull();
     expect(estimateBuy(k, buys(5), NOW)!.uroven).toBe(5);
+    // 4 nefunkční + 1 funkční prodej = 5 kusů značky → stačí; jen funkční prodeje (žádný nefunkční) ne.
+    expect(estimateBuy(k, buys(4), NOW, [comp(2000, { rada: null, kalibr: null })])).not.toBeNull();
+    expect(estimateBuy(k, [], NOW, Array.from({ length: 8 }, () => comp(2000)))).toBeNull();
+  });
+
+  it('konečná cena: víc fotek = vyšší cena (sklon naučený z dat), srovnávací kusy přepočtené na fotky kandidáta', () => {
+    const k = cand({ rada: null, kalibr: null, strojek: 'NEZNAMY' });
+    // Prodané nefunkční: se 2 fotkami ~300 Kč, s 10 fotkami ~900 Kč.
+    const buys = Array.from({ length: 30 }, (_, i) => comp(i % 2 ? 300 + i : 900 + i, { rada: null, kalibr: null, fotek: i % 2 ? 2 : 10 }));
+    const few = estimateBuy({ ...k, fotek: 2 }, buys, NOW)!, many = estimateBuy({ ...k, fotek: 10 }, buys, NOW)!, unknown = estimateBuy(k, buys, NOW)!;
+    expect(few.p50).toBeLessThan(unknown.p50);
+    expect(many.p50).toBeGreaterThan(unknown.p50);
   });
 });
 
@@ -320,7 +347,7 @@ describe('verdikt', () => {
 
   it('VYHODNE jen když ani spodní odhad není prodělek', () => {
     // Úzký střed, ale hluboký spodní konec: střední zisk ≥ cíl, spodní < 0 → jen NA_HRANE.
-    const skew = [900, 900, 1000, 4000, 4000, 4000, 4100, 4100].map(c => comp(c));
+    const skew = [300, 400, 500, 4000, 4000, 4000, 4100, 4100].map(c => comp(c));
     const v = valuate(cand({ cenaKupTedCzk: 300, cenaCzk: 300 }), data({ sold: skew }), A, NOW);
     expect(v.ziskStredni!).toBeGreaterThanOrEqual(A.cilZisk);
     expect(v.ziskNizky!).toBeLessThan(0);
@@ -348,7 +375,13 @@ describe('verdikt', () => {
     const buys = [comp(600), comp(650), comp(700)];
     const v = valuate(cand({ format: 'AUKCE', cenaCzk: 50, cenaKupTedCzk: null }), data({ buys }), A, NOW);
     expect(v.konecnaZnama).toBe(true);
-    expect(v.konecna).toBe(650);
+    // 3 nefunkční za ~650: odhad u nich, jen mírně stažený ke sdruženému modelu (funkční ~4 000 × posun stavu).
+    expect(v.konecna).toBeGreaterThanOrEqual(650);
+    expect(v.konecna).toBeLessThan(850);
+    // S víc nefunkčními kusy rozhodují ony.
+    const many = valuate(cand({ format: 'AUKCE', cenaCzk: 50, cenaKupTedCzk: null }), data({ buys: Array.from({ length: 4 }, () => buys).flat() }), A, NOW);
+    expect(many.konecna).toBeLessThan(v.konecna);
+    expect(Math.abs(many.konecna - 650)).toBeLessThan(30);
     const k = cand();
     const cost = (s: number) => A.servis + s * 0.22;
     const at = (p: number) => ({ stred: v.prodej!.stred - cost(v.prodej!.stred) - landed(k, p), nizky: v.prodej!.nizky - cost(v.prodej!.nizky) - landed(k, p) });
@@ -360,25 +393,29 @@ describe('verdikt', () => {
     expect(v.ziskNizky).not.toBeNull();
   });
 
-  it('aukce: šance = podíl podobných aukcí, které skončily na max. příhozu nebo níž → verdikt a důvod', () => {
+  it('aukce: šance = P(konečná cena ≤ max. příhoz) z odhadu konečné ceny a jejího rozptylu → verdikt a důvod', () => {
     const k = cand({ format: 'AUKCE', cenaCzk: 50, cenaKupTedCzk: null });
-    // max. příhoz tu vychází ~1 220 Kč (střední prodej ~4 075 Kč − servis − 22 % − cíl 1 000).
+    // max. příhoz tu vychází ~1 200 Kč (střední prodej ~4 000 Kč − servis − 22 % − cíl 1 000).
     const max = valuate(k, data({ buys: [comp(600), comp(650), comp(700)] }), A, NOW).maxPrihoz!;
-    const good = valuate(k, data({ buys: [400, 500, 600, 700, 900, 1200, 2500, 3000].map(c => comp(c)) }), A, NOW);
-    expect(good.maxPrihoz).toBe(max);
-    // 6 z 8 pod max. příhozem, + CHANCE_PRIOR prohraných → 6 / 10.
-    expect(good.sance).toBeCloseTo(6 / (8 + CHANCE_PRIOR), 2);
+    const good = valuate(k, data({ buys: [300, 400, 500, 600, 700, 800, 900, 1000].map(c => comp(c)) }), A, NOW);
+    expect(Math.abs(good.maxPrihoz! - max)).toBeLessThan(150); // prodejní odhad bere v potaz i nefunkční kusy (přepočtené)
+    expect(good.sance!).toBeGreaterThanOrEqual(MIN_SANCE_VYHODNE);
     expect(good.verdikt).toBe('VYHODNE');
-    expect(good.duvod).toBe(`přihoď max ${max.toLocaleString('cs-CZ')} Kč — tolik nebo míň stálo 60 % podobných aukcí`);
+    const pct = Math.round(good.sance! * 100);
+    expect(good.duvod).toBe(`přihoď max ${good.maxPrihoz!.toLocaleString('cs-CZ')} Kč — tolik nebo míň stálo ${pct} % podobných aukcí`);
+    expect(sanceFromDuvod(good.duvod)).toBe(pct / 100);
+    // Konečné ceny kolem 2 500: šance malá, ale ne nulová → nanejvýš NA_HRANE („jen").
     const thin = valuate(k, data({ buys: [1000, 2500, 2600, 2700, 2800, 2900].map(c => comp(c)) }), A, NOW);
-    expect(thin.sance!).toBeGreaterThan(0);
-    expect(thin.sance!).toBeLessThan(0.3);
+    expect(thin.sance!).toBeGreaterThanOrEqual(MIN_SANCE_NA_HRANE);
+    expect(thin.sance!).toBeLessThan(MIN_SANCE_VYHODNE);
     expect(thin.verdikt).toBe('NA_HRANE');
     expect(thin.duvod).toContain('jen');
-    const none = valuate(k, data({ buys: [2500, 2600, 2700].map(c => comp(c)) }), A, NOW);
-    expect(none.sance).toBe(0);
+    // Pod MIN_SANCE_NA_HRANE už ani „na hraně" — výhra nepravděpodobná.
+    const none = valuate(k, data({ buys: Array.from({ length: 12 }, (_, i) => comp(3000 + i * 100)) }), A, NOW);
+    expect(none.sance!).toBeLessThan(MIN_SANCE_NA_HRANE);
     expect(none.verdikt).toBe('NEVYHODNE');
-    expect(none.duvod).toContain('žádná z 3 podobných aukcí');
+    expect(none.duvod).toMatch(/výhra je nepravděpodobná|žádná z \d+ podobných aukcí/);
+    expect(sanceFromDuvod(none.duvod)).toBe(Math.round(none.sance! * 100) / 100);
     // Příhoz už nad max. příhozem → nepřihazovat.
     const late = valuate({ ...k, cenaCzk: max + 100 }, data({ buys: [600, 650, 700].map(c => comp(c)) }), A, NOW);
     expect(late.verdikt).toBe('NEVYHODNE');
@@ -418,7 +455,8 @@ describe('verdikt', () => {
     const buys = [500, 600, 3500, 3600, 3700].map(c => comp(c));
     const v = valuate(k, data({ buys }), A, NOW);
     expect(v.nakup).toBeGreaterThan(A.limitCzk);
-    expect(v.verdikt).toBe('NA_HRANE'); // 2 z 5 (+2) ≈ 29 %
+    expect(v.sance).not.toBeNull();
+    expect(v.verdikt).not.toBe('NAD_LIMIT');
     // Kup teď nad limitem zůstává NAD_LIMIT.
     expect(valuate(cand({ cenaKupTedCzk: 3100, cenaCzk: 3100 }), data(), A, NOW).verdikt).toBe('NAD_LIMIT');
   });
@@ -428,10 +466,14 @@ describe('verdikt', () => {
     const buys = [comp(100), comp(120), comp(140)];          // nefunkční — u kusu bez stavu se nepoužijí
     const buysNeznamy = [comp(900), comp(1000), comp(1100)];
     const v = valuate(k, data({ buys, buysNeznamy }), A, NOW);
-    expect(v.konecna).toBe(1000);
+    // Kus bez stavu se řídí prodanými kusy bez stavu (~1 000), nefunkční nefunkčními (~120) — každý stažený
+    // ke sdruženému modelu jen tolik, kolik jeho 3 kusy nestačí.
+    expect(v.konecna).toBeGreaterThan(900);
+    expect(v.konecna).toBeLessThan(1500);
     expect(v.duvod).toMatch(/^stav neuveden — ověř/);
     const broken = valuate({ ...k, stav: 'NEFUNKCNI' }, data({ buys, buysNeznamy }), A, NOW);
-    expect(broken.konecna).toBe(120);
+    expect(broken.konecna).toBeGreaterThanOrEqual(120);
+    expect(broken.konecna).toBeLessThan(250);
     const kt = (stav: Candidate['stav']) => valuate(cand({ stav }), data(), A, NOW).jistota;
     expect(kt('NEZNAMY')).toBe(Math.round(kt('NEFUNKCNI') * NEZNAMY_JISTOTA_F));
   });
@@ -514,7 +556,7 @@ describe('ocenění v DB', () => {
     const v = (await prisma.radarNabidka.findUnique({ where: { id: k.id } }))!;
     expect(v.model_klic).toBe('prim|sport|66');
     expect(v.odhad_pocet).toBe(5);
-    expect(v.odhad_prodej_vysoky!).toBeLessThan(5000);
+    expect(v.odhad_prodej_stred!).toBeLessThan(4300); // 9 000 (starší výpis téhož kusu) se nepočítá
     expect(v.verdikt).toBe('VYHODNE');
     expect(v.oceneno_kdy?.getTime()).toBe(NOW.getTime());
     expect((await prisma.radarNabidka.findUnique({ where: { id: lot.id } }))!.verdikt).toBe('MIMO');

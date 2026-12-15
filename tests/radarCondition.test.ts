@@ -30,3 +30,14 @@ describe('stav: název má přednost před popisem', () => {
     expect(aukroConditionStored(null, 'Prim Sport', 'na ND')).toBe('NEFUNKCNI');
   });
 });
+
+describe('repliky', () => {
+  it('replika / homage / kopie = mimo', async () => {
+    const { druhOf } = await import('@/lib/radar/model');
+    expect(druhOf('ADDIESDIVE MY-H3D NH35 - Rolex Submariner Homage')).toBe('REPLIKA');
+    expect(druhOf('Hodinky Majetek Lemania vojensky letecke reprodukce mechanický')).toBe('REPLIKA');
+    expect(druhOf('Prim Sport, kopie záručního listu')).toBe('HODINKY'); // kopie papírů není replika
+    expect(druhOf('Automatické hodinky BVLGARI ( kopie) nerezové pouzdro')).toBe('REPLIKA');
+    expect(druhOf('Prim Sport 66')).toBe('HODINKY');
+  });
+});

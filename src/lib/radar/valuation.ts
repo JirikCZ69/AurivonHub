@@ -1,23 +1,24 @@
 /**
- * Watch Radar — ocenění kandidátů (čisté funkce, testy v tests/radar.test.ts).
+ * Watch Radar — ocenění kandidátů (čisté funkce, testy v tests/radarValuation.test.ts, backtest scripts/radar-backtest.ts).
  *
  * Zisk = prodejní cena po opravě × (1 − poplatky) − nákup až k vám − servis − rezerva.
  *
- * Prodejní cena po opravě („sell"), od nejcennějších dat:
- *   1. vaše vlastní prodeje stejného modelu (opravené kusy s protokolem = skutečný prodejní kanál),
- *   2. skutečně prodané funkční kusy z Aukra — konečné ceny (váha 1); prodané kusy bez uvedeného stavu
- *      (časté u starožitností) váha 0,5,
- *   3. nabídkové ceny funkčních kusů „Kup teď" (jen když prodeje chybí; jistota nižší). Když jsou u značky
- *      prodeje i nabídky, radar se naučí poměr „prodáno / nabízeno" a nabídky jím přepočte — nic se nehádá.
- *   Vlastní prodeje se s Aukrem nemíchají jako jednotlivé kusy (stovky aukcí by je přehlasovaly), ale
- *   posunou celé rozpětí z Aukra: medián = geometrický průměr mediánů s váhou α = vlastní/(vlastní + 2)
- *   (1 prodej = 33 %, 2 = 50 %, 6 = 75 %); spodní i horní odhad se posune stejným poměrem — viz sellStats().
- * Konečná cena aukce („buy"): prodané nefunkční kusy z Aukra + vaše nákupy stejného modelu
- *   (u kusu bez uvedeného stavu: prodané kusy bez uvedeného stavu).
- * Shoda modelu od nejpřesnější: řada+kalibr → řada → kalibr → značka+strojek → značka.
- * Statistika: vážené kvantily na logaritmu ceny, novější prodeje váží víc (poločas 180 dní), odlehlé hodnoty pryč.
- * Verdikt: VÝHODNÉ = při obvyklé (střední) prodejní ceně zbyde cílový zisk a ani při spodní nejsi v mínusu.
- * Aukce: max. příhoz + šance = vážený podíl podobných skončených aukcí, které skončily na max. příhozu nebo níž.
+ * Sdružený model (2026-12-15, viz poolEstimate): log ceny = model + stav (+ fotky u konečné ceny aukce).
+ *  - Všechny prodané kusy značky z Aukra (funkční, bez stavu, nefunkční) se přepočtou na „funkční" posunem stavu
+ *    (u značky naučeným, z málo dat staženým ke společnému posunu všech značek).
+ *  - Odhad se skládá od hrubé úrovně k jemné (značka → bez řady → automat/ruční → kalibr → řada → řada+kalibr);
+ *    každá úroveň posune odhad ke svému mediánu s vahou n/(n + SHRINK_K) — empirický Bayes místo „první úrovně
+ *    s dost daty". Kus bez rozpoznané řady se srovnává s kusy bez řady (prémiové řady ho nezvednou).
+ *  - Pro každý stav se odhad ještě posune k mediánu kusů téhož stavu na jemných úrovních (REF_K).
+ *  - Rozptyl (log) z dat, u stavu s málo kusy stažený k SIGMA_DEFAULT, + nejistota středu; spodní/horní odhad = ±0,674 σ.
+ * Prodejní cena po opravě („sell"): model pro funkční kus s obvyklým počtem fotek; vaše vlastní prodeje = prémie
+ *   vašeho prodejního kanálu proti trhu TÉHOŽ modelu, s vahou α = vlastní/(vlastní + 2). Bez funkčních prodejů:
+ *   nabídky Kup teď (levnější čtvrtina × naučený poměr prodáno/nabízeno, jinak × 0,6); bez Aukra jen vaše prodeje.
+ * Konečná cena aukce („buy"): model pro stav kandidáta (nefunkční / bez stavu) + vliv počtu fotek (sklon naučený
+ *   z dat). Vaše nákupní ceny se nepočítají (nejsou to konečné ceny aukcí).
+ * Šance vyhrát = P(konečná ≤ max. příhoz | konečná ≥ dnešní příhoz), log-normálně (σ × 1,15 na těžké chvosty).
+ * Verdikt: VÝHODNÉ = při obvyklé (střední) prodejní ceně zbyde cílový zisk a ani při spodní nejsi v mínusu;
+ *   u aukce navíc šance ≥ 30 %, NA HRANĚ ≥ 10 %.
  */
 import { recognize, type Druh } from '@/lib/radar/model';
 import { aukroBuyerFee, fold, WORKING_STAV } from '@/lib/radar/normalize';
@@ -28,6 +29,8 @@ export type Comp = {
   kdy: Date;
   /** AUKRO_BEZ_STAVU = prodáno na Aukru, stav neuveden (funkční i nefunkční dohromady). */
   zdroj: 'VLASTNI' | 'AUKRO' | 'AUKRO_BEZ_STAVU' | 'NABIDKA';
+  /** Počet fotek v inzerátu (z detailu); null/chybí = neznámo. Konečná cena aukce s počtem fotek roste. */
+  fotek?: number | null;
 };
 
 export type Assume = { servis: number; poplatkyPct: number; cilZisk: number; rezervaPct: number; limitCzk: number };
@@ -43,9 +46,15 @@ export type Candidate = {
   chybiPopis?: { veta: string; jiste: boolean } | null;
   /** Díly, které AI na fotkách viděla chybět (vision.ts) — jen varování, AI se může mýlit. */
   chybiFoto?: string[];
+  /** Počet fotek v inzerátu (z detailu; bez detailu null). Upraví odhad konečné ceny aukce — viz FOTO_BETA. */
+  fotek?: number | null;
 };
 
-export type Range = { nizky: number; stred: number; vysoky: number; pocet: number; uroven: number; zdroj: string };
+export type Range = {
+  nizky: number; stred: number; vysoky: number; pocet: number; uroven: number; zdroj: string;
+  /** Rozptyl prodejní ceny (log), z něj p25/p75 a jistota. */
+  sigma?: number;
+};
 export type Verdikt = 'VYHODNE' | 'NA_HRANE' | 'NEVYHODNE' | 'MALO_DAT' | 'NAD_LIMIT' | 'MIMO';
 
 export type Valuation = {
@@ -71,6 +80,8 @@ const W = { VLASTNI: 3, AUKRO: 1, AUKRO_BEZ_STAVU: 0.5, NABIDKA: 1 } as const;
 export const OWN_PRIOR = 2;
 /** Šance vyhrát aukci, od které je kus VÝHODNÝ (pod ní NA HRANĚ). */
 export const MIN_SANCE_VYHODNE = 0.3;
+/** Pod touto šancí není aukce ani „na hraně" (s max. příhozem by se skoro jistě prohrálo). */
+export const MIN_SANCE_NA_HRANE = 0.1;
 /**
  * Šance se počítá, jako by k podobným aukcím přibyly ještě 2 prohrané (váha 2): ze 3 kusů „pod max. příhozem"
  * nevyjde 100 %, ale 60 %. Backtest 2026-12-12: bez toho šance z pár kusů vycházela 50–90 %, vyhrála 1 z 5.
@@ -147,10 +158,8 @@ export function levelsFor(k: Pick<Candidate, 'znacka' | 'rada' | 'kalibr' | 'str
   return out;
 }
 
-/** Stačí data? Prodeje: aspoň 2 kusy a váha ≥ 3 (= 1 vlastní prodej + 1 další, nebo 3 z Aukra). Nabídky: aspoň 4. */
-const enoughSold = (cs: Comp[]) => cs.length >= 2 && cs.reduce((a, c) => a + W[c.zdroj], 0) >= 3;
+/** Nabídky Kup teď stačí od 4 kusů (jen když chybí prodeje). */
 const ENOUGH_ASKS = 4;
-const BRAND_BUYS_MIN = 5;
 /** Pod touto jistotou se „výhodné" neukáže jako jisté — odhad je jen podle značky / z pár kusů. */
 export const MIN_JISTOTA_VYHODNE = 35;
 /**
@@ -182,8 +191,14 @@ export function learnAskRatio(sold: Comp[], asks: Comp[], znacka: string, now: D
 
 type Cond = 'W' | 'NZ' | 'NF';
 type Pt = { c: Comp; cond: Cond; v: number; w: number };
+/** Odchylka počtu fotek od obvyklých 5 (log); neznámý počet = 0. */
+const fotoX = (n: number | null | undefined) => (n && n > 0 ? Math.log(Math.min(n, 15) / 5) : 0);
+/** Vliv fotek se učí z dat (sklon log ceny na log počtu fotek) a stahuje k 0: β · n/(n + FOTO_K). */
+const FOTO_K = 40;
 /** Váha jemnější úrovně = n / (n + SHRINK_K). */
 export const SHRINK_K = 3;
+/** Posun k mediánu kusů téhož stavu: váha n / (n + REF_K) (opatrněji než úrovně — backtest: 3 / 8 / 20 bez rozdílu). */
+const REF_K = 8;
 /** Posun stavu u značky: (n·vlastní + OFF_K·společný) / (n + OFF_K). */
 const OFF_K = 6;
 /** Společný posun stavu proti funkčním kusům (log), když nejsou data: bez stavu ≈ −0,2, nefunkční ≈ −0,6. */
@@ -208,21 +223,35 @@ const wMedian = (pts: { v: number; w: number }[]) => weightedQuantile(pts, 0.5);
 const wSigma = (pts: { v: number; w: number }[]) => pts.length >= 4 ? (weightedQuantile(pts, 0.75) - weightedQuantile(pts, 0.25)) / 1.349 : null;
 const wSum = (pts: { w: number }[]) => pts.reduce((a, p) => a + p.w, 0);
 
-/** Společné posuny stavu (všechny značky, kde je aspoň 3 + 3 kusů), vážené menším z počtů. */
-const globalOffCache = new WeakMap<object, Record<Cond, number>>();
-function globalOffsets(pts: Pt[], key: object): Record<Cond, number> {
+/** Společné posuny stavu (všechny značky, kde je aspoň 3 + 3 kusů), vážené menším z počtů; + vliv fotek (beta). */
+const globalOffCache = new WeakMap<object, Record<Cond, number> & { beta: number; fotoW: number }>();
+function globalOffsets(pts: Pt[], key: object): Record<Cond, number> & { beta: number; fotoW: number } {
   const hit = globalOffCache.get(key);
   if (hit) return hit;
   const by = new Map<string, Pt[]>();
   for (const p of pts) { const a = by.get(p.c.znacka) ?? []; a.push(p); by.set(p.c.znacka, a); }
-  const res: Record<Cond, number> = { ...OFF_DEFAULT };
+  const res: Record<Cond, number> & { beta: number; fotoW: number } = { ...OFF_DEFAULT, beta: 0, fotoW: 0 };
+  // Fotky: v každé skupině (značka × stav) odchylky od mediánu skupiny proti log(fotek) → společný sklon.
+  let sxy = 0, sxx = 0, nf = 0;
+  for (const arr of by.values()) for (const cond of ['W', 'NZ', 'NF'] as const) {
+    const g = arr.filter(p => p.cond === cond && p.c.fotek);
+    if (g.length < 4) continue;
+    const m = wMedian(g), mx = g.reduce((a, p) => a + fotoX(p.c.fotek), 0) / g.length;
+    for (const p of g) { const x = fotoX(p.c.fotek) - mx; sxy += x * (p.v - m); sxx += x * x; nf++; }
+  }
+  res.beta = nf && sxx > 0 ? Math.max(0, Math.min(1, sxy / sxx)) * nf / (nf + FOTO_K) : 0;
+  // Prodejní cena se počítá pro inzerát s obvyklým počtem fotek prodaných funkčních kusů.
+  const fw = pts.filter(p => p.cond === 'W' && p.c.fotek).map(p => ({ v: fotoX(p.c.fotek), w: 1 }));
+  res.fotoW = fw.length ? wMedian(fw) : 0;
+  // Posuny stavu z cen očištěných o fotky (nefunkční kusy mívají méně fotek — nepočítat to dvakrát).
+  const adj = (ps: Pt[]) => ps.map(p => ({ v: p.v - res.beta * fotoX(p.c.fotek), w: p.w }));
   for (const cond of ['NZ', 'NF'] as const) {
     let num = 0, den = 0;
     for (const arr of by.values()) {
       const w = arr.filter(p => p.cond === 'W'), x = arr.filter(p => p.cond === cond);
       if (w.length < 3 || x.length < 3) continue;
       const n = Math.min(w.length, x.length);
-      num += n * (wMedian(x) - wMedian(w)); den += n;
+      num += n * (wMedian(adj(x)) - wMedian(adj(w))); den += n;
     }
     // I společný posun se stáhne k výchozímu (málo značek = málo jistoty).
     res[cond] = (num + OFF_K * OFF_DEFAULT[cond]) / (den + OFF_K);
@@ -251,10 +280,18 @@ function chainFor(k: Pick<Candidate, 'znacka' | 'rada' | 'kalibr' | 'strojek'>):
 export type PoolEstimate = {
   /** log ceny pro funkční kus (přepočteno ze všech stavů). */
   mu: number;
-  /** Rozptyl ceny jednoho kusu kolem odhadu (log, včetně nejistoty odhadu). */
+  /** log ceny podle stavu (sdružený odhad posunutý k mediánu kusů téhož stavu na jemných úrovních). */
+  muStav: Record<Cond, number>;
+  /** Rozptyl ceny jednoho funkčního kusu kolem odhadu (log, včetně nejistoty odhadu). */
   sigma: number;
+  /** Totéž podle stavu (málo kusů daného stavu = širší). */
+  sigmaStav: Record<Cond, number>;
   /** Posuny stavu proti funkčnímu kusu (log). */
   off: Record<Cond, number>;
+  /** Vliv počtu fotek na cenu (log na log). */
+  beta: number;
+  /** Obvyklý počet fotek prodaných funkčních kusů (log odchylka od 5). */
+  fotoW: number;
   uroven: number; nazev: string;
   /** Počet kusů na nahlášené úrovni / celkem u značky; podle stavu (celá značka). */
   n: number; nZnacka: number; nStav: Record<Cond, number>;
@@ -269,12 +306,14 @@ function poolEstimate(k: Candidate, data: ValuateData, now: Date, opts: { ownBuy
   const brand = all.filter(p => chain[0].match(p.c));
   if (!brand.length) return null;
   const W_ = brand.filter(p => p.cond === 'W');
+  const beta = g.beta;
+  const adj = (ps: Pt[]) => ps.map(p => ({ v: p.v - beta * fotoX(p.c.fotek), w: p.w }));
   const off: Record<Cond, number> = { W: 0, NZ: g.NZ, NF: g.NF };
   for (const cond of ['NZ', 'NF'] as const) {
     const x = brand.filter(p => p.cond === cond);
-    if (x.length && W_.length) { const n = Math.min(x.length, W_.length); off[cond] = (n * (wMedian(x) - wMedian(W_)) + OFF_K * g[cond]) / (n + OFF_K); }
+    if (x.length && W_.length) { const n = Math.min(x.length, W_.length); off[cond] = (n * (wMedian(adj(x)) - wMedian(adj(W_))) + OFF_K * g[cond]) / (n + OFF_K); }
   }
-  const norm = (ps: Pt[]) => ps.map(p => ({ v: p.v - off[p.cond], w: p.w }));
+  const norm = (ps: Pt[]) => ps.map(p => ({ v: p.v - off[p.cond] - beta * fotoX(p.c.fotek), w: p.w }));
   let mu = NaN, sigma = NaN, uroven = 5, nazev = chain[0].nazev, n = 0;
   for (const lv of chain) {
     const ps = norm(brand.filter(p => lv.match(p.c)));
@@ -288,37 +327,75 @@ function poolEstimate(k: Candidate, data: ValuateData, now: Date, opts: { ownBuy
   }
   if (Number.isNaN(mu)) return null;
   if (Number.isNaN(sigma)) sigma = SIGMA_DEFAULT;
-  // Nejistota odhadu středu se přičte k rozptylu kusu (víc dat = užší).
-  const sPred = Math.sqrt(sigma * sigma * (1 + 1 / (n + SHRINK_K)));
+  // Posun stavu nemusí být u každé řady stejný: odhad pro každý stav se ještě posune k mediánu kusů TOHO stavu
+  // na jemných úrovních (váha n/(n + REF_K)). Prim Sport nefunkční se tak řídí hlavně
+  // prodanými nefunkčními Sporty, když jich je dost, a sdružený odhad jen doplní, když jich je málo.
+  const muStav = {} as Record<Cond, number>;
+  for (const cond of ['W', 'NZ', 'NF'] as const) {
+    let m = mu + off[cond];
+    for (const lv of chain.slice(1)) {
+      const ps = adj(brand.filter(p => p.cond === cond && lv.match(p.c)));
+      if (!ps.length) continue;
+      const w = wSum(ps), a = w / (w + REF_K);
+      m = a * wMedian(ps) + (1 - a) * m;
+    }
+    muStav[cond] = m;
+  }
   const nStav = { W: W_.length, NZ: brand.filter(p => p.cond === 'NZ').length, NF: brand.filter(p => p.cond === 'NF').length };
-  return { mu, sigma: sPred, off, uroven, nazev, n, nZnacka: brand.length, nStav, comps: brand };
+  // Rozptyl pro každý stav: z málo kusů téhož stavu se rozptyl nedá poznat → stáhne se k SIGMA_DEFAULT;
+  // nejistota odhadu středu se přičte (víc dat = užší). Nikdy pod SIGMA_MIN (ani stejné modely se neprodávají za stejno).
+  const sigmaStav = {} as Record<Cond, number>;
+  for (const cond of ['W', 'NZ', 'NF'] as const) {
+    const ns = nStav[cond];
+    const s2 = (ns * sigma * sigma + SHRINK_K * SIGMA_DEFAULT * SIGMA_DEFAULT) / (ns + SHRINK_K);
+    sigmaStav[cond] = Math.max(SIGMA_MIN, Math.sqrt(s2 * (1 + 1 / (Math.min(ns, n) + SHRINK_K))));
+  }
+  const sPred = sigmaStav.W;
+  return { mu, muStav, sigma: sPred, sigmaStav, off, beta, fotoW: g.fotoW, uroven, nazev, n, nZnacka: brand.length, nStav, comps: brand };
 }
 /** Rozptyl ceny (log), když je kusů málo na jeho výpočet. Backtest 2026-12-15: u značek ~0,7–1,1. */
 const SIGMA_DEFAULT = 0.9;
+const SIGMA_MIN = 0.2;
 
 /** Prodejní cena po opravě pro kandidáta. `extra` = nákupy (nefunkční) pro sdružený odhad. */
 export function estimateSell(k: Candidate, sold: Comp[], asks: Comp[], now: Date, askRatio: number | null, extra?: Pick<ValuateData, 'buys' | 'buysNeznamy'>): Range | null {
   const data: ValuateData = { sold, asks, buys: extra?.buys ?? [], buysNeznamy: extra?.buysNeznamy, askRatio };
   const pool = poolEstimate(k, data, now);
   const lvs = levelsFor(k);
-  const ownAll = sold.filter(c => c.zdroj === 'VLASTNI');
-  // Vlastní prodeje: nejpřesnější úroveň, kde nějaké jsou.
-  let own: Comp[] = [];
-  for (const lv of lvs) { own = ownAll.filter(lv.match); if (own.length) break; }
   const market = pool && (pool.nStav.W >= 2 || (pool.nStav.W >= 1 && pool.nZnacka >= 3));
-  if (market || own.length >= 2) {
-    let mu = market ? pool!.mu : NaN, sigma = market ? pool!.sigma : SIGMA_DEFAULT, alfa = 0;
-    const o = own.length ? priceStats(own, now) : null;
-    if (o) {
-      alfa = Number.isNaN(mu) ? 1 : own.length / (own.length + OWN_PRIOR);
-      mu = Number.isNaN(mu) ? Math.log(o.p50) : mu + alfa * (Math.log(o.p50) - mu);
+  // Vlastní prodeje: o kolik dráž (log) jste prodali proti trhu u TÉHOŽ modelu (každý prodej proti odhadu Aukra pro jeho
+  // řadu / kalibr) → průměrná „prémie vašeho prodejního kanálu" u značky, s vahou α = vlastní/(vlastní + OWN_PRIOR).
+  // Prodaný Prim Televize tak nezvedne odhad obyčejného Primu; bez dat z Aukra rozhodnou jen vaše prodeje.
+  const coarse = lvs.length ? lvs[lvs.length - 1].match : () => false;
+  const ownAll = sold.filter(c => c.zdroj === 'VLASTNI' && coarse(c));
+  let mu = market ? pool!.muStav.W + pool!.beta * pool!.fotoW : NaN, alfa = 0, ownN = 0;
+  if (ownAll.length) {
+    if (market) {
+      const res = ownAll.map(o => {
+        const p = poolEstimate({ ...k, rada: o.rada, kalibr: o.kalibr, strojek: 'NEZNAMY' }, data, now);
+        return p && p.nStav.W >= 1 ? Math.log(o.cena) - (p.muStav.W + p.beta * p.fotoW) : null;
+      }).filter((x): x is number => x != null);
+      if (res.length) {
+        ownN = res.length; alfa = ownN / (ownN + OWN_PRIOR);
+        mu += alfa * res.reduce((a, x) => a + x, 0) / ownN;
+      }
+    } else if (ownAll.length >= 2) {
+      // Bez Aukra: jen vaše prodeje (nejpřesnější úroveň, kde jsou aspoň 2).
+      for (const lv of lvs) {
+        const own = ownAll.filter(lv.match);
+        if (own.length >= 2) {
+          const o = priceStats(own, now)!;
+          return { nizky: r0(o.p25), stred: r0(o.p50), vysoky: r0(o.p75), pocet: own.length, uroven: lv.uroven, zdroj: `vaše prodeje (${own.length}) · ${lv.nazev}` }; }
+      }
     }
-    const nMarket = market ? pool!.nStav.W + pool!.nStav.NZ + pool!.nStav.NF : 0;
-    const ownTxt = own.length ? `vaše prodeje (${own.length}${market ? `, váha ${Math.round(alfa * 100)} %` : ''})` : '';
-    const mktTxt = market ? `prodáno na Aukru (${pool!.nStav.W} funkčních${pool!.nStav.NZ + pool!.nStav.NF ? `, + ${pool!.nStav.NZ + pool!.nStav.NF} bez stavu / nefunkčních přepočtených` : ''})` : '';
-    const lv = market ? { uroven: pool!.uroven, nazev: pool!.nazev } : { uroven: lvs.find(l => l.match(own[0]))?.uroven ?? 5, nazev: lvs.find(l => l.match(own[0]))?.nazev ?? 'jen značka' };
-    return { nizky: r0(Math.exp(mu - Z25 * sigma)), stred: r0(Math.exp(mu)), vysoky: r0(Math.exp(mu + Z25 * sigma)), pocet: (market ? pool!.n : 0) + own.length,
-      uroven: lv.uroven, zdroj: `${[ownTxt, mktTxt].filter(Boolean).join(' + ')} · ${lv.nazev}`, ...(nMarket ? {} : {}) };
+  }
+  if (market) {
+    const ownTxt = ownN ? `vaše prodeje (${ownN}, váha ${Math.round(alfa * 100)} %)` : '';
+    const other = pool!.nStav.NZ + pool!.nStav.NF;
+    const mktTxt = `prodáno na Aukru (${pool!.nStav.W} funkčních${other ? ` + ${other} bez stavu / nefunkčních, přepočteno` : ''})`;
+    const sigma = pool!.sigma;
+    return { nizky: r0(Math.exp(mu - Z25 * sigma)), stred: r0(Math.exp(mu)), vysoky: r0(Math.exp(mu + Z25 * sigma)), pocet: pool!.n + ownN,
+      uroven: pool!.uroven, zdroj: `${[mktTxt, ownTxt].filter(Boolean).join(' + ')} · ${pool!.nazev}`, sigma };
   }
   for (const lv of lvs) {
     const a = asks.filter(lv.match);
@@ -336,20 +413,25 @@ export function estimateSell(k: Candidate, sold: Comp[], asks: Comp[], now: Date
 
 /**
  * Odhad konečné ceny zboží (nefunkční / bez stavu podle `k.stav`) ze sdruženého modelu.
- * `buys` = nefunkční prodeje (+ vlastní nákupy); `sold` (volitelně) = funkční a bez stavu → víc dat o modelu.
- * `comps` = srovnávací kusy značky (přepočtené na stav kandidáta), `sigma` = rozptyl konečné ceny (log).
+ * `buys` = prodané nefunkční kusy; `sold` (volitelně) = funkční a bez stavu → víc dat o modelu. Bez `sold` a
+ * `buysNeznamy` se u kusu bez stavu berou `buys` jako prodané kusy bez stavu (starší volání).
+ * Vaše nákupní ceny (VLASTNI) se nepočítají: nejsou to konečné ceny aukcí (Prim Sport za 170 Kč proti mediánu Aukra
+ * ~1 100 Kč); backtest 2026-12-15 s nimi horší (|log chyba| 0,83 proti 0,81, Brier 0,212 proti 0,208).
+ * `comps` = srovnávací kusy značky přepočtené na stav a fotky kandidáta, `sigma` = rozptyl konečné ceny (log).
+ * Konečná cena se odhaduje jen když je u značky aspoň BUY_MIN_SAME kus ve stavu kandidáta a BUY_MIN_TOTAL celkem.
  */
 export function estimateBuy(k: Candidate, buys: Comp[], now: Date, sold: Comp[] = [], buysNeznamy?: Comp[]): { p50: number; n: number; uroven: number; comps: Comp[]; mu: number; sigma: number } | null {
   const tc: Cond = k.stav === 'NEZNAMY' ? 'NZ' : 'NF';
-  const data: ValuateData = { sold, asks: [], buys: tc === 'NZ' && !sold.length && !buysNeznamy ? [] : buys, buysNeznamy: tc === 'NZ' && !sold.length && !buysNeznamy ? buys : buysNeznamy, askRatio: null };
+  const legacyNz = tc === 'NZ' && !sold.length && buysNeznamy === undefined;
+  const data: ValuateData = { sold, asks: [], buys: legacyNz ? [] : buys, buysNeznamy: legacyNz ? buys : buysNeznamy, askRatio: null };
   const pool = poolEstimate(k, data, now);
   if (!pool) return null;
-  // Konečnou cenu jen ze stavu kandidáta nebo z dost dat celkem (jinak je posun stavu hádání).
   const same = pool.nStav[tc];
   if (!(same >= BUY_MIN_SAME && pool.nZnacka >= BUY_MIN_TOTAL)) return null;
-  const mu = pool.mu + pool.off[tc];
-  const comps = pool.comps.map(p => ({ ...p.c, cena: Math.exp(p.v - pool.off[p.cond] + pool.off[tc]) }));
-  return { p50: Math.exp(mu), n: pool.nZnacka, uroven: pool.uroven, comps, mu, sigma: pool.sigma };
+  const mu = pool.muStav[tc] + pool.beta * fotoX(k.fotek);
+  const shift = mu - (pool.mu + pool.off[tc]);
+  const comps = pool.comps.map(p => ({ ...p.c, cena: Math.exp(p.v - pool.off[p.cond] - pool.beta * fotoX(p.c.fotek) + pool.off[tc] + shift) }));
+  return { p50: Math.exp(mu), n: same, uroven: pool.uroven, comps, mu, sigma: pool.sigmaStav[tc] };
 }
 const BUY_MIN_SAME = 1;
 const BUY_MIN_TOTAL = 5;
@@ -372,13 +454,28 @@ export function chanceFor(k: Candidate, data: ValuateData, now: Date): ((bid: nu
 }
 function chanceFromBuy(b: { mu: number; sigma: number }, bid: number, itemNow: number): number {
   if (!(bid > 0)) return 0;
-  const F = (x: number) => (x > 0 ? normCdf((Math.log(x) - b.mu) / b.sigma) : 0);
+  const F = (x: number) => (x > 0 ? normCdf((Math.log(x) - b.mu) / (b.sigma * CHANCE_SIGMA_F)) : 0);
   const lo = F(itemNow), tail = 1 - lo;
   if (tail <= 1e-6) return 0;
-  return Math.max(0, Math.min(1, (F(bid) - lo) / tail)) * CHANCE_SCALE;
+  return Math.max(0, Math.min(1, (F(bid) - lo) / tail));
 }
-/** Kalibrace z backtestu (mřížka příhozů): šance se násobí tímto faktorem. */
-const CHANCE_SCALE = 1;
+/**
+ * Konečné ceny mají těžší chvosty než log-normální rozdělení: rozptyl pro šanci × 1,15. Backtest 2026-12-15 (mřížka
+ * 7 příhozů × 150 aukcí): s 1,0 pásmo 60–75 % vyhrálo 58 %, 0–5 % vyhrálo 20 %; s 1,15 předpověď ≈ skutečnost (±6 b.).
+ */
+const CHANCE_SIGMA_F = 1.15;
+
+/**
+ * (Starý výpočet, valuate ho už nepoužívá — jen pro srovnání.) Empirická šance vyhrát aukci s příhozem `maxBid`: vážený podíl (zdroj × stáří) srovnatelných skončených aukcí
+ * s konečnou cenou ≤ maxBid, s CHANCE_PRIOR „prohranými" navíc (málo dat = opatrně). Počítá se jen z kusů,
+ * které skončily aspoň na dnešním příhozu (níž už aukce neskončí); bez nich 0.
+ */
+export function winChance(comps: Comp[], maxBid: number, itemNow: number, now: Date): number {
+  const pts = comps.filter(c => c.cena >= itemNow).map(c => ({ v: c.cena, w: W[c.zdroj] * recency(c.kdy, now) }));
+  const total = pts.reduce((a, p) => a + p.w, 0);
+  if (!(total > 0)) return 0;
+  return pts.filter(p => p.v <= maxBid).reduce((a, p) => a + p.w, 0) / (total + CHANCE_PRIOR);
+}
 
 // ── Nákup až k vám ─────────────────────────────────────────────────────
 
@@ -423,17 +520,18 @@ export function valuate(k: Candidate, data: ValuateData, a: Assume, now: Date): 
   if (k.druh === 'NEKOMPLETNI') return empty('MIMO', 'podle názvu chybí podstatný díl');
   if (k.druh === 'DAMSKE' || k.druh === 'DETSKE') return empty('MIMO', k.druh === 'DAMSKE' ? 'dámské hodinky' : 'dětské hodinky');
   if (k.druh === 'KAPESNI') return empty('MIMO', 'kapesní hodinky');
+  if (k.druh === 'REPLIKA') return empty('MIMO', 'replika / homage, ne originál');
   // Chybějící díl jasně napsaný v popisu = nekompletní, stejně jako v názvu. Citace, ať jde rozhodnutí ověřit.
   if (k.chybiPopis?.jiste) return empty('MIMO', `podle popisu chybí díl: „${k.chybiPopis.veta}"`);
   if (!k.znacka) return empty('MALO_DAT', 'značka nepoznána');
 
   // Konečná cena: aukce → max(aktuální příhoz, medián prodaných nefunkčních); Kup teď → cena.
   let konecna = itemNow, konecnaZnama = !auction;
-  const buy = auction ? estimateBuy(k, neznamy ? (data.buysNeznamy ?? []) : data.buys, now) : null;
+  const buy = auction ? estimateBuy(k, data.buys, now, data.sold, data.buysNeznamy) : null;
   if (buy) { konecna = Math.max(itemNow, buy.p50); konecnaZnama = true; }
   const nakup = landed(k, konecna);
 
-  const prodej = estimateSell(k, data.sold, data.asks, now, data.askRatio);
+  const prodej = estimateSell(k, data.sold, data.asks, now, data.askRatio, data);
   if (!prodej) return { ...empty('MALO_DAT', 'zatím žádné prodeje ani nabídky srovnatelných kusů'), konecna: r0(konecna), konecnaZnama, nakup: r0(nakup) };
 
   const fee = a.poplatkyPct / 100, rez = a.rezervaPct / 100;
@@ -444,7 +542,7 @@ export function valuate(k: Candidate, data: ValuateData, a: Assume, now: Date): 
   // a při spodní nebyl prodělek — a nikdy nad rozpočet.
   const budget = Math.min(prodej.stred - cost(prodej.stred) - a.cilZisk, prodej.nizky - cost(prodej.nizky), a.limitCzk);
   const maxPrihoz = auction ? maxItemPrice(k, budget) : null;
-  const sance = auction && buy ? winChance(buy.comps, maxPrihoz!, itemNow, now) : null;
+  const sance = auction && buy ? chanceFromBuy(buy, maxPrihoz!, itemNow) : null;
 
   // Jistota: úroveň shody × druh dat × jistota modelu × (u aukce známá konečná cena) × popis × počet.
   const base = [0, 90, 80, 70, 55, 40][prodej.uroven];
@@ -478,7 +576,8 @@ export function valuate(k: Candidate, data: ValuateData, a: Assume, now: Date): 
     const pct = Math.round(sance! * 100);
     if (maxPrihoz! <= itemNow) { verdikt = 'NEVYHODNE'; duvod = maxPrihoz! > 0 ? `příhoz už je nad max. příhozem ${kc(maxPrihoz!)}` : noRoom(); }
     else if (sance! >= MIN_SANCE_VYHODNE) { verdikt = 'VYHODNE'; duvod = `přihoď max ${kc(maxPrihoz!)} — tolik nebo míň stálo ${pct} % podobných aukcí`; }
-    else if (sance! > 0) { verdikt = 'NA_HRANE'; duvod = `přihoď max ${kc(maxPrihoz!)} — tolik nebo míň stálo jen ${pct} % podobných aukcí`; }
+    else if (sance! >= MIN_SANCE_NA_HRANE) { verdikt = 'NA_HRANE'; duvod = `přihoď max ${kc(maxPrihoz!)} — tolik nebo míň stálo jen ${pct} % podobných aukcí`; }
+    else if (pct > 0) { verdikt = 'NEVYHODNE'; duvod = `max. příhoz ${kc(maxPrihoz!)} — tolik nebo míň stálo jen ${pct} % podobných aukcí, výhra je nepravděpodobná`; }
     else { verdikt = 'NEVYHODNE'; duvod = `max. příhoz ${kc(maxPrihoz!)} — žádná z ${buy!.n} podobných aukcí neskončila tak nízko`; }
   }
   else if (ziskStredni >= a.cilZisk && ziskNizky >= 0) verdikt = 'VYHODNE';
@@ -530,6 +629,8 @@ export type CompRow = {
   konecna_cena_czk: number | null; uzavreno_kdy: Date | null; naposledy_videno: Date; cena_czk: number; cena_kup_ted: number | null;
   /** Koupeno přes radar → kus už je ve vašich flipech (nákupní cena), z Aukra se podruhé nepočítá. */
   zakazka_id: number | null;
+  /** Počet fotek (jen když je načtený detail), jinak null / chybí. */
+  fotek?: number | null;
 };
 /** Váš flip: prodej (Kč, už přepočtený) a nákup (> 0) s daty. */
 export type FlipComp = { text: string; prodej: number | null; prodejKdy: Date; nakup: number | null; nakupKdy: Date };
@@ -546,8 +647,8 @@ function dedupe<T extends { prodejce: string | null; nazev: string; kdy: Date }>
   return [...best.values()];
 }
 
-const toComp = (m: { model_znacka: string | null; model_rada: string | null; model_kalibr: string | null; strojek: string }, cena: number, kdy: Date, zdroj: Comp['zdroj']): Comp | null =>
-  m.model_znacka && cena > 0 ? { znacka: m.model_znacka, rada: m.model_rada, kalibr: m.model_kalibr, strojek: m.strojek, cena, kdy, zdroj } : null;
+const toComp = (m: { model_znacka: string | null; model_rada: string | null; model_kalibr: string | null; strojek: string; fotek?: number | null }, cena: number, kdy: Date, zdroj: Comp['zdroj']): Comp | null =>
+  m.model_znacka && cena > 0 ? { znacka: m.model_znacka, rada: m.model_rada, kalibr: m.model_kalibr, strojek: m.strojek, cena, kdy, zdroj, ...(m.fotek ? { fotek: m.fotek } : {}) } : null;
 
 /**
  * sold = prodej po opravě (prodané funkční z Aukra, prodané bez uvedeného stavu s váhou 0,5, vaše prodané flipy),

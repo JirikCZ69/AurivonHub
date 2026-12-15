@@ -52,7 +52,9 @@ describe('rozpoznání značky', () => {
     expect(brandOf('Hodinky START, CTAPT')).toBe('start');
     expect(brandOf('Ruské hodinky Start')).toBe('start');
     expect(brandOf('SPORTIVNIE - NÁDHERNÉ SOVĚTSKÉ PÁNSKÉ HODINKY')).toBe('sportivnye');
-    expect(brandOf('SIGNAL - pánské náramkové hodinky s budíčkem')).toBe(null); // „signal" samo je obecné slovo
+    expect(brandOf('SIGNAL - pánské náramkové hodinky s budíčkem')).toBe('signal');
+    expect(brandOf('Signal světlo, nepoužité')).toBe(null); // „signal" samo je obecné slovo
+    expect(brandOf('Aukce start od 1 Kč, hodinky')).toBe(null);
     expect(brandOf('Hodinky Signal CCCP')).toBe('signal');
     expect(brandOf('Vojenské letecké hodinky PRIMOSA SWIS MADE')).toBe('primosa'); // ne Prim
     expect(brandOf('Hodinky Meister Anker')).toBe('meister anker');

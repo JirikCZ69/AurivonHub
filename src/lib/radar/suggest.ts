@@ -16,7 +16,7 @@ import prisma from '@/lib/prisma';
 import { radarConfig } from '@/lib/radar/collector';
 import { modelLabel } from '@/lib/radar/model';
 import { aukroBuyerFee, isCandidateStav, WORKING_STAV } from '@/lib/radar/normalize';
-import { buildComps, radarAssumptions } from '@/lib/radar/valuate';
+import { buildComps, photoCount, radarAssumptions } from '@/lib/radar/valuate';
 import { PREMIUM_RADY, priceStats, sellStats, type Assume, type Comp } from '@/lib/radar/valuation';
 
 const DAY = 86400_000;
@@ -223,12 +223,12 @@ export async function radarSuggestions(now = new Date()) {
       select: {
         stav: true, stav_kod: true, zdroj: true, format: true, prodejce: true, nazev: true, strojek: true,
         model_znacka: true, model_rada: true, model_kalibr: true, konecna_cena_czk: true, uzavreno_kdy: true, naposledy_videno: true,
-        cena_czk: true, cena_kup_ted: true, celkem_czk: true, postovne: true, mena: true, kurz_czk: true, verdikt: true, prvni_videno: true, zakazka_id: true,
+        cena_czk: true, cena_kup_ted: true, celkem_czk: true, postovne: true, mena: true, kurz_czk: true, verdikt: true, prvni_videno: true, zakazka_id: true, fotky_json: true, detail_kdy: true,
       },
     }),
     prisma.radarNabidka.findFirst({ orderBy: { prvni_videno: 'asc' }, select: { prvni_videno: true } }),
   ]);
-  const { sold, buys } = await buildComps(rows);
+  const { sold, buys } = await buildComps(rows.map(r => ({ ...r, fotek: r.detail_kdy ? photoCount(r.fotky_json) : null })));
   // Kus, který jsi už koupil, není nabídka na trhu (inzerát může chvíli viset, než ho radar uzavře).
   // Kandidáti = stejná sada jako záložka Kandidáti (CANDIDATE_STAV). Ceny Kup teď jako „nákup nefunkčního" ale jen
   // u výslovně nefunkčních — kus bez uvedeného stavu může být funkční a jeho cena by nákup zkreslila.

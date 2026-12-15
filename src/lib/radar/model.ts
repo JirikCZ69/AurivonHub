@@ -9,7 +9,7 @@
  */
 import { fold, movementFromText } from '@/lib/radar/normalize';
 
-export type Druh = 'HODINKY' | 'DAMSKE' | 'DETSKE' | 'KAPESNI' | 'KONVOLUT' | 'DIL' | 'NEKOMPLETNI';
+export type Druh = 'HODINKY' | 'DAMSKE' | 'DETSKE' | 'KAPESNI' | 'KONVOLUT' | 'DIL' | 'NEKOMPLETNI' | 'REPLIKA';
 export type Model = {
   znacka: string | null;     // kanonická značka (malými písmeny), null = nepoznáno
   rada: string | null;       // řada / přezdívka (prim: sport, televize…; seiko: 5, sportsmatic…)
@@ -478,13 +478,18 @@ function isMultiBrand(t: string): boolean {
   return / (a|and|und|i) /.test(t.slice(a.at, b.at + 1));
 }
 
+// Replika / homage / kopie nese cizí značku („Rolex Submariner Homage") — do srovnání ani mezi kandidáty nepatří.
+const REPLICA = / (replik\w*|replica|reprodukc\w*|homage|hommage|fake|kopie(?! (?:zarucni\w*|listu|dokladu|faktur\w*|certifikat\w*|papiru))|napodobenin\w*|imitac\w*) /;
+
 export function druhOf(title: string): Druh {
   const t = norm(title);
+  if (REPLICA.test(t)) return 'REPLIKA';
   if (isAccessory(norm(title.replace(/\+/g, ' plus ')))) return 'DIL';
   if (LOT.test(t) || isMultiBrand(norm(title.replace(/\+/g, ' plus ')))) return 'KONVOLUT';
   if (PART.test(t) && !WATCH.test(t) && !(brandAt(t) < firstAt(t, PART) && WATCH_HINT.test(t) && !PART_STRONG.test(t))) return 'DIL';
   // „Budík" je i náramkový (Poljot Alarm, „náramkové hodinky s budíkem") — ten zůstane hodinkami.
-  if (CLOCK.test(t) && !WATCH.test(t)) return 'DIL';
+  // Poljot / Vostok / Signal „budík" bez slova hodinky = náramkový budík (stolní budíky dělal Prim, Ruhla…, tihle ne).
+  if (CLOCK.test(t) && !WATCH.test(t) && !(/ budik /.test(t) && / (poljot|polyot|vostok|wostok|signal) /.test(t))) return 'DIL';
   if (saysMissing(title)) return 'NEKOMPLETNI';
   if (POCKET.test(t)) return 'KAPESNI';
   // „Retro dámské a pánské hodinky" = dva kusy.

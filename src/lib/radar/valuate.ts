@@ -38,7 +38,7 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
       id: true, zdroj: true, nazev: true, popis: true, znacka_zdroj: true, strojek: true, stav: true, stav_kod: true, stav_zbozi: true, format: true, prodejce: true,
       cena: true, cena_czk: true, cena_kup_ted: true, kurz_czk: true, mena: true, postovne: true, dovoz_dph: true, poplatek_kupujici: true,
       konecna_cena_czk: true, uzavreno_kdy: true, naposledy_videno: true, detail_kdy: true,
-      model_klic: true, model_jistota: true, foto_ai: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true, zakazka_id: true,
+      model_klic: true, model_jistota: true, foto_ai: true, fotky_json: true, druh: true, model_znacka: true, model_rada: true, model_kalibr: true, zakazka_id: true,
     },
   });
   const quartzIds: number[] = [];
@@ -63,7 +63,9 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
   for (let i = 0; i < modelUpdates.length; i += 200) {
     await prisma.$transaction(modelUpdates.slice(i, i + 200).map(u => prisma.radarNabidka.update({ where: { id: u.id }, data: u.data })));
   }
-  const live = rows.filter(r => !quartzIds.includes(r.id) && r.druh === 'HODINKY');
+  // Počet fotek (jen po detailu — výpis dává jen titulní fotku): konečná cena aukce s ním roste (valuation.ts FOTO_BETA).
+  const withFotek = rows.map(r => Object.assign(r, { fotek: r.detail_kdy ? photoCount(r.fotky_json) : null }));
+  const live = withFotek.filter(r => !quartzIds.includes(r.id) && r.druh === 'HODINKY');
 
   // ── 2. Srovnávací data ──
   const { sold, buys, buysNeznamy, asks } = await buildComps(live);
@@ -72,7 +74,7 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
   const ratioFor = (b: string) => { if (!ratios.has(b)) ratios.set(b, learnAskRatio(sold.filter(c => c.zdroj === 'AUKRO'), asks, b, now)); return ratios.get(b)!; };
 
   // ── 3. Ocenění kandidátů ──
-  const cands = rows.filter(r => !quartzIds.includes(r.id) && r.stav === 'AKTIVNI' && (CANDIDATE_STAV as readonly string[]).includes(r.stav_kod));
+  const cands = withFotek.filter(r => !quartzIds.includes(r.id) && r.stav === 'AKTIVNI' && (CANDIDATE_STAV as readonly string[]).includes(r.stav_kod));
   const updates = cands.map(r => {
     const k = r.mena === 'CZK' ? 1 : (r.kurz_czk ?? 0);
     const v = valuate({
@@ -82,6 +84,7 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
       postovneCzk: r.postovne != null ? r.postovne * k : null, dovozDph: r.dovoz_dph, poplatekKupujici: r.poplatek_kupujici, kurz: r.kurz_czk,
       maPopis: !!r.detail_kdy, chybiPopis: missingFromDescription(r.popis), stav: r.stav_kod === 'NEZNAMY' ? 'NEZNAMY' : 'NEFUNKCNI',
       chybiFoto: missingParts(readFotoAi(r.foto_ai)).map(p => PART_LABEL[p]),
+      fotek: r.fotek,
     }, { sold, asks, buys, buysNeznamy, askRatio: r.model_znacka ? ratioFor(r.model_znacka) : null }, assume, now);
     return prisma.radarNabidka.update({
       where: { id: r.id },
@@ -100,6 +103,11 @@ export async function radarValuate(limitCzk: number, now = new Date()) {
 }
 
 export type { CompRow } from '@/lib/radar/valuation';
+
+/** Počet fotek z uloženého JSON (neplatný = null). */
+export function photoCount(json: string | null | undefined): number | null {
+  try { const f = JSON.parse(json ?? ''); return Array.isArray(f) ? f.length : null; } catch { return null; }
+}
 
 /** Srovnávací data pro ocenění i navržené značky (stejná čísla na obou místech) — výpočet v compsFromRows. */
 export async function buildComps(live: CompRow[]): Promise<Comps> {

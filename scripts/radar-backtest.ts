@@ -16,6 +16,12 @@
  *  - kolik by se vyhrálo příhozem „max. příhoz" (konečná cena ≤ max. příhoz),
  *  - zisk při výhře = střední prodej − servis − rezerva − poplatky − nákup až k vám za skutečnou konečnou cenu,
  *  - kalibrace šance vyhrát (předpověď vs. skutečnost po pásmech) — jen kód, který šanci počítá.
+ *  - kalibrace šance vyhrát (předpověď vs. skutečnost po pásmech) při max. příhozu a na mřížce 7 hypotetických
+ *    příhozů (násobky odhadu konečné ceny → ~1 000 bodů) + Brier skóre,
+ *  - odhad konečné ceny: medián |chyby| v %, průměrná |log chyba|, zkreslení; jistota vs. |chyba| (Spearman),
+ *  - prodejní odhad TRHU (bez vašich flipů) na skončených FUNKČNÍCH aukcích: pokrytí p25–p75 (ideál 50 %), zkreslení,
+ *  - kolik aukcí by bylo zpětně ziskových (při skutečné konečné ceně) a kolik z nich by radar vyhrál.
+ *   --items (JSON jednotlivých aukcí), --list-prodej [značka] (jednotlivé prodejní odhady).
  * Kontrola fotek AI se nepoužije (u starých aukcí chybí) a předpoklady se berou z Nastavení (jen čtení).
  */
 import path from 'node:path';
@@ -29,6 +35,8 @@ type Impl = {
   model: typeof ModelMod;
   val: typeof ValMod;
   candStav: readonly string[];
+  /** Stav z Aukra přepočtený z uloženého parametru + textu (jako valuate.ts); starší verze ho nemají. */
+  relabel: ((stavZbozi: string | null, title: string, description?: string | null) => string) | null;
   name: string;
 };
 
@@ -43,7 +51,7 @@ async function loadImpl(): Promise<Impl> {
   const base = dir ? path.resolve(dir) : path.join(ROOT, 'src', 'lib', 'radar');
   const imp = (f: string) => import(pathToFileURL(path.join(base, f)).href);
   const [model, val, norm] = await Promise.all([imp('model.ts'), imp('valuation.ts'), imp('normalize.ts')]);
-  return { model, val, candStav: norm.CANDIDATE_STAV ?? ['NEFUNKCNI'], name: dir ? path.basename(base) : 'aktuální kód' };
+  return { model, val, candStav: norm.CANDIDATE_STAV ?? ['NEFUNKCNI'], relabel: norm.aukroConditionStored ?? null, name: dir ? path.basename(base) : 'aktuální kód' };
 }
 
 type Row = CompRow & {
@@ -52,11 +60,12 @@ type Row = CompRow & {
 };
 
 const ms = (x: number | null) => (x == null ? null : new Date(x));
+const fotky = (j: string | null) => { try { const a = JSON.parse(j ?? '[]'); return Array.isArray(a) && a.length ? a.length : null; } catch { return null; } };
 
 function readDb() {
   const db = new Database(path.join(ROOT, 'prisma', 'dev.db'), { readonly: true, fileMustExist: true });
-  const raw = db.prepare(`select id, stav, stav_kod, zdroj, format, prodejce, nazev, popis, strojek, znacka_zdroj, konecna_cena_czk, uzavreno_kdy,
-    naposledy_videno, prvni_videno, cena_czk, cena_kup_ted, postovne, mena, kurz_czk, detail_kdy, zakazka_id from RadarNabidka`).all() as Record<string, never>[];
+  const raw = db.prepare(`select id, stav, stav_kod, stav_zbozi, zdroj, format, prodejce, nazev, popis, strojek, znacka_zdroj, konecna_cena_czk, uzavreno_kdy,
+    naposledy_videno, prvni_videno, fotky_json, cena_czk, cena_kup_ted, postovne, mena, kurz_czk, detail_kdy, zakazka_id from RadarNabidka`).all() as Record<string, never>[];
   const flips = db.prepare(`select znacka, model, kalibr, stav, nakupni_cena, prodano_za, prodano_mena, prodano_kurz, prodano_kdy, prijato_kdy
     from Zakazka where typ_zakazky = 'Flip'`).all() as Record<string, never>[];
   const set = new Map((db.prepare(`select klic, hodnota from Nastaveni`).all() as { klic: string; hodnota: string }[]).map(r => [r.klic, r.hodnota]));
@@ -84,8 +93,9 @@ function readDb() {
 function prepare(impl: Impl, raw: Record<string, never>[]): Row[] {
   return raw.map(r => {
     const m = impl.model.recognize(r.nazev, r.popis, r.znacka_zdroj);
+    const stav_kod = impl.relabel && r.zdroj === 'AUKRO' ? impl.relabel(r.stav_zbozi, r.nazev, r.popis) : r.stav_kod;
     return {
-      ...(r as object),
+      ...(r as object), stav_kod, fotek: r.detail_kdy ? fotky(r.fotky_json) : null,
       uzavreno_kdy: ms(r.uzavreno_kdy), naposledy_videno: new Date(r.naposledy_videno), prvni_videno: new Date(r.prvni_videno), detail_kdy: ms(r.detail_kdy),
       model_znacka: m.znacka, model_rada: m.rada, model_kalibr: m.kalibr, druh: m.druh, quartz: m.quartz, jistota: m.jistota,
     } as Row;
@@ -120,6 +130,7 @@ type Result = {
   id: number; stav: string; nazev: string; final: number; v: Valuation; won: boolean; profitIfWon: number | null;
   /** Šance vyhrát při několika hypotetických příhozech (násobky odhadu konečné ceny) → víc bodů pro kalibraci. */
   grid: { p: number; won: boolean }[];
+  buy?: { sigma: number | null; n: number; uroven: number } | null;
 };
 type SellResult = { id: number; znacka: string; final: number; r: NonNullable<ReturnType<typeof ValMod.estimateSell>> };
 const GRID = [0.4, 0.6, 0.8, 1, 1.25, 1.6, 2.5];
@@ -151,7 +162,7 @@ function toCandidate(impl: Impl, t: Row): Candidate {
     jistotaModelu: t.jistota, zdroj: t.zdroj as Candidate['zdroj'], format: t.format,
     cenaCzk: 1, cenaKupTedCzk: null, postovneCzk: t.postovne != null ? t.postovne * kurz : null, dovozDph: false, poplatekKupujici: null, kurz: t.kurz_czk,
     maPopis: !!t.detail_kdy, chybiPopis: impl.model.missingFromDescription(t.popis), chybiFoto: [],
-    stav: t.stav_kod === 'NEZNAMY' ? 'NEZNAMY' : 'NEFUNKCNI',
+    stav: t.stav_kod === 'NEZNAMY' ? 'NEZNAMY' : 'NEFUNKCNI', fotek: t.fotek ?? null,
   };
 }
 
@@ -185,6 +196,8 @@ function sellSummary(res: SellResult[]) {
   const lv: Record<string, unknown> = { vše: grp(res) };
   for (const u of [1, 2, 3, 4, 5]) lv[`úroveň ${u}`] = grp(res.filter(r => r.r.uroven === u));
   lv['z nabídek'] = grp(res.filter(r => r.r.zdroj.startsWith('nabídky')));
+  const brands = Object.entries(res.reduce<Record<string, number>>((m, r) => { m[r.znacka] = (m[r.znacka] ?? 0) + 1; return m; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 6);
+  for (const [b] of brands) lv[b] = grp(res.filter(r => r.znacka === b));
   return lv;
 }
 
@@ -206,7 +219,8 @@ function run(impl: Impl, raw: Record<string, never>[], flips: FlipComp[], a: Ass
     const profitIfWon = v.prodej ? v.prodej.stred - cost(v.prodej.stred) - impl.val.landed(k, final) : null;
     const ch = v.konecnaZnama && k.znacka && !['MIMO'].includes(v.verdikt) ? chanceFn(impl, k, data, T) : null;
     const grid = ch ? GRID.map(m => { const bid = Math.round(v.konecna * m); return { p: ch(bid), won: bid >= final }; }) : [];
-    out.push({ id: t.id, stav: t.stav_kod, nazev: t.nazev, final, v, won, profitIfWon, grid });
+    const bi = process.argv.includes('--items') ? (impl.val.estimateBuy as (...a: unknown[]) => { sigma?: number; n: number; uroven: number } | null)(k, data.buys, T, data.sold, data.buysNeznamy) : null;
+    out.push({ id: t.id, stav: t.stav_kod, nazev: t.nazev, final, v, won, profitIfWon, grid, buy: bi ? { sigma: bi.sigma ?? null, n: bi.n, uroven: bi.uroven } : null });
   }
   return out;
 }
@@ -226,7 +240,7 @@ function runLive(impl: Impl, raw: Record<string, never>[], flips: FlipComp[], a:
       jistotaModelu: r.jistota, zdroj: r.zdroj as Candidate['zdroj'], format: r.format, cenaCzk: r.cena_czk,
       cenaKupTedCzk: r.cena_kup_ted != null ? r.cena_kup_ted * kurz : null, postovneCzk: r.postovne != null ? r.postovne * kurz : null,
       dovozDph: false, poplatekKupujici: null, kurz: r.kurz_czk, maPopis: !!r.detail_kdy, chybiPopis: impl.model.missingFromDescription(r.popis), chybiFoto: [],
-      stav: r.stav_kod === 'NEZNAMY' ? 'NEZNAMY' : 'NEFUNKCNI',
+      stav: r.stav_kod === 'NEZNAMY' ? 'NEZNAMY' : 'NEFUNKCNI', fotek: r.fotek ?? null,
     }, { ...comps, askRatio: r.model_znacka ? ratios.get(r.model_znacka)! : null }, a, now);
     if (process.argv.includes('--list') && (v.verdikt === 'VYHODNE' || v.verdikt === 'NA_HRANE')) {
       console.log(`ŽIVĚ ${v.verdikt.padEnd(9)} ${r.stav_kod.slice(0, 4)} ${r.format.padEnd(8)} cena ${Math.round(r.cena_czk)} max ${v.maxPrihoz ?? '—'} šance ${v.sance ?? '—'} zisk ${v.ziskNizky ?? '—'}/${v.ziskStredni ?? '—'} j ${v.jistota} | ${r.nazev.slice(0, 60)} | ${v.duvod ?? ''}`);
@@ -238,7 +252,7 @@ function runLive(impl: Impl, raw: Record<string, never>[], flips: FlipComp[], a:
   return counts;
 }
 
-function summarize(res: Result[]) {
+function summarize(res: Result[], cil: number) {
   const by = (f: (r: Result) => boolean) => res.filter(f);
   const grp = (rs: Result[]) => {
     const won = rs.filter(r => r.won);
@@ -278,6 +292,8 @@ function summarize(res: Result[]) {
     naHrane: grp(by(r => r.v.verdikt === 'NA_HRANE')),
     doporucene: grp(by(r => r.v.verdikt === 'VYHODNE' || r.v.verdikt === 'NA_HRANE')),
     vseSMaxPrihozem: grp(by(r => (r.v.maxPrihoz ?? 0) > 1)),
+    // Zpětně „ziskové" = při skutečné konečné ceně by zbyl cílový zisk (podle odhadu prodeje): kolik jich radar vyhrál.
+    ziskoveZpetne: { n: res.filter(r => (r.profitIfWon ?? -1e9) >= cil).length, vyhrano: res.filter(r => r.won && (r.profitIfWon ?? -1e9) >= cil).length },
     medianChybaKonecnePct: errs.length ? Math.round(errs[Math.floor(errs.length / 2)]) : null,
     kalibrace: withChance.length ? bins : null,
     konecnaLog: known.length ? { n: known.length, mae: Math.round(logErr.reduce((x, y) => x + Math.abs(y), 0) / known.length * 100) / 100, zkresleni: Math.round(Math.exp(medOf(logErr)) * 100) / 100 } : null,
@@ -289,9 +305,15 @@ async function main() {
   const impl = await loadImpl();
   const { raw, flipComps, assume } = readDb();
   const res = run(impl, raw, flipComps, assume);
-  const all = summarize(res);
-  const parts = Object.fromEntries([...new Set(res.map(r => r.stav))].map(s => [s, summarize(res.filter(r => r.stav === s))]));
-  if (process.argv.includes('--json')) { console.log(JSON.stringify({ impl: impl.name, predpoklady: assume, vse: all, podleStavu: parts, prodej: sellSummary(runSell(impl, raw, flipComps)) }, null, 1)); return; }
+  const all = summarize(res, assume.cilZisk);
+  const parts = Object.fromEntries([...new Set(res.map(r => r.stav))].map(s => [s, summarize(res.filter(r => r.stav === s), assume.cilZisk)]));
+  if (process.argv.includes('--items')) {
+    // Jednotlivé aukce jako JSON (pro analýzu mimo skript): odhad konečné ceny, skutečnost, verdikt.
+    console.log(JSON.stringify(res.map(r => ({ id: r.id, stav: r.stav, final: r.final, konecna: r.v.konecnaZnama ? r.v.konecna : null, jistota: r.v.jistota,
+      verdikt: r.v.verdikt, max: r.v.maxPrihoz, sance: r.v.sance, prodej: r.v.prodej?.stred ?? null, uroven: r.v.prodej?.uroven ?? null, buy: r.buy ?? null }))));
+    return;
+  }
+  if (process.argv.includes('--json')) { console.log(JSON.stringify({ impl: impl.name, predpoklady: assume, vse: all, podleStavu: parts, prodej: sellSummary(runSell(impl, raw, [])), prodejSFlipy: sellSummary(runSell(impl, raw, flipComps)) }, null, 1)); return; }
   console.log(`Backtest radaru — ${impl.name}; předpoklady ${JSON.stringify(assume)}`);
   for (const [name, s] of [['vše', all], ...Object.entries(parts)] as [string, ReturnType<typeof summarize>][]) {
     console.log(`\n== ${name}: ${s.aukci} aukcí · verdikty ${JSON.stringify(s.verdikty)} · medián chyby odhadu konečné ceny ${s.medianChybaKonecnePct ?? '—'} %`);
@@ -300,8 +322,15 @@ async function main() {
     if (s.konecnaLog) console.log(`odhad konečné ceny: n ${s.konecnaLog.n}, průměrná |log chyba| ${s.konecnaLog.mae}, zkreslení (medián odhad/skut.) ${s.konecnaLog.zkresleni}; jistota vs. |chyba| (Spearman) ${s.jistotaVsChyba ?? '—'}`);
     if (s.kalibraceMrizka) { console.log(`kalibrace šance na mřížce příhozů ${GRID.join('/')} × odhad konečné ceny — Brier ${s.brier}`); console.table(s.kalibraceMrizka); }
   }
-  const sell = sellSummary(runSell(impl, raw, flipComps));
-  console.log('\n== Prodejní odhad na skončených funkčních aukcích (časově poctivě; ideál: 50 % v p25–p75, 25 % pod, 25 % nad)');
+  // Měří se odhad TRHU (bez vašich flipů): vlastní prodeje odhad záměrně posunou k vašemu prodejnímu kanálu,
+  // který se s konečnými cenami Aukra porovnat nedá.
+  const sellRes = runSell(impl, raw, []);
+  const sell = sellSummary(sellRes);
+  if (process.argv.includes('--list-prodej')) {
+    const b = arg('--list-prodej');
+    for (const r of sellRes.filter(x => !b || b.startsWith('--') || x.znacka === b)) console.log(`PRODEJ ${r.id} ${r.znacka.padEnd(10)} skut ${String(Math.round(r.final)).padStart(6)} odhad ${r.r.nizky}/${r.r.stred}/${r.r.vysoky} ú${r.r.uroven} | ${r.r.zdroj}`);
+  }
+  console.log('\n== Prodejní odhad trhu (bez vašich flipů) na skončených funkčních aukcích (časově poctivě; ideál: 50 % v p25–p75, 25 % pod, 25 % nad)');
   console.table(sell);
   if (process.argv.includes('--zive')) {
     console.log('\n== Dnešní aktivní kandidáti (verdikty po přepočtu, bez kontroly fotek AI)');
